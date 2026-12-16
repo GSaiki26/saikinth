@@ -16,9 +16,9 @@ use crate::launcher::quick_play_version::{
 use crate::server_address::{ServerAddress, parse_server_address};
 use crate::state::server_join_log::JoinLogEntry;
 use crate::state::{
-    Credentials, DirectoryInfo, InstanceInstallStage, InstanceLaunchContext,
-    InstanceLink, JavaVersion, MemorySettings, ProcessMetadata,
-    SandboxSettings, WindowSize,
+    Credentials, DirectoryInfo, InstanceInstallStage, InstanceKind,
+    InstanceLaunchContext, InstanceLink, JavaVersion, MemorySettings,
+    ProcessMetadata, SandboxSettings, WindowSize,
 };
 use crate::util::io;
 use crate::util::rpc::RpcServerBuilder;
@@ -44,6 +44,8 @@ mod sandbox;
 pub mod download;
 pub(crate) mod profile;
 pub mod quick_play_version;
+pub(crate) mod server;
+mod server_installer;
 
 // All nones -> disallowed
 // 1+ true -> allowed
@@ -402,13 +404,89 @@ fn get_instance_full_path(
 }
 
 /// Keeps installation state on the heap so callers do not inherit its size.
-pub fn install_minecraft_with_reporter(
-    context: &InstanceLaunchContext,
+pub fn install_minecraft_with_reporter<'a>(
+    context: &'a InstanceLaunchContext,
     repairing: bool,
     reporter: Option<InstallProgressReporter>,
+    state: &'a State,
+) -> std::pin::Pin<Box<dyn Future<Output = crate::Result<()>> + Send + 'a>> {
+    match context.instance.kind {
+        InstanceKind::Client => Box::pin(install_minecraft_inner(
+            context, repairing, reporter, state,
+        )),
+        InstanceKind::LocalServer => {
+            server::install_local_server(context, repairing, reporter, state)
+        }
+    }
+}
+
+/// Finds or installs the Java runtime the version needs, reporting progress
+/// the same way for client and server installs.
+pub(crate) async fn prepare_install_java(
+    context: &InstanceLaunchContext,
+    version_info: &VersionInfo,
+    reporter: Option<&InstallProgressReporter>,
     state: &State,
-) -> impl Future<Output = crate::Result<()>> + Send {
-    Box::pin(install_minecraft_inner(context, repairing, reporter, state))
+) -> crate::Result<JavaVersion> {
+    let key = get_recommended_java_major_version(version_info);
+    if let Some(reporter) = reporter {
+        reporter
+            .update(
+                InstallPhaseId::PreparingJava,
+                Some(InstallProgress {
+                    current: 0,
+                    total: 4,
+                    secondary: None,
+                }),
+                InstallPhaseDetails::Java {
+                    major_version: key,
+                    step: InstallJavaStep::Resolving,
+                },
+            )
+            .await?;
+    }
+    let (java_version, set_java) = if let Some(java_version) =
+        get_java_version_from_launch_context(context, version_info, &state.pool)
+            .await?
+    {
+        (PathBuf::from(java_version.path), false)
+    } else {
+        let path = if let Some(reporter) = reporter {
+            crate::api::jre::auto_install_java_with_reporter(
+                key,
+                reporter.clone(),
+            )
+            .await?
+        } else {
+            crate::api::jre::auto_install_java_with_loading(key, true).await?
+        };
+
+        (path, true)
+    };
+
+    if let Some(reporter) = reporter {
+        reporter
+            .update(
+                InstallPhaseId::PreparingJava,
+                Some(InstallProgress {
+                    current: 4,
+                    total: 4,
+                    secondary: None,
+                }),
+                InstallPhaseDetails::Java {
+                    major_version: key,
+                    step: InstallJavaStep::Validating,
+                },
+            )
+            .await?;
+    }
+    let java_version = crate::api::jre::check_jre(java_version).await?;
+
+    if set_java {
+        java_version.upsert(&state.pool).await?;
+    }
+
+    Ok(java_version)
 }
 
 async fn install_minecraft_inner(
@@ -530,73 +608,13 @@ async fn install_minecraft_inner(
 		)
 		.await?;
 
-		let key = version_info
-			.java_version
-			.as_ref()
-			.map_or(8, |it| it.major_version);
-		if let Some(reporter) = &reporter {
-			reporter
-				.update(
-					InstallPhaseId::PreparingJava,
-					Some(InstallProgress {
-						current: 0,
-						total: 4,
-						secondary: None,
-					}),
-					InstallPhaseDetails::Java {
-						major_version: key,
-						step: InstallJavaStep::Resolving,
-					},
-				)
-				.await?;
-		}
-		let (java_version, set_java) = if let Some(java_version) =
-			get_java_version_from_launch_context(
-				context,
-				&version_info,
-				&state.pool,
-			)
-			.await?
-		{
-			(std::path::PathBuf::from(java_version.path), false)
-		} else {
-			let path = if let Some(reporter) = &reporter {
-				crate::api::jre::auto_install_java_with_reporter(
-					key,
-					reporter.clone(),
-				)
-				.await?
-			} else {
-				crate::api::jre::auto_install_java_with_loading(key, true)
-					.await?
-			};
-
-			(path, true)
-		};
-
-		// Test jre version
-		if let Some(reporter) = &reporter {
-			reporter
-				.update(
-					InstallPhaseId::PreparingJava,
-					Some(InstallProgress {
-						current: 4,
-						total: 4,
-						secondary: None,
-					}),
-					InstallPhaseDetails::Java {
-						major_version: key,
-						step: InstallJavaStep::Validating,
-					},
-				)
-				.await?;
-		}
-		let java_version =
-			crate::api::jre::check_jre(java_version.clone()).await?;
-
-		if set_java {
-			java_version.upsert(&state.pool).await?;
-		}
+		let java_version = prepare_install_java(
+			context,
+			&version_info,
+			reporter.as_ref(),
+			state,
+		)
+		.await?;
 
 		// Download minecraft (5-90)
 		if let Some(reporter) = &reporter {
@@ -1016,6 +1034,16 @@ pub async fn launch_minecraft(
 ) -> crate::Result<ProcessMetadata> {
     let instance = &context.instance;
     let content_set = &context.applied_content_set;
+
+    match instance.kind {
+        InstanceKind::Client => {}
+        InstanceKind::LocalServer => {
+            bail!(ErrorKind::InputError(
+                "local server instances are started as a server, not launched as a game client"
+                    .to_string()
+            ));
+        }
+    }
 
     if instance.install_stage == InstanceInstallStage::PackInstalling
         || instance.install_stage == InstanceInstallStage::MinecraftInstalling

@@ -14,13 +14,14 @@ pub mod store;
 
 pub use events::InstallProgressReporter;
 pub use model::{
-    ContentUpdateSelection, InstallErrorContext, InstallErrorView,
-    InstallInstanceIcon, InstallJavaStep, InstallJobEventKind, InstallJobKind,
-    InstallJobSnapshot, InstallJobStatus, InstallJobSupportDetails,
-    InstallModpackPreview, InstallPhaseDetails, InstallPhaseId,
-    InstallPostInstallEdit, InstallProgress, InstallProgressSecondary,
-    InstallRequest, SharedInstanceExternalFileData, SharedInstanceInstallData,
-    SharedInstanceInstallModpack, SharedInstanceRemovedFile,
+    ContentUpdateSelection, DisabledClientOnlyContent, InstallErrorContext,
+    InstallErrorView, InstallInstanceIcon, InstallJavaStep,
+    InstallJobEventKind, InstallJobKind, InstallJobSnapshot, InstallJobStatus,
+    InstallJobSupportDetails, InstallModpackPreview, InstallPhaseDetails,
+    InstallPhaseId, InstallPostInstallEdit, InstallProgress,
+    InstallProgressSecondary, InstallRequest, SharedInstanceExternalFileData,
+    SharedInstanceInstallData, SharedInstanceInstallModpack,
+    SharedInstanceRemovedFile,
 };
 pub use runner::{
     bulk_update_content, cancel_job, create_instance, create_modpack_instance,

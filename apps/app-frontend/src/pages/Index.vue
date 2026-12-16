@@ -21,6 +21,7 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { libraryActionMessages } from '@/features/library/messages'
 import { prefetchSharedInstanceLibrary } from '@/features/library/shared-instances/queries'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { traceStartupStep } from '@/helpers/startup-debug'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 import { skipCreateInstanceOnboarding } from '@/platform/app-lib/onboarding-checklist/commands'
@@ -81,7 +82,9 @@ function skipWelcomeScreen() {
 }
 
 const instancesQuery = useQuery(instanceListQueryOptions())
-const instances = computed(() => instancesQuery.data.value ?? [])
+const instances = computed(() =>
+	(instancesQuery.data.value ?? []).filter((instance) => !isLocalServer(instance)),
+)
 if (hasCreatedInstance.value) {
 	await traceStartupStep('Load library instances', () => instancesQuery.suspense()).catch(
 		handleError,

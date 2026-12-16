@@ -14,6 +14,7 @@ import {
 	type CreationFlowContextValue,
 	creationFlowMessages,
 	flowTypeHeadingMessages,
+	isInstanceFlow,
 } from '../creation-flow-context'
 
 function isForwardBlocked(ctx: CreationFlowContextValue): boolean {
@@ -26,7 +27,7 @@ export const stageConfig: StageConfigInput<CreationFlowContextValue> = {
 	id: 'final-config',
 	title: (ctx) => ctx.formatMessage(flowTypeHeadingMessages[ctx.flowType]),
 	stageContent: markRaw(FinalConfigStage),
-	skip: (ctx) => ctx.flowType === 'instance' || ctx.isImportMode.value,
+	skip: (ctx) => isInstanceFlow(ctx.flowType) || ctx.isImportMode.value,
 	disableClose: (ctx) => ctx.flowType === 'server-onboarding' && ctx.loading.value,
 	cannotNavigateForward: isForwardBlocked,
 	leftButtonConfig: (ctx) => ({

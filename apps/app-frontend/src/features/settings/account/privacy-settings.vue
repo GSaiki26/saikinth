@@ -51,9 +51,9 @@ const messages = defineMessages({
 		defaultMessage: 'Installation ID',
 	},
 	installationIdDescription: {
-		id: 'app.settings.privacy.telemetry.installation-id.description',
+		id: 'app.settings.privacy.telemetry.installation-id.description-v2',
 		defaultMessage:
-			"The installation ID is a randomly generated identifier for this copy of the Modrinth app. It isn't linked to your name, email, or account.",
+			"The installation ID is a randomly generated identifier for this copy of Saikinth. It isn't linked to your name, email, or account.",
 	},
 	resetInstallationId: {
 		id: 'app.settings.privacy.telemetry.reset-installation-id',
@@ -68,9 +68,9 @@ const messages = defineMessages({
 		defaultMessage: 'Discord Rich Presence',
 	},
 	discordRichPresenceDescription: {
-		id: 'app.settings.privacy.discord-rich-presence.description',
+		id: 'app.settings.privacy.discord-rich-presence.description-v2',
 		defaultMessage:
-			'Show Modrinth App as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
+			'Show your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
 	},
 })
 

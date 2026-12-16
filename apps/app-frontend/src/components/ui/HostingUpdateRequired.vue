@@ -1,41 +1,28 @@
 <script setup lang="ts">
-import { DownloadIcon, ExcitedRinthbot, RefreshCwIcon, ServerStackIcon } from '@modrinth/assets'
-import { Button, defineMessages, useVIntl } from '@modrinth/ui'
-import { computed } from 'vue'
+import { DownloadIcon, ServerStackIcon } from '@modrinth/assets'
+import { Button, defineMessages, injectNotificationManager, useVIntl } from '@modrinth/ui'
 
-import {
-	appUpdateState,
-	downloadAvailableAppUpdate,
-	installAvailableAppUpdate,
-} from '@/providers/app-update'
+import { openExternalUrl } from '@/platform/external-links'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
+/** In-app updates are disabled in this fork; updates come from the GitHub releases page. */
+const RELEASES_URL = 'https://github.com/GSaiki26/saikinth/releases'
+
 const { formatMessage } = useVIntl()
+const { handleError } = injectNotificationManager()
 
 const messages = defineMessages({
 	title: {
-		id: 'app.hosting.update-required.title',
-		defaultMessage: 'Modrinth App update required',
+		id: 'app.hosting.update-required.title-v2',
+		defaultMessage: 'Saikinth update required',
 	},
 	description: {
-		id: 'app.hosting.update-required.description',
-		defaultMessage: 'You need to update to use Modrinth Hosting through the Modrinth App',
+		id: 'app.hosting.update-required.description-v2',
+		defaultMessage: 'You need to update Saikinth to use Modrinth Hosting',
 	},
 	downloadToUpdate: {
 		id: 'app.hosting.update-required.download',
 		defaultMessage: 'Download to update',
-	},
-	downloadingUpdate: {
-		id: 'app.action-bar.downloading-update',
-		defaultMessage: 'Downloading update',
-	},
-	reloadToUpdate: {
-		id: 'app.action-bar.reload-to-update',
-		defaultMessage: 'Reload to update',
-	},
-	excitedRinthbotAlt: {
-		id: 'app.hosting.update-required.rinthbot-alt',
-		defaultMessage: 'Excited Modrinth Bot',
 	},
 })
 
@@ -47,35 +34,14 @@ useRootBreadcrumb({
 	visual: { type: 'icon', component: ServerStackIcon },
 })
 
-const { downloading, downloadPercent, downloadProgress, finishedDownloading } = appUpdateState
-
-const isUpdateDownloading = computed(
-	() =>
-		downloading.value ||
-		(downloadProgress.value > 0 && downloadProgress.value < 1 && !finishedDownloading.value),
-)
-
-async function handleUpdateClick() {
-	if (isUpdateDownloading.value) {
-		return
-	}
-
-	if (finishedDownloading.value) {
-		await installAvailableAppUpdate()
-	} else {
-		await downloadAvailableAppUpdate()
-	}
+function handleUpdateClick() {
+	openExternalUrl(RELEASES_URL).catch(handleError)
 }
 </script>
 
 <template>
 	<div class="box-border flex min-h-full items-center justify-center p-4">
-		<div class="relative mx-auto w-full max-w-xl pt-28">
-			<img
-				:src="ExcitedRinthbot"
-				:alt="formatMessage(messages.excitedRinthbotAlt)"
-				class="absolute right-8 top-0 h-28 w-auto md:right-20"
-			/>
+		<div class="relative mx-auto w-full max-w-xl">
 			<div
 				class="card-surface relative flex flex-col gap-5 rounded-lg border-0 bg-bg-raised p-7 shadow-lg"
 			>
@@ -99,25 +65,9 @@ async function handleUpdateClick() {
 					<p class="m-0 text-lg">
 						{{ formatMessage(messages.description) }}
 					</p>
-					<Button
-						type="colored"
-						color="brand"
-						:disabled="isUpdateDownloading"
-						:aria-busy="isUpdateDownloading"
-						@click="handleUpdateClick"
-					>
-						<RefreshCwIcon v-if="finishedDownloading" />
-						<DownloadIcon v-else />
-						<span v-if="isUpdateDownloading">
-							{{ formatMessage(messages.downloadingUpdate) }}
-							<span class="inline-block w-[3ch] text-right tabular-nums">
-								{{ downloadPercent }}%
-							</span>
-						</span>
-						<span v-else-if="finishedDownloading">
-							{{ formatMessage(messages.reloadToUpdate) }}
-						</span>
-						<span v-else>{{ formatMessage(messages.downloadToUpdate) }}</span>
+					<Button type="colored" color="brand" @click="handleUpdateClick">
+						<DownloadIcon />
+						<span>{{ formatMessage(messages.downloadToUpdate) }}</span>
 					</Button>
 				</div>
 			</div>

@@ -7,7 +7,6 @@ import {
 	HeartHandshakeIcon,
 	LanguagesIcon,
 	LightBulbIcon,
-	ModrinthIcon,
 	PaintbrushIcon,
 	RefreshCwIcon,
 	Settings2Icon,
@@ -24,6 +23,7 @@ import {
 	defineMessages,
 	injectNotificationManager,
 	ProgressBar,
+	SaikinthLogo,
 	TabbedModal,
 	useVIntl,
 } from '@modrinth/ui'
@@ -322,8 +322,8 @@ const messages = defineMessages({
 		defaultMessage: 'Downloading v{version}',
 	},
 	appVersion: {
-		id: 'app.settings.app-version',
-		defaultMessage: 'Modrinth App {version}',
+		id: 'app.settings.app-version-v2',
+		defaultMessage: 'Saikinth {version}',
 	},
 	macos: {
 		id: 'app.settings.operating-system.macos',
@@ -363,7 +363,11 @@ const messages = defineMessages({
 						}"
 						@click="devModeCount"
 					>
-						<ModrinthIcon aria-hidden="true" class="w-6 h-6" />
+						<SaikinthLogo
+							aria-hidden="true"
+							class="size-6"
+							:class="{ 'ring-2 ring-brand': appSettings.devMode }"
+						/>
 					</button>
 					<div v-if="appInfo" class="max-w-[200px]">
 						<p class="m-0">

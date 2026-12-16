@@ -10,6 +10,6 @@ The use of Modrinth branding elements, including but not limited to the wrench-i
 
 This includes, but may not be limited to, the following files:
 
-- src/assets/dark-logo.svg
-- src/assets/light-logo.svg
 - src/public/favicon.ico
+
+The Saikinth artwork (`packages/assets/branding/saikinth/*`, the favicons and logos generated from it, `apps/app/icons/*` and the `apps/app/dmg` background) is owned by GSaiki26 and is not a Rinth, Inc. asset.

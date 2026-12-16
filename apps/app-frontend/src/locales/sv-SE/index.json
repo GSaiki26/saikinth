@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Dölj namnskylt"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimera Modrinth App när Minecraft startar."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimera app"
   },
@@ -217,9 +214,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Dolda instanser"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Ta Modrinth-appen till förgrunden när Minecraft avslutas."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Fokusera på appen igen när Minecraft stängs."
@@ -527,17 +521,8 @@
   "app.home.jump-back-in.title": {
     "message": "Hoppa in"
   },
-  "app.hosting.update-required.description": {
-    "message": "Du behöver uppdatera för att använda Modrinth Hosting genom Modrinth App"
-  },
   "app.hosting.update-required.download": {
     "message": "Ladda ner för att uppdatera"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Exalterad Modrinth-bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth App-uppdatering krävs"
   },
   "app.install.phase.downloading_content": {
     "message": "Laddar ner innehåll"
@@ -1721,9 +1706,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "Exportera ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth-skärmdumpar.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance}-skärmdumpar.zip"
   },
@@ -1759,9 +1741,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "Dela servrar med vänner"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Miljövariabler som anges när en instans startas."
@@ -2026,9 +2005,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Några av dina instanser kan inte använda den här inställningen"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Den här inställningen hanteras av Modrinths startinställningar."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Ange ett värde"
@@ -2768,9 +2744,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Annonser gör Modrinth möjligt och finansierar utbetalningar till skapare. Våra partner kan lagra eller komma åt kakor i appen för att rikta annonser och mäta statistik. Du kan välja bort eller hantera dina inställningar nedan."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Visa Modrinth App som din nuvarande aktivitet på Discord. Detta påverkar inte Rich Presence som lagts till i instanser av moddar. Kräver en app omstart."
-  },
   "app.settings.privacy.telemetry.title": {
     "message": "Telemetri"
   },
@@ -2911,9 +2884,6 @@
   },
   "app.settings.synced-options.game-settings.button": {
     "message": "Ändar spelinställningar"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Inställningar tillagda av moddar kommer att synas här efter att Modrinth hittar dem i någon av dina instanser."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Använd samma spelinställningar mellan dina instanser."
@@ -3254,18 +3224,6 @@
   "app.skins.toggle-ears-features-on": {
     "message": "Växla på"
   },
-  "app.survey.body": {
-    "message": "Skulle du kunna svara på några frågor angående din upplevelse med Modrinth App?"
-  },
-  "app.survey.footer": {
-    "message": "Den här återkopplingen kommer gå direkt till Modrinth-teamet och hjälper till att vägleda framtida uppdateringar!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Nej tack"
-  },
-  "app.survey.title": {
-    "message": "Hej där Modrinth-användare!"
-  },
   "app.synced-content.change.disable-everywhere": {
     "message": "Inaktivera överallt"
   },
@@ -3329,15 +3287,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Synkroniserade resurspaket"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} har laddats ner. Ladda om för att uppdatera nu, eller automatiskt när du stänger Modrinth App."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} är tillgänglig. Använd din pakethanterare för att uppdatera och få tillgång till de senaste funktionerna och buggfixarna!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} är nu tillgänglig! Eftersom du använder ett nätverk med datatrafikbegränsningar har vi inte laddat ner det automatiskt."
-  },
   "app.update-popup.changelog": {
     "message": "Ändringslogg"
   },
@@ -3382,9 +3331,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "Hoppa över"
-  },
-  "app.welcome-screen.title": {
-    "message": "Välkommen till Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "exempel.modrinth.gg"
@@ -3517,9 +3463,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Avlänka delad instans"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Det här raderar den delade instansen från Modrinths servrar. De som använder den i Modrinth App kommer inte längre få uppdateringar, men din lokala instans och dess innehåll är kvar på den här enheten."
   },
   "instance.action.create-shortcut": {
     "message": "Skapa genväg"

@@ -13,9 +13,7 @@ const articles = ref(
 		.map((article) => ({
 			...article,
 			path: `/news/article/${article.slug}/`,
-			thumbnail: article.thumbnail
-				? `/news/article/${article.slug}/thumbnail.webp`
-				: `/news/default.webp`,
+			thumbnail: article.thumbnail ? `/news/article/${article.slug}/thumbnail.webp` : undefined,
 			title: article.title,
 			summary: article.summary,
 			date: article.date,
@@ -26,7 +24,6 @@ const articles = ref(
 )
 
 const featuredArticle = computed(() => articles.value?.[0])
-const config = useRuntimeConfig()
 
 useSeoMeta({
 	title: 'Modrinth News',
@@ -34,9 +31,7 @@ useSeoMeta({
 	description: 'Keep up-to-date on the latest news from Modrinth.',
 	ogDescription: 'Keep up-to-date on the latest news from Modrinth.',
 	ogType: 'website',
-	ogImage: () => `${config.public.siteUrl}/news/thumbnail.webp`,
-	twitterCard: 'summary_large_image',
-	twitterImage: () => `${config.public.siteUrl}/news/thumbnail.webp`,
+	twitterCard: 'summary',
 })
 </script>
 
@@ -74,6 +69,7 @@ useSeoMeta({
 					<article class="featured-article px-6">
 						<div class="featured-image-container">
 							<img
+								v-if="featuredArticle.thumbnail"
 								:src="featuredArticle.thumbnail"
 								class="aspect-video w-full rounded-2xl border border-button-border object-cover"
 							/>

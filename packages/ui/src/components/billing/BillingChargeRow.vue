@@ -3,14 +3,14 @@
 		<div
 			class="flex size-10 shrink-0 items-center justify-center rounded-full border border-surface-4 bg-surface-2 shadow-md md:size-12"
 		>
-			<ModrinthHostingColorIcon
+			<ServerStackIcon
 				v-if="charge.productType === 'pyro' || charge.productType === 'medal'"
-				class="size-8 md:size-10"
+				class="size-6 text-contrast md:size-8"
 				aria-hidden="true"
 			/>
-			<ModrinthPlusColorIcon
+			<SparklesIcon
 				v-else-if="charge.productType === 'midas'"
-				class="size-8 md:size-10"
+				class="size-6 text-contrast md:size-8"
 				aria-hidden="true"
 			/>
 			<ReceiptIcon v-else class="size-6 text-secondary md:size-8" aria-hidden="true" />
@@ -65,7 +65,7 @@
 
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
-import { ModrinthHostingColorIcon, ModrinthPlusColorIcon, ReceiptIcon } from '@modrinth/assets'
+import { ReceiptIcon, ServerStackIcon, SparklesIcon } from '@modrinth/assets'
 import { computed } from 'vue'
 
 import { useFormatDateTime, useFormatPrice } from '../../composables'

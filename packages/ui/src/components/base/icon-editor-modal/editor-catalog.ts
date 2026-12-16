@@ -45,7 +45,6 @@ import tinyPotato from '@modrinth/assets/illustrations/instance-icons/tiny-potat
 import tire from '@modrinth/assets/illustrations/instance-icons/tire.png'
 import tnt from '@modrinth/assets/illustrations/instance-icons/tnt.png'
 import wrench from '@modrinth/assets/illustrations/instance-icons/wrench.png'
-import wrenchRinth from '@modrinth/assets/illustrations/instance-icons/wrench-rinth.png'
 import zombie from '@modrinth/assets/illustrations/instance-icons/zombie.png'
 
 import { defineMessages, type MessageDescriptor } from '#ui/composables/i18n'
@@ -196,10 +195,6 @@ const names = defineMessages({
 	},
 	tire: { id: 'instance.icon-editor.symbol.tire', defaultMessage: 'Tire' },
 	wrench: { id: 'instance.icon-editor.symbol.create-wrench', defaultMessage: 'Wrench' },
-	wrenchRinth: {
-		id: 'instance.icon-editor.symbol.wrenth-rinth',
-		defaultMessage: 'Modrinth Wrench',
-	},
 	zombie: { id: 'instance.icon-editor.symbol.zombie', defaultMessage: 'Zombie' },
 	fabric: { id: 'instance.icon-editor.symbol.fabric', defaultMessage: 'Fabric' },
 	forge: { id: 'instance.icon-editor.symbol.forge', defaultMessage: 'Forge' },
@@ -439,8 +434,7 @@ export const symbolOptions = [
 	{ id: 'gizmo', name: names.gizmo, asset: gizmo, category: 'modded' },
 	{ id: 'terminal', name: names.terminal, asset: terminal, category: 'modded' },
 
-	// Miscellaneous: Modrinth Wrench, Mr Pack
-	{ id: 'wrenth_rinth', name: names.wrenchRinth, asset: wrenchRinth, category: 'modded' },
+	// Miscellaneous: Mr Pack
 	{ id: 'mr_pack', name: names.mrPack, asset: mrPack, category: 'modded' },
 
 	/////////////////////////
@@ -505,7 +499,6 @@ export const RANDOM_CONFIG_BLACKLIST = [
 	{ background: 'orange', symbol: 'space_helmet' },
 	{ background: 'rose', symbol: 'tnt' },
 	{ background: 'yellow', symbol: 'moobloom' },
-	{ background: 'green', symbol: 'wrenth_rinth' },
 	{ background: 'lime', symbol: 'mr_pack' },
 	{ background: 'light_gray', symbol: 'skillet' },
 	{ background: 'light_gray', symbol: 'cooking_pot' },
@@ -514,6 +507,13 @@ export const RANDOM_CONFIG_BLACKLIST = [
 export const DEFAULT_BACKGROUND_ID = 'purple' satisfies BackgroundId
 export const DEFAULT_SYMBOL_ID = 'grass_block' satisfies SymbolId
 
+/**
+ * Resolves a symbol id to its image. Ids that are no longer in the catalog (e.g. removed
+ * symbols saved in older configs) fall back to the default symbol.
+ */
 export function getIconSymbolAsset(symbol: string): string | undefined {
-	return symbolOptions.find((option) => option.id === symbol)?.asset
+	return (
+		symbolOptions.find((option) => option.id === symbol) ??
+		symbolOptions.find((option) => option.id === DEFAULT_SYMBOL_ID)
+	)?.asset
 }

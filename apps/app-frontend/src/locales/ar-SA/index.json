@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "إخفاء الاسم"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "تصغير تطبيق Modrinth عند تشغيل Minecraft."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "تصغير التطبيق"
   },
@@ -202,9 +199,6 @@
   },
   "app.behavior-settings.content.title": {
     "message": "الصفحة الرئيسية والمحتوى"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "اظهر تطبيق Modrinth عند الخروج من ماينكرافت."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "اعد التركيز علي التطبيق عندما تغلق ماينكرافت"
@@ -497,17 +491,8 @@
   "app.home.jump-back-in.title": {
     "message": "ابدأ اللعب"
   },
-  "app.hosting.update-required.description": {
-    "message": "يجب عليك التحديث لاستخدام Modrinth Hosting بواسطة تطبيق Modrinth"
-  },
   "app.hosting.update-required.download": {
     "message": "نزّل للتحديث"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "بوت Modrinth المتحمّس"
-  },
-  "app.hosting.update-required.title": {
-    "message": "يلزم تحديث تطبيق Modrinth"
   },
   "app.install.phase.downloading_content": {
     "message": "جارٍ تنزيل المحتوى"
@@ -1559,9 +1544,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "تصدير ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth screenshots.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1588,9 +1570,6 @@
   },
   "app.screenshots.sort.oldest": {
     "message": "الاقدم"
-  },
-  "app.settings.app-version": {
-    "message": "تطبيق Modrinth {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "متغيرات البيئة المحددة عند تشغيل النسخة."
@@ -1855,9 +1834,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "بعض نموذج الخاصة بك لا يمكن استخدام هذا الإعداد"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "تتم إدارة هذا الإعداد بواسطة إعدادات تشغيل مودرينث."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "أدخل القيمة"
@@ -2693,9 +2669,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "الإعلانات تجعل Modrinth ممكناً وتمول مدفوعات المنشئين. قد يقوم شركاؤنا بتخزين أو الوصول إلى ملفات تعريف الارتباط (cookies) في التطبيق لتخصيص الإعلانات وقياس الأداء. يمكنك إلغاء الاشتراك أو إدارة تفضيلاتك أدناه."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "إظهار تطبيق Modrinth كنشاطك الحالي على Discord. لا يؤثر هذا على الـ Rich Presence المُضاف للنسخ بواسطة المودات. يتطلب إعادة تشغيل التطبيق."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2722,9 +2695,6 @@
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "مجلد التطبيق"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "تصدير سجلات التطبيق والبيانات التشخيصية إلى ملف ZIP لمشاركتها مع دعم Modrinth."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "تصدير معلومات التصحيح"
@@ -2881,9 +2851,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "تم تغيير هذه الإعدادات في مكان آخر"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "ستظهر الإعدادات المضافة من قبل المودات هنا بعد أن يجدها مودرينث في واحدة من الحالات الخاصة بك."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "استخدم نفس سجل الأوامر عبر النسخ الخاصة بك."
@@ -3251,21 +3218,6 @@
   "app.skins.toggle-ears-features-on": {
     "message": "تشغيل"
   },
-  "app.survey.body": {
-    "message": "هل تمانع في الإجابة على بضعة أسئلة حول تجربتك مع تطبيق Modrinth؟"
-  },
-  "app.survey.footer": {
-    "message": "ستنتقل هذه الملاحظات مباشرة إلى فريق Modrinth وتساعد في توجيه التحديثات القادمة!أهلاً بك يا مستخدم Modrinth!"
-  },
-  "app.survey.no-thanks": {
-    "message": "لا شكراً"
-  },
-  "app.survey.take-survey": {
-    "message": "شارك في الاستطلاع"
-  },
-  "app.survey.title": {
-    "message": "أهلاً بك يا مستخدم Modrinth!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "اختر النسخة التي تود نسخ أشرطة أدوات الإبداع المحفوظة منها. تُستخدم هذه الأشرطة فقط للمزامنة الأولية، ويمكنك تعديلها من أي نسخة بعد ذلك."
   },
@@ -3350,15 +3302,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "حزم الموارد المتزامنة"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "انتهى تنزيل تطبيق Modrinth v{version}. أعد التحميل للتحديث الآن، أو تلقائيًا عند إغلاق تطبيق Modrinth."
-  },
-  "app.update-popup.body.linux": {
-    "message": "يتوفر الآن Modrinth App v{version}. استخدم مدير الحزم لتحديث التطبيق والحصول على أحدث الميزات والإصلاحات!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "تطبيق Modrinth v{version} متاح الآن! وبما أنك متصل بشبكة مقيّدة، لم نقم بتنزيله تلقائيًا."
-  },
   "app.update-popup.changelog": {
     "message": "سجل التغيير"
   },
@@ -3400,9 +3343,6 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "اضغط <shortcut>N</shortcut> لإنشاء نسخة سريع"
-  },
-  "app.welcome-screen.title": {
-    "message": "مرحبًا بك في مودرنث"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "(example.modrinth.gg)"
@@ -3544,9 +3484,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "إلغاء ربط النسخة المُشاركة"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "سيؤدي هذا إلى حذف النسخة المُشاركة من خوادم Modrinth. سيتوقف الأشخاص الذين يستخدمونها على تطبيق Modrinth عن تلقي التحديثات، ولكن ستظل نسختك المحلية ومحتواها على هذا الجهاز."
   },
   "instance.action.create-shortcut": {
     "message": "إنشاء اختصار"

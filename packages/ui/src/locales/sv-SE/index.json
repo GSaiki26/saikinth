@@ -6134,9 +6134,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Sökresultat"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Runt {percentage} % av Modrinth App finns tillgängligt i det här språket."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage} % stött"
   },

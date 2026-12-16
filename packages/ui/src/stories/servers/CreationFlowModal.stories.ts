@@ -173,3 +173,39 @@ export const Instance: Story = {
 		`,
 	}),
 }
+
+// ============================================
+// Create Local Server (App)
+// ============================================
+
+export const LocalServer: Story = {
+	name: 'Create Local Server (App)',
+	render: () => ({
+		components: { CreationFlowModal, Button },
+		setup() {
+			const modalRef = ref<InstanceType<typeof CreationFlowModal> | null>(null)
+			const lastEvent = ref('')
+			const openModal = () =>
+				modalRef.value?.show((context: CreationFlowContextValue) => context.setSetupType('custom'))
+
+			const onCreate = (config: CreationFlowContextValue) => {
+				lastEvent.value = `create emitted — name: "${config.instanceName.value || config.autoInstanceName.value}", loader: ${config.selectedLoader.value}, version: ${config.selectedGameVersion.value}`
+				config.loading.value = false
+			}
+			return { modalRef, openModal, lastEvent, onCreate }
+		},
+		template: /*html*/ `
+			<div class="flex flex-col gap-4 items-center">
+				<Button type="colored" color="brand" @click="openModal">Create Local Server</Button>
+				<p v-if="lastEvent" class="text-sm text-secondary mt-2">Last event: {{ lastEvent }}</p>
+				<CreationFlowModal
+					ref="modalRef"
+					type="local-server"
+					:available-loaders="['fabric', 'neoforge', 'forge']"
+					:show-snapshot-toggle="true"
+					@create="onCreate"
+				/>
+			</div>
+		`,
+	}),
+}

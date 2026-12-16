@@ -37,9 +37,7 @@ const articles = ref(
 		.map((article) => ({
 			...article,
 			path: `/news/article/${article.slug}/`,
-			thumbnail: article.thumbnail
-				? `/news/article/${article.slug}/thumbnail.webp`
-				: `/news/default.webp`,
+			thumbnail: article.thumbnail ? `/news/article/${article.slug}/thumbnail.webp` : undefined,
 			title: article.title,
 			summary: article.summary,
 			date: article.date,

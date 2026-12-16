@@ -30,7 +30,7 @@ use tracing::info;
 use uuid::Uuid;
 
 /// Relative to the instance directory.
-const LAUNCHER_LOG_PATH: [&str; 2] = ["logs", "launcher_log.txt"];
+pub(crate) const LAUNCHER_LOG_PATH: [&str; 2] = ["logs", "launcher_log.txt"];
 const LOG_BUFFER_CAPACITY: usize = 50_000;
 const LAUNCH_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
 const OUTPUT_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
@@ -90,6 +90,12 @@ pub fn remove_log_buffer(instance_id: &str) {
     LOG_BUFFERS.remove(instance_id);
 }
 
+/// Records a plain console line for an instance and streams it to the
+/// frontend like game output.
+pub(crate) fn emit_console_line(instance_id: &str, line: &str) {
+    Process::emit_legacy_log(instance_id, line);
+}
+
 async fn clear_persisted_process(
     pool: &SqlitePool,
     process: Option<(i64, i64)>,
@@ -143,11 +149,12 @@ pub(crate) async fn instance_has_running_process(
     instance_id: &str,
     state: &crate::State,
 ) -> crate::Result<bool> {
-    if state
-        .process_manager
-        .get_all()
-        .iter()
-        .any(|process| process.instance_id == instance_id)
+    if state.local_servers.is_active(instance_id)
+        || state
+            .process_manager
+            .get_all()
+            .iter()
+            .any(|process| process.instance_id == instance_id)
     {
         return Ok(true);
     }

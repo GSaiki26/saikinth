@@ -83,9 +83,16 @@ fn is_dev() -> bool {
 }
 
 #[tauri::command]
-fn are_updates_enabled() -> bool {
-    cfg!(feature = "updater")
+fn are_updates_enabled(app: tauri::AppHandle) -> bool {
+    updater_configured(app.config())
         && env::var("MODRINTH_EXTERNAL_UPDATE_PROVIDER").is_err()
+}
+
+/// Whether this build ships the updater and its config provides an update
+/// channel (`plugins.updater` with `endpoints` and `pubkey`). Without one,
+/// the updater plugin is not registered and update checks report no update.
+fn updater_configured(config: &tauri::Config) -> bool {
+    cfg!(feature = "updater") && config.plugins.0.contains_key("updater")
 }
 
 #[cfg(feature = "updater")]
@@ -166,7 +173,7 @@ fn main() {
 
     let _log_guard = theseus::start_logger(&tauri_context.config().identifier);
 
-    tracing::info!("Initialized tracing subscriber. Loading Modrinth App!");
+    tracing::info!("Initialized tracing subscriber. Loading Saikinth!");
 
     let mut builder = tauri::Builder::default();
 
@@ -178,7 +185,7 @@ fn main() {
     }
 
     #[cfg(feature = "updater")]
-    {
+    if updater_configured(tauri_context.config()) {
         use tauri_plugin_http::reqwest::header::{HeaderValue, USER_AGENT};
         use theseus::launcher_user_agent;
         builder = builder.plugin(
@@ -190,6 +197,8 @@ fn main() {
                 .unwrap()
                 .build(),
         );
+    } else {
+        tracing::info!("updater not configured, updates disabled.");
     }
 
     builder = builder
@@ -332,6 +341,7 @@ fn main() {
         .plugin(api::instance::init())
         .plugin(api::logs::init())
         .plugin(api::jre::init())
+        .plugin(api::local_server::init())
         .plugin(api::metadata::init())
         .plugin(api::minecraft_skins::init())
         .plugin(api::process::init())
@@ -499,7 +509,7 @@ fn main() {
                     DialogBuilder::message()
                         .set_level(MessageLevel::Error)
                         .set_title("Initialization error")
-                        .set_text("Your Microsoft Edge WebView2 installation is corrupt.\n\nMicrosoft Edge WebView2 is required to run Modrinth App.\n\nLearn how to repair it at https://support.modrinth.com/en/articles/8797765-corrupted-microsoft-edge-webview2-installation")
+                        .set_text("Your Microsoft Edge WebView2 installation is corrupt.\n\nMicrosoft Edge WebView2 is required to run Saikinth.\n\nLearn how to repair it at https://support.modrinth.com/en/articles/8797765-corrupted-microsoft-edge-webview2-installation")
                         .alert()
                         .show()
                         .unwrap();

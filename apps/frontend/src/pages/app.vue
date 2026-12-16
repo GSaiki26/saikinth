@@ -24,13 +24,13 @@ import {
 	defineMessages,
 	IconButton,
 	IntlFormatted,
+	SaikinthLogo,
 	useVIntl,
 } from '@modrinth/ui'
 
 import ATLauncher from '~/assets/images/external/atlauncher.svg?component'
 import CurseForge from '~/assets/images/external/curseforge.svg?component'
 import PrismIcon from '~/assets/images/external/prism.svg?component'
-import LogoAnimated from '~/components/brand/LogoAnimated.vue'
 import LatestNewsRow from '~/components/ui/news/LatestNewsRow.vue'
 import { homePageProjects } from '~/generated/state.json'
 
@@ -745,7 +745,7 @@ useSeoMeta({
 				</div>
 				<div class="feature gradient-border website">
 					<div class="icon-logo">
-						<LogoAnimated class="icon" />
+						<SaikinthLogo class="icon" />
 					</div>
 					<div class="ellipsis" />
 					<div class="projects-showcase">
@@ -786,7 +786,7 @@ useSeoMeta({
 					</div>
 					<div class="inner-circle circle">
 						<div class="icon-logo">
-							<LogoAnimated class="icon" />
+							<SaikinthLogo class="icon" />
 						</div>
 						<div class="launcher-badge top-left">
 							<img

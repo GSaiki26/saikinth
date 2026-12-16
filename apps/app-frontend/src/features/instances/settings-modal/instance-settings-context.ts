@@ -3,6 +3,18 @@ import type { ComputedRef, Ref } from 'vue'
 
 import type { GameInstance } from '@/helpers/types'
 
+/** Stable ids of the instance settings tabs, used to open the modal on a specific tab. */
+export type InstanceSettingsTabId =
+	| 'general'
+	| 'installation'
+	| 'server-properties'
+	| 'sharing'
+	| 'sandbox'
+	| 'java'
+	| 'window'
+	| 'hooks'
+	| 'syncing'
+
 export interface InstanceSettingsContext {
 	instance: ComputedRef<GameInstance>
 	offline?: boolean

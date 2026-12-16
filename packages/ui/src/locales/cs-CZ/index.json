@@ -4874,9 +4874,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Výsledky vyhledávání"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Přibližně {percentage}% aplikace Modrinthu je k dispozici v tomto jazyce."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% podporováno"
   },
@@ -5385,4 +5382,3 @@
     "defaultMessage": "Typ"
   }
 }
-

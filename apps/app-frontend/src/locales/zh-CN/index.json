@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "隐藏名牌"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "当 Minecraft 进程启动时，将 Modrinth App 最小化。"
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "最小化 App"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "隐藏实例"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "当 Minecraft 退出时，将Modrinth App调至前台。"
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "当关闭 Minecraft 时，聚焦于 Modrinth App"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "快速开始"
   },
-  "app.hosting.update-required.description": {
-    "message": "你需要更新才能通过 Modrinth App 使用 Modrinth Hosting"
-  },
   "app.hosting.update-required.download": {
     "message": "更新升级"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "兴奋的 Modrinth Bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "需要更新 Modrinth App"
   },
   "app.install.phase.downloading_content": {
     "message": "正在下载内容"
@@ -640,9 +625,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "本地更改尚未发布分享"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "您从其它的 Modrinth 应用程序安装向这个共享实例推送了一个更新。下载最新的更改以便从这里管理它。"
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "下载更新"
@@ -1394,9 +1376,6 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "取消发布并离开{count}个共享实例"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, other {这将会删除Modrinth服务器上的共享实例。 在Modrinth App中的使用者将停止接收更新，该共享实例也将从您的库中删除。}}"
-  },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, other {正在取消发布#个共享实例}}"
   },
@@ -1510,9 +1489,6 @@
   },
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "从其它地方安装推送"
-  },
-  "app.modal.update-to-play.owner-description": {
-    "message": "这些更改被从另一个Modrinth App安装中推送。此安装上的未推送更改将被替换。"
   },
   "app.modal.update-to-play.owner-header": {
     "message": "有可用的更新"
@@ -1778,9 +1754,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "导出为 ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth 截图.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} 截图.zip"
   },
@@ -1822,9 +1795,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "与好友共享服务器"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "启动实例时设置的环境变量。"
@@ -2089,9 +2059,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "您的一些实例无法使用此设置"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "此设置由 Modrinth 的启动设置管理。"
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "输入一个值"
@@ -2936,9 +2903,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "广告使 Modrinth 得以运营，并为创作者报酬提供资金支持。我们的合作伙伴可能会在应用中存储或访问 Cookie，以便实现广告个性化和效果衡量。您可以在下方选择退出或管理您的偏好设置。"
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "在 Discord 上将 Modrinth App 显示为您当前的活动。这不会影响模组为游戏实例添加的 Rich Presence。需要重启应用生效。"
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2947,9 +2911,6 @@
   },
   "app.settings.privacy.telemetry.enable.title": {
     "message": "启用遥测"
-  },
-  "app.settings.privacy.telemetry.installation-id.description": {
-    "message": "安装ID 是随机生成的 Modrints 应用程序副本的标识符。它没有链接到您的名称、电子邮件或帐户。"
   },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "安装ID"
@@ -2995,12 +2956,6 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "恢复为默认值"
-  },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Modrinth App存储实例和其他文件的地方。"
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "当我们移动您的数据时，您将无法使用Modrinth App。这可能需要一段时间。"
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "您所有的文件都将被移动"
@@ -3062,14 +3017,8 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "路径复制失败"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "下次打开 Modrinth 应用时，您的应用目录将移动至 {path}。"
-  },
   "app.settings.resource-management.app-directory.title": {
     "message": "应用目录"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "导出应用日志和诊断数据到 ZIP 文件用于与 Modrinth 支持共享。"
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "导出调试信息"
@@ -3316,9 +3265,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "这些设置已在别处修改"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "当 Modrinth 在你的某个实例中找到模组添加的设置后，它们就会显示在这里。"
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "在不同的实例之间同步游戏设置。"
@@ -3704,21 +3650,6 @@
   "app.splash.moving-app-directory": {
     "message": "正在移动您的程序目录……"
   },
-  "app.survey.body": {
-    "message": "您是否介意回答一些关于使用 Modrinth App 的问题？"
-  },
-  "app.survey.footer": {
-    "message": "此反馈将直接发送给Modrinth团队，为今后的更新提供指导！"
-  },
-  "app.survey.no-thanks": {
-    "message": "不，谢谢"
-  },
-  "app.survey.take-survey": {
-    "message": "参与调研"
-  },
-  "app.survey.title": {
-    "message": "嗨，Modrinth用户！"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "选择要从哪个实例复制你的数据包。 此数据包仅用于初始同步，您可以在其后从任何实例编辑它。"
   },
@@ -3803,15 +3734,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "同步的资源包"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} 更新已下载完成！立即重启更新，或退出时自动安装。"
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} 现已发布。请使用你的软件包管理器进行更新，获取最新功能与修复！"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} 现已发布！由于你正在使用按流量计费的网络，该更新未自动下载。"
-  },
   "app.update-popup.changelog": {
     "message": "更新日志"
   },
@@ -3859,9 +3781,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "跳过"
-  },
-  "app.welcome-screen.title": {
-    "message": "欢迎使用 Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -4075,9 +3994,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "解除共享实例关联"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "这将从 Modrinth 服务器上删除该共享实例。在 Modrinth App 中使用它的用户将停止接收更新，但你的本地实例及其内容仍会保留在此设备上。"
   },
   "instance.action.create-shortcut": {
     "message": "创建快捷方式"
@@ -4528,9 +4444,6 @@
   },
   "instance.shared-instance.network-error.title": {
     "message": "网络错误"
-  },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "一个新的版本被另一个的 Modrinth App 推送了。请下载后重试。"
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "无法推送更新"

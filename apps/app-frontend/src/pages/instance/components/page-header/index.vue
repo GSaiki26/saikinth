@@ -47,6 +47,13 @@
 			/>
 			<PageHeaderMetadata v-else>
 				<PageHeaderMetadataItem
+					v-if="isLocalServer"
+					:icon="ServerIcon"
+					:class="{ '!text-red': localServerState === 'crashed' }"
+				>
+					{{ localServerStatusLabel }}
+				</PageHeaderMetadataItem>
+				<PageHeaderMetadataItem
 					:icon="TagIcon"
 					:icon-props="{ tag: loaderDisplayName, enforceType: 'loader' }"
 					tooltip="Mod loader and Minecraft version"
@@ -54,28 +61,40 @@
 					{{ loaderLabel }}
 				</PageHeaderMetadataItem>
 				<PageHeaderMetadataItem
-					v-if="showInstancePlayTime && playtimeLabel"
+					v-if="!isLocalServer && showInstancePlayTime && playtimeLabel"
 					:icon="TimerIcon"
 					tooltip="Total playtime"
 				>
 					{{ playtimeLabel }}
 				</PageHeaderMetadataItem>
-				<PageHeaderMetadataTimeItem
-					v-if="instance.last_played"
-					:icon="ClockIcon"
-					:date="instance.last_played"
-					:label="formatMessage(messages.lastPlayed)"
-				/>
-				<PageHeaderMetadataItem v-else :icon="ClockIcon" tooltip="Last played">
-					{{ formatMessage(messages.neverPlayed) }}
-				</PageHeaderMetadataItem>
+				<template v-if="!isLocalServer">
+					<PageHeaderMetadataTimeItem
+						v-if="instance.last_played"
+						:icon="ClockIcon"
+						:date="instance.last_played"
+						:label="formatMessage(messages.lastPlayed)"
+					/>
+					<PageHeaderMetadataItem v-else :icon="ClockIcon" tooltip="Last played">
+						{{ formatMessage(messages.neverPlayed) }}
+					</PageHeaderMetadataItem>
+				</template>
 			</PageHeaderMetadata>
 		</template>
 
 		<template #actions>
 			<PageHeaderActions>
+				<template v-if="isLocalServer && localServerState === 'stopping'">
+					<Button type="colored" color="red" size="xl" native-type="button" disabled>
+						<StopCircleIcon />
+						{{ formatMessage(messages.stopping) }}
+					</Button>
+					<Button type="outlined" color="red" size="xl" native-type="button" @click="emit('kill')">
+						<SkullIcon />
+						{{ formatMessage(messages.kill) }}
+					</Button>
+				</template>
 				<Button
-					v-if="playing"
+					v-else-if="playing"
 					type="colored"
 					color="red"
 					size="xl"
@@ -142,7 +161,7 @@
 					@click="emit('play')"
 				>
 					<PlayIcon />
-					{{ formatMessage(commonMessages.playButton) }}
+					{{ formatMessage(isLocalServer ? messages.start : commonMessages.playButton) }}
 				</Button>
 				<Button v-else type="colored" color="brand" size="xl" native-type="button" disabled>{{
 					formatMessage(messages.starting)
@@ -181,7 +200,9 @@ import {
 	PackageIcon,
 	PlayIcon,
 	ReportIcon,
+	ServerIcon,
 	SettingsIcon,
+	SkullIcon,
 	StopCircleIcon,
 	TimerIcon,
 	UnknownIcon,
@@ -207,6 +228,7 @@ import { computed } from 'vue'
 
 import { useInstanceMenu } from '@/features/instances/use-instance-menu'
 import type { GameInstance } from '@/helpers/types'
+import type { LocalServerState } from '@/platform/app-lib/local-servers/types'
 
 import InstanceHeaderServerMetadata from './instance-page-header-server-metadata.vue'
 
@@ -238,6 +260,34 @@ const messages = defineMessages({
 	repair: {
 		id: 'instance.action.repair',
 		defaultMessage: 'Repair',
+	},
+	start: {
+		id: 'instance.action.start',
+		defaultMessage: 'Start',
+	},
+	kill: {
+		id: 'instance.action.kill',
+		defaultMessage: 'Kill',
+	},
+	localServerStarting: {
+		id: 'instance.local-server.state.starting',
+		defaultMessage: 'Starting',
+	},
+	localServerRunning: {
+		id: 'instance.local-server.state.running',
+		defaultMessage: 'Running',
+	},
+	localServerStopping: {
+		id: 'instance.local-server.state.stopping',
+		defaultMessage: 'Stopping',
+	},
+	localServerStopped: {
+		id: 'instance.local-server.state.stopped',
+		defaultMessage: 'Stopped',
+	},
+	localServerCrashed: {
+		id: 'instance.local-server.state.crashed',
+		defaultMessage: '{hasExitCode, select, true {Crashed (exit code {exitCode})} other {Crashed}}',
 	},
 	lockedPlayTooltip: {
 		id: 'instance.locked.play-tooltip',
@@ -277,6 +327,9 @@ const props = withDefaults(
 		statusOnline?: boolean
 		ping?: number
 		minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
+		isLocalServer?: boolean
+		localServerState?: LocalServerState
+		localServerExitCode?: number | null
 	}>(),
 	{
 		iconSrc: null,
@@ -292,12 +345,16 @@ const props = withDefaults(
 		hostingStatus: undefined,
 		ping: undefined,
 		minecraftServer: undefined,
+		isLocalServer: false,
+		localServerState: 'stopped',
+		localServerExitCode: null,
 	},
 )
 
 const emit = defineEmits<{
 	repair: []
 	stop: []
+	kill: []
 	play: []
 	playServer: []
 	settings: []
@@ -309,8 +366,13 @@ const emit = defineEmits<{
 const installingStages = ['installing', 'pack_installing', 'minecraft_installing']
 
 const { formatMessage } = useVIntl()
-const { getDuplicateOption, getCreateShortcutOption, getOpenFolderOption, getEditIconOption } =
-	useInstanceMenu()
+const {
+	getDuplicateOption,
+	getDuplicateAsServerOption,
+	getCreateShortcutOption,
+	getOpenFolderOption,
+	getEditIconOption,
+} = useInstanceMenu()
 
 const isInstalling = computed(() => installingStages.includes(props.instance.install_stage))
 
@@ -343,6 +405,23 @@ const playtimeLabel = computed(() => {
 
 	return `${seconds} second${seconds === 1 ? '' : 's'}`
 })
+const localServerStatusLabel = computed(() => {
+	switch (props.localServerState) {
+		case 'starting':
+			return formatMessage(messages.localServerStarting)
+		case 'running':
+			return formatMessage(messages.localServerRunning)
+		case 'stopping':
+			return formatMessage(messages.localServerStopping)
+		case 'crashed':
+			return formatMessage(messages.localServerCrashed, {
+				hasExitCode: String(props.localServerExitCode != null),
+				exitCode: props.localServerExitCode ?? 0,
+			})
+		default:
+			return formatMessage(messages.localServerStopped)
+	}
+})
 const serverPlayOptions = computed<ButtonMenuOption[]>(() => [
 	{
 		id: 'launch_instance',
@@ -356,9 +435,10 @@ const moreActions = computed<ButtonMenuOption[]>(() => {
 		getOpenFolderOption(props.instance.id, () => emit('openFolder')),
 		getEditIconOption(props.instance),
 		getDuplicateOption(props.instance),
+		getDuplicateAsServerOption(props.instance),
 	]
 
-	if (!props.instance.quarantined) {
+	if (!props.instance.quarantined && !props.isLocalServer) {
 		actions.push({
 			id: 'export-mrpack',
 			label: formatMessage(messages.exportModpack),
@@ -368,6 +448,19 @@ const moreActions = computed<ButtonMenuOption[]>(() => {
 	}
 
 	actions.push(getCreateShortcutOption(props.instance))
+
+	if (props.isLocalServer && props.localServerState !== 'stopping' && props.playing) {
+		actions.push(
+			{ type: 'divider' },
+			{
+				id: 'kill-local-server',
+				label: formatMessage(messages.kill),
+				icon: SkullIcon,
+				tone: 'red',
+				action: () => emit('kill'),
+			},
+		)
+	}
 
 	if (props.instance.shared_instance?.role === 'member') {
 		actions.push(

@@ -65,10 +65,57 @@ impl SyncedOption {
 
 pub type InstanceSyncedOption = SyncedOption;
 
+/// What an instance runs: the game client, or a dedicated Minecraft server
+/// process on this machine.
+#[derive(
+    Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum InstanceKind {
+    /// Launches the Minecraft client. Instances created before local servers
+    /// existed are clients.
+    #[default]
+    Client,
+    /// Runs a dedicated server process in the instance folder.
+    LocalServer,
+}
+
+impl InstanceKind {
+    /// Value stored in the `instances.kind` column.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Client => "client",
+            Self::LocalServer => "local_server",
+        }
+    }
+
+    /// Parses a value of the `instances.kind` column.
+    pub fn from_stored_str(value: &str) -> crate::Result<Self> {
+        match value {
+            "client" => Ok(Self::Client),
+            "local_server" => Ok(Self::LocalServer),
+            other => Err(super::unknown_value("instance kind", other)),
+        }
+    }
+
+    /// Rejects local servers for actions only client instances support, such
+    /// as sharing or duplicating them as a server.
+    pub(crate) fn ensure_client(self) -> crate::Result<()> {
+        match self {
+            Self::Client => Ok(()),
+            Self::LocalServer => {
+                Err(crate::ErrorKind::NotSupportedForLocalServer.into())
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Instance {
     pub id: String,
     pub path: String,
+    #[serde(default)]
+    pub kind: InstanceKind,
     pub applied_content_set_id: Option<String>,
     pub install_stage: InstanceInstallStage,
     pub launcher_feature_version: LauncherFeatureVersion,
@@ -89,4 +136,50 @@ pub(crate) fn playtime_to_storage(
     i64::try_from(value).context(crate::ErrorKind::InputError(format!(
         "expected {column} to fit in SQLite INTEGER"
     )))
+}
+
+#[cfg(test)]
+mod kind_tests {
+    use super::InstanceKind;
+
+    #[test]
+    fn kinds_round_trip_through_storage() {
+        for kind in [InstanceKind::Client, InstanceKind::LocalServer] {
+            assert_eq!(
+                InstanceKind::from_stored_str(kind.as_str()).unwrap(),
+                kind
+            );
+        }
+        assert!(InstanceKind::from_stored_str("server").is_err());
+        assert_eq!(InstanceKind::default(), InstanceKind::Client);
+        assert_eq!(
+            serde_json::to_value(InstanceKind::LocalServer).unwrap(),
+            "local_server"
+        );
+    }
+
+    #[tokio::test]
+    async fn existing_instances_become_clients() {
+        let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!().run(&pool).await.unwrap();
+        let (default, not_null): (String, i64) = sqlx::query_as(
+            "SELECT dflt_value, \"notnull\" FROM pragma_table_info('instances') WHERE name = 'kind'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(default, "'client'");
+        assert_eq!(not_null, 1);
+
+        let schema: String = sqlx::query_scalar(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!(
+            schema.contains("CHECK (kind IN ('client', 'local_server'))"),
+            "{schema}"
+        );
+    }
 }

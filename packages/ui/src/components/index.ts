@@ -1,6 +1,6 @@
 export * from './base'
 export * from './billing'
-export * from './brand'
+export * from './branding'
 export * from './changelog'
 export * from './content'
 export * from './external_files'

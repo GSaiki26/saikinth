@@ -95,6 +95,7 @@ impl InstallJobRecord {
             created: self.created.to_rfc3339(),
             modified: self.modified.to_rfc3339(),
             finished: self.finished.map(|finished| finished.to_rfc3339()),
+            disabled_client_only: self.state.disabled_client_only.clone(),
         };
         set_controls(&mut snapshot, self.id, active);
         if active && let Some(job) = live_jobs().get_mut(&self.id) {

@@ -4,6 +4,7 @@ import {
 	CodeIcon,
 	CoffeeIcon,
 	InfoIcon,
+	ServerIcon,
 	Settings2Icon,
 	ShieldIcon,
 	UsersIcon,
@@ -23,6 +24,7 @@ import type { PlatformTag } from '@modrinth/utils'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { get_project_v3 } from '@/helpers/cache'
 import { get_linked_modpack_info, getInstanceIconUrl } from '@/helpers/instance'
 import { get_loader_versions } from '@/helpers/metadata'
@@ -32,9 +34,10 @@ import type { GameInstance } from '@/helpers/types'
 import GeneralSettings from './general-settings.vue'
 import HooksSettings from './hooks-settings.vue'
 import InstallationSettings from './installation-settings.vue'
-import { provideInstanceSettings } from './instance-settings-context.ts'
+import { type InstanceSettingsTabId, provideInstanceSettings } from './instance-settings-context.ts'
 import JavaSettings from './java-settings.vue'
 import SandboxSettings from './sandbox-settings.vue'
+import ServerPropertiesSettings from './server-properties-settings.vue'
 import SharingSettings from './sharing-settings/index.vue'
 import SyncedOptionsSettings from './synced-options-settings.vue'
 import WindowSettings from './window-settings.vue'
@@ -104,82 +107,129 @@ const tabCategories = defineMessages({
 	},
 })
 
-const tabs = computed<TabbedModalTab[]>(() => [
+const localServer = computed(() => isLocalServer(props.instance))
+
+const tabEntries = computed<{ id: InstanceSettingsTabId; tab: TabbedModalTab }[]>(() => [
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.general',
-			defaultMessage: 'General',
-		}),
-		icon: InfoIcon,
-		category: tabCategories.instance,
-		content: GeneralSettings,
+		id: 'general',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.general',
+				defaultMessage: 'General',
+			}),
+			icon: InfoIcon,
+			category: tabCategories.instance,
+			content: GeneralSettings,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.installation',
-			defaultMessage: 'Installation',
-		}),
-		icon: WrenchIcon,
-		category: tabCategories.instance,
-		content: InstallationSettings,
+		id: 'installation',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.installation',
+				defaultMessage: 'Installation',
+			}),
+			icon: WrenchIcon,
+			category: tabCategories.instance,
+			content: InstallationSettings,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.sharing',
-			defaultMessage: 'Sharing',
-		}),
-		category: tabCategories.instance,
-		icon: UsersIcon,
-		content: SharingSettings,
-		shown: props.instance.shared_instance?.role === 'owner' && !props.instance.quarantined,
+		id: 'server-properties',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.server-properties',
+				defaultMessage: 'Server properties',
+			}),
+			icon: ServerIcon,
+			category: tabCategories.instance,
+			content: ServerPropertiesSettings,
+			shown: localServer.value,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.sandbox',
-			defaultMessage: 'Sandboxing',
-		}),
-		icon: ShieldIcon,
-		category: tabCategories.game,
-		content: SandboxSettings,
-		badge: commonMessages.beta,
+		id: 'sharing',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.sharing',
+				defaultMessage: 'Sharing',
+			}),
+			category: tabCategories.instance,
+			icon: UsersIcon,
+			content: SharingSettings,
+			shown:
+				!localServer.value &&
+				props.instance.shared_instance?.role === 'owner' &&
+				!props.instance.quarantined,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.java.label',
-			defaultMessage: 'Java and memory',
-		}),
-		icon: CoffeeIcon,
-		category: tabCategories.game,
-		content: JavaSettings,
+		id: 'sandbox',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.sandbox',
+				defaultMessage: 'Sandboxing',
+			}),
+			icon: ShieldIcon,
+			category: tabCategories.game,
+			content: SandboxSettings,
+			badge: commonMessages.beta,
+			shown: !localServer.value,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.window.label',
-			defaultMessage: 'Window',
-		}),
-		icon: WindowIcon,
-		category: tabCategories.game,
-		content: WindowSettings,
+		id: 'java',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.java.label',
+				defaultMessage: 'Java and memory',
+			}),
+			icon: CoffeeIcon,
+			category: tabCategories.game,
+			content: JavaSettings,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.hooks.label',
-			defaultMessage: 'Launch hooks',
-		}),
-		icon: CodeIcon,
-		category: tabCategories.game,
-		content: HooksSettings,
+		id: 'window',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.window.label',
+				defaultMessage: 'Window',
+			}),
+			icon: WindowIcon,
+			category: tabCategories.game,
+			content: WindowSettings,
+			shown: !localServer.value,
+		},
 	},
 	{
-		name: defineMessage({
-			id: 'instance.settings.tabs.syncing',
-			defaultMessage: 'Syncing',
-		}),
-		icon: Settings2Icon,
-		category: tabCategories.game,
-		content: SyncedOptionsSettings,
+		id: 'hooks',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.hooks.label',
+				defaultMessage: 'Launch hooks',
+			}),
+			icon: CodeIcon,
+			category: tabCategories.game,
+			content: HooksSettings,
+		},
+	},
+	{
+		id: 'syncing',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.syncing',
+				defaultMessage: 'Syncing',
+			}),
+			icon: Settings2Icon,
+			category: tabCategories.game,
+			content: SyncedOptionsSettings,
+			shown: !localServer.value,
+		},
 	},
 ])
+
+const tabs = computed(() => tabEntries.value.map((entry) => entry.tab))
 
 function getSupportedModpackLoaders() {
 	return get_loaders().then((value: PlatformTag[]) =>
@@ -227,7 +277,7 @@ useQuery({
 	enabled: computed(() => !!props.instance.link?.project_id && !props.offline),
 })
 
-function show(tabIndex?: number) {
+function show(tabId?: InstanceSettingsTabId) {
 	if (props.instance.link?.project_id) {
 		queryClient.prefetchQuery({
 			networkMode: 'always' as const,
@@ -235,7 +285,10 @@ function show(tabIndex?: number) {
 			queryFn: () => get_linked_modpack_info(props.instance.id, 'stale_while_revalidate'),
 		})
 	}
-	tabbedModal.value?.show(undefined, tabIndex)
+	const tabIndex = tabEntries.value
+		.filter((entry) => entry.tab.shown !== false)
+		.findIndex((entry) => entry.id === tabId)
+	tabbedModal.value?.show(undefined, tabIndex === -1 ? undefined : tabIndex)
 }
 
 defineExpose({ show, hide })

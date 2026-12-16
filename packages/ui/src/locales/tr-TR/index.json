@@ -5837,9 +5837,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Arama sonuçları"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Modrinth Uygulamasının yaklaşık %{percentage} kadarı bu dilde mevcuttur."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% destekleniyor"
   },

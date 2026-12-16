@@ -67,9 +67,8 @@ const messages = defineMessages({
 		defaultMessage: 'Debug info',
 	},
 	debugInfoDescription: {
-		id: 'app.settings.resource-management.debug-info.description',
-		defaultMessage:
-			'Export app logs and diagnostic data to a ZIP file to share with Modrinth support.',
+		id: 'app.settings.resource-management.debug-info.description-v2',
+		defaultMessage: 'Export app logs and diagnostic data to a ZIP file to share with support.',
 	},
 	exportDebugInfo: {
 		id: 'app.settings.resource-management.debug-info.export',

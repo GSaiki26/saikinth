@@ -6068,9 +6068,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Zoekresultaten"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Ongeveer {percentage}% van de Modrinth App is beschikbaar in deze taal."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% ondersteund"
   },

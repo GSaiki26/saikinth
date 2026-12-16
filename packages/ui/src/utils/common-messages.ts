@@ -708,6 +708,14 @@ export const commonMessages = defineMessages({
 		defaultMessage:
 			'{count} {countPlural, plural, one {recent play} other {recent plays}} from Modrinth in the past 2 weeks',
 	},
+	modrinthHostingLabel: {
+		id: 'label.product.modrinth-hosting',
+		defaultMessage: 'Modrinth Hosting',
+	},
+	modrinthPlusLabel: {
+		id: 'label.product.modrinth-plus',
+		defaultMessage: 'Modrinth+',
+	},
 })
 
 export const formFieldLabels = defineMessages({

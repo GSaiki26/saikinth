@@ -164,8 +164,8 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Hide nametag"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimize Modrinth App when Minecraft starts."
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimize Saikinth when Minecraft starts."
   },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimize app"
@@ -221,8 +221,8 @@
   "app.behavior-settings.hidden-instances.title": {
     "message": "Hidden instances"
   },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Bring Modrinth App to the foreground when Minecraft exits."
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Bring Saikinth to the foreground when Minecraft exits."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Refocus app when Minecraft closes"
@@ -533,17 +533,14 @@
   "app.home.jump-back-in.title": {
     "message": "Jump in"
   },
-  "app.hosting.update-required.description": {
-    "message": "You need to update to use Modrinth Hosting through the Modrinth App"
+  "app.hosting.update-required.description-v2": {
+    "message": "You need to update Saikinth to use Modrinth Hosting"
   },
   "app.hosting.update-required.download": {
     "message": "Download to update"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Excited Modrinth Bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth App update required"
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth update required"
   },
   "app.install.phase.downloading_content": {
     "message": "Downloading content"
@@ -602,8 +599,14 @@
   "app.instance.action.edit": {
     "message": "Edit"
   },
+  "app.instance.action.kill": {
+    "message": "Kill"
+  },
   "app.instance.action.play": {
     "message": "Play"
+  },
+  "app.instance.action.start": {
+    "message": "Start"
   },
   "app.instance.action.stop": {
     "message": "Stop"
@@ -641,8 +644,8 @@
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "Your changes haven't been shared yet"
   },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "You pushed an update to this shared instance from another Modrinth App installation. Download the latest changes to keep managing it from here."
+  "app.instance.admonitions.shared-instance.owner-update-body-v2": {
+    "message": "You pushed an update to this shared instance from another installation. Download the latest changes to keep managing it from here."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "Download update"
@@ -1076,6 +1079,9 @@
   "app.java-selector.valid": {
     "message": "Valid"
   },
+  "app.library.action.new-local-server": {
+    "message": "Create local server"
+  },
   "app.library.actions.label": {
     "message": "Library actions"
   },
@@ -1262,6 +1268,9 @@
   "app.library.instance.action.duplicate": {
     "message": "Duplicate"
   },
+  "app.library.instance.action.duplicate-as-server": {
+    "message": "Duplicate as server"
+  },
   "app.library.instance.action.hide-from-library": {
     "message": "Hide from library"
   },
@@ -1285,6 +1294,9 @@
   },
   "app.library.instance.action.show-in-library": {
     "message": "Show in library"
+  },
+  "app.library.instance.action.start": {
+    "message": "Start"
   },
   "app.library.instance.action.stop": {
     "message": "Stop"
@@ -1343,6 +1355,9 @@
   "app.library.instance.shared-by-you": {
     "message": "Shared by you"
   },
+  "app.library.instance.start": {
+    "message": "Start"
+  },
   "app.library.instance.stop": {
     "message": "Stop"
   },
@@ -1354,6 +1369,9 @@
   },
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Leave shared instance} other {Leave # shared instances}}"
+  },
+  "app.library.local-servers.title": {
+    "message": "Local servers"
   },
   "app.library.search.no-results.title": {
     "message": "No instances match your search."
@@ -1415,14 +1433,68 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "Unpublish and leave {count} shared instances"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, one {This deletes the shared instance from Modrinth's servers. People using it in the Modrinth App will stop receiving updates, and it will be removed from your library.} other {This deletes these shared instances from Modrinth's servers. People using them in the Modrinth App will stop receiving updates, and they will be removed from your library.}}"
+  "app.library.unpublish-shared-instance.modal.admonition-body-v2": {
+    "message": "{count, plural, one {This deletes the shared instance from Modrinth's servers. People using it will stop receiving updates, and it will be removed from your library.} other {This deletes these shared instances from Modrinth's servers. People using them will stop receiving updates, and they will be removed from your library.}}"
   },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, one {Unpublishing shared instance} other {Unpublishing # shared instances}}"
   },
   "app.library.unpublish-shared-instance.modal.header": {
     "message": "{count, plural, one {Unpublish shared instance} other {Unpublish # shared instances}}"
+  },
+  "app.local-server.disabled-client-only.description": {
+    "message": "{count, plural, one {# client-only mod was} other {# client-only mods were}} disabled because {count, plural, one {it does} other {they do}} not support servers. Re-enable a mod only if you know it works on a server."
+  },
+  "app.local-server.disabled-client-only.enable-all": {
+    "message": "Re-enable all"
+  },
+  "app.local-server.disabled-client-only.enable-selected": {
+    "message": "Re-enable selected"
+  },
+  "app.local-server.disabled-client-only.header": {
+    "message": "Client-only mods disabled"
+  },
+  "app.local-server.disabled-client-only.keep-disabled": {
+    "message": "Keep disabled"
+  },
+  "app.local-server.disabled-client-only.select-all": {
+    "message": "Select all"
+  },
+  "app.local-server.duplicate-modal.description": {
+    "message": "Creates a local server with the game version, loader, mods, data packs and config of this instance. Mods that only work on the client are copied disabled."
+  },
+  "app.local-server.duplicate-modal.duplicate": {
+    "message": "Create server"
+  },
+  "app.local-server.duplicate-modal.header": {
+    "message": "Duplicate as server"
+  },
+  "app.local-server.duplicate-modal.name.default": {
+    "message": "{name} server"
+  },
+  "app.local-server.duplicate-modal.name.label": {
+    "message": "Name"
+  },
+  "app.local-server.eula.accept": {
+    "message": "Accept and start"
+  },
+  "app.local-server.eula.description": {
+    "message": "To run a Minecraft server, you need to agree to the <link>Minecraft End User License Agreement</link>. Accepting it is recorded in the eula.txt file of this server."
+  },
+  "app.local-server.eula.header": {
+    "message": "Minecraft EULA"
+  },
+  "app.local-server.eula.read": {
+    "message": "Read the EULA"
+  },
+  "app.local-servers.create": {
+    "message": "Create local server"
+  },
+  "app.local-servers.empty.description": {
+    "message": "Run a Minecraft server on this computer to play with friends on your network, or to test mods before adding them to a hosted server."
+  },
+  "app.local-servers.title": {
+    "message": "Local servers"
   },
   "app.modal.install-to-play.additional-context": {
     "message": "Additional context"
@@ -1532,8 +1604,8 @@
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "Pushed from another installation"
   },
-  "app.modal.update-to-play.owner-description": {
-    "message": "These changes were pushed from another Modrinth App installation. Unpushed changes to shared content on this installation will be replaced."
+  "app.modal.update-to-play.owner-description-v2": {
+    "message": "These changes were pushed from another installation. Unpushed changes to shared content on this installation will be replaced."
   },
   "app.modal.update-to-play.owner-header": {
     "message": "Update available"
@@ -1799,8 +1871,8 @@
   "app.screenshots.selection.export-zip": {
     "message": "Export ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth screenshots.zip"
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
   },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
@@ -1844,8 +1916,8 @@
   "app.server-sharing-update.title": {
     "message": "Share servers with friends"
   },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
+  "app.settings.app-version-v2": {
+    "message": "Saikinth {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Environment variables set when launching an instance."
@@ -2111,8 +2183,8 @@
   "app.settings.game-options.compatibility.none": {
     "message": "Some of your instances cannot use this setting"
   },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "This setting is managed by Modrinth’s launch settings."
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "This setting is managed by Saikinth’s launch settings."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Enter a value"
@@ -2957,8 +3029,8 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Ads make Modrinth possible and fund creator payouts. Our partners may store or access cookies in the app to personalize ads and measure performance. You can opt out or manage your preferences below."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Show Modrinth App as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
+  "app.settings.privacy.discord-rich-presence.description-v2": {
+    "message": "Show your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
   },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
@@ -2969,8 +3041,8 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Enable telemetry"
   },
-  "app.settings.privacy.telemetry.installation-id.description": {
-    "message": "The installation ID is a randomly generated identifier for this copy of the Modrinth app. It isn't linked to your name, email, or account."
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "The installation ID is a randomly generated identifier for this copy of Saikinth. It isn't linked to your name, email, or account."
   },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "Installation ID"
@@ -3017,11 +3089,11 @@
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Change to default"
   },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Where Modrinth App stores instances and other files."
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Where Saikinth stores instances and other files."
   },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "You won't be able to use Modrinth App while we move your data. This may take a while."
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "You won't be able to use Saikinth while we move your data. This may take a while."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "All your files will be moved"
@@ -3083,14 +3155,14 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Failed to copy path"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "Your app directory will move to {path} the next time Modrinth App opens."
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "Your app directory will move to {path} the next time Saikinth opens."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "App directory"
   },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Export app logs and diagnostic data to a ZIP file to share with Modrinth support."
+  "app.settings.resource-management.debug-info.description-v2": {
+    "message": "Export app logs and diagnostic data to a ZIP file to share with support."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Export debug info"
@@ -3338,8 +3410,8 @@
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "These settings changed elsewhere"
   },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Settings added by mods will appear here after Modrinth finds them in one of your instances."
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Settings added by mods will appear here after Saikinth finds them in one of your instances."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Use the same game options across your instances."
@@ -3725,21 +3797,6 @@
   "app.splash.moving-app-directory": {
     "message": "Moving your app directory..."
   },
-  "app.survey.body": {
-    "message": "Would you mind answering a few questions about your experience with Modrinth App?"
-  },
-  "app.survey.footer": {
-    "message": "This feedback will go directly to the Modrinth team and help guide future updates!"
-  },
-  "app.survey.no-thanks": {
-    "message": "No thanks"
-  },
-  "app.survey.take-survey": {
-    "message": "Take survey"
-  },
-  "app.survey.title": {
-    "message": "Hey there Modrinth user!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Choose which instance to copy your data packs from. These packs are only used for the initial sync, and you can edit them from any instance afterward."
   },
@@ -3824,14 +3881,11 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Synced resource packs"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} has finished downloading. Reload to update now, or automatically when you close Modrinth App."
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth v{version} has finished downloading. Reload to update now, or automatically when you close Saikinth."
   },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} is available. Use your package manager to update for the latest features and fixes!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} is available now! Since you're on a metered network, we didn't automatically download it."
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth v{version} is available now! Since you're on a metered network, we didn't automatically download it."
   },
   "app.update-popup.changelog": {
     "message": "Changelog"
@@ -3881,8 +3935,8 @@
   "app.welcome-screen.skip": {
     "message": "Skip"
   },
-  "app.welcome-screen.title": {
-    "message": "Welcome to Modrinth"
+  "app.welcome-screen.title-v2": {
+    "message": "Welcome to Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -4097,14 +4151,17 @@
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Unlink shared instance"
   },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "This deletes the shared instance from Modrinth's servers. People using it in the Modrinth App will stop receiving updates, but your local instance and its content will stay on this device."
+  "installation-settings.unpublish-shared-instance.modal.admonition-body-v2": {
+    "message": "This deletes the shared instance from Modrinth's servers. People using it will stop receiving updates, but your local instance and its content will stay on this device."
   },
   "instance.action.create-shortcut": {
     "message": "Create shortcut"
   },
   "instance.action.export-modpack": {
     "message": "Export modpack"
+  },
+  "instance.action.kill": {
+    "message": "Kill"
   },
   "instance.action.launch-instance": {
     "message": "Launch instance"
@@ -4117,6 +4174,9 @@
   },
   "instance.action.settings": {
     "message": "Instance settings"
+  },
+  "instance.action.start": {
+    "message": "Start"
   },
   "instance.action.starting": {
     "message": "Starting..."
@@ -4171,6 +4231,21 @@
   },
   "instance.last-played": {
     "message": "Last played"
+  },
+  "instance.local-server.state.crashed": {
+    "message": "{hasExitCode, select, true {Crashed (exit code {exitCode})} other {Crashed}}"
+  },
+  "instance.local-server.state.running": {
+    "message": "Running"
+  },
+  "instance.local-server.state.starting": {
+    "message": "Starting"
+  },
+  "instance.local-server.state.stopped": {
+    "message": "Stopped"
+  },
+  "instance.local-server.state.stopping": {
+    "message": "Stopping"
   },
   "instance.locked.delete-button": {
     "message": "Delete instance"
@@ -4436,6 +4511,123 @@
   "instance.settings.tabs.sandbox.settings-heading": {
     "message": "Sandboxing settings"
   },
+  "instance.settings.tabs.server-properties": {
+    "message": "Server properties"
+  },
+  "instance.settings.tabs.server-properties.add": {
+    "message": "Add property"
+  },
+  "instance.settings.tabs.server-properties.advanced": {
+    "message": "Advanced"
+  },
+  "instance.settings.tabs.server-properties.advanced.description": {
+    "message": "Every other property, in the order of the file."
+  },
+  "instance.settings.tabs.server-properties.adventure": {
+    "message": "Adventure"
+  },
+  "instance.settings.tabs.server-properties.creative": {
+    "message": "Creative"
+  },
+  "instance.settings.tabs.server-properties.description": {
+    "message": "Settings stored in the server.properties file of this server."
+  },
+  "instance.settings.tabs.server-properties.difficulty": {
+    "message": "Difficulty"
+  },
+  "instance.settings.tabs.server-properties.duplicate-key": {
+    "message": "This property is already set. Each property can only appear once."
+  },
+  "instance.settings.tabs.server-properties.easy": {
+    "message": "Easy"
+  },
+  "instance.settings.tabs.server-properties.gamemode": {
+    "message": "Game mode"
+  },
+  "instance.settings.tabs.server-properties.hard": {
+    "message": "Hard"
+  },
+  "instance.settings.tabs.server-properties.heading": {
+    "message": "Server properties"
+  },
+  "instance.settings.tabs.server-properties.key-placeholder": {
+    "message": "Key"
+  },
+  "instance.settings.tabs.server-properties.max-players": {
+    "message": "Max players"
+  },
+  "instance.settings.tabs.server-properties.missing-key": {
+    "message": "Enter a property name."
+  },
+  "instance.settings.tabs.server-properties.motd": {
+    "message": "Message of the day"
+  },
+  "instance.settings.tabs.server-properties.motd.description": {
+    "message": "Shown below the server name in the server list."
+  },
+  "instance.settings.tabs.server-properties.normal": {
+    "message": "Normal"
+  },
+  "instance.settings.tabs.server-properties.not-created": {
+    "message": "This server has no server.properties file yet. These are Minecraft's defaults; saving creates the file."
+  },
+  "instance.settings.tabs.server-properties.online-mode": {
+    "message": "Online mode"
+  },
+  "instance.settings.tabs.server-properties.online-mode.description": {
+    "message": "Only let players signed in with a Minecraft account join."
+  },
+  "instance.settings.tabs.server-properties.peaceful": {
+    "message": "Peaceful"
+  },
+  "instance.settings.tabs.server-properties.pvp": {
+    "message": "PvP"
+  },
+  "instance.settings.tabs.server-properties.pvp.description": {
+    "message": "Let players damage each other."
+  },
+  "instance.settings.tabs.server-properties.remove": {
+    "message": "Remove property"
+  },
+  "instance.settings.tabs.server-properties.restart": {
+    "message": "Restart"
+  },
+  "instance.settings.tabs.server-properties.restart-required.body": {
+    "message": "The server is running. Restart it to apply the new properties."
+  },
+  "instance.settings.tabs.server-properties.restart-required.header": {
+    "message": "Restart required"
+  },
+  "instance.settings.tabs.server-properties.save-failed": {
+    "message": "Server properties could not be saved"
+  },
+  "instance.settings.tabs.server-properties.server-ip": {
+    "message": "Server IP"
+  },
+  "instance.settings.tabs.server-properties.server-ip.description": {
+    "message": "The address the server listens on. Leave empty to listen on every address."
+  },
+  "instance.settings.tabs.server-properties.server-port": {
+    "message": "Port"
+  },
+  "instance.settings.tabs.server-properties.server-port.description": {
+    "message": "The port the server listens on."
+  },
+  "instance.settings.tabs.server-properties.spectator": {
+    "message": "Spectator"
+  },
+  "instance.settings.tabs.server-properties.survival": {
+    "message": "Survival"
+  },
+  "instance.settings.tabs.server-properties.value-placeholder": {
+    "message": "Value"
+  },
+  "instance.settings.tabs.server-properties.white-list": {
+    "message": "Whitelist"
+  },
+  "instance.settings.tabs.server-properties.white-list.description": {
+    "message": "Only let players on the whitelist join."
+  },
   "instance.settings.tabs.sharing": {
     "message": "Sharing"
   },
@@ -4550,8 +4742,8 @@
   "instance.shared-instance.network-error.title": {
     "message": "Network error"
   },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "A newer version was pushed from another Modrinth App installation. Download it, then try again."
+  "instance.shared-instance.owner-behind.text-v2": {
+    "message": "A newer version was pushed from another installation. Download it, then try again."
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "Couldn't push update"
@@ -4774,6 +4966,9 @@
   },
   "search.filter.locked.instance.sync": {
     "message": "Sync with instance"
+  },
+  "search.filter.locked.local-server-environment.title": {
+    "message": "Only mods that run on a server are shown for a local server"
   },
   "search.filter.locked.server": {
     "message": "Provided by the server"

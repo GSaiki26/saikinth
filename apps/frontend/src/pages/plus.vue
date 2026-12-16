@@ -23,7 +23,7 @@
 	/>
 	<div class="main-hero">
 		<div class="flex max-w-screen-lg flex-col items-center gap-4 text-center">
-			<ModrinthPlusIcon class="h-8 w-max text-contrast" />
+			<ProductLabel product="plus" class="text-2xl" />
 			<h1 class="m-0 text-[4rem]">Support creators and go ad-free</h1>
 			<p class="m-0 mb-4 text-[18px] leading-relaxed">
 				Subscribe to Modrinth Plus to go ad-free, support Modrinth's development, and get an
@@ -95,11 +95,12 @@
 </template>
 <script setup>
 import { getApiErrorMessage } from '@modrinth/api-client'
-import { HeartIcon, ModrinthPlusIcon, SettingsIcon, SparklesIcon, StarIcon } from '@modrinth/assets'
+import { HeartIcon, SettingsIcon, SparklesIcon, StarIcon } from '@modrinth/assets'
 import {
 	Button,
 	ButtonLink,
 	injectNotificationManager,
+	ProductLabel,
 	PurchaseModal,
 	useFormatPrice,
 } from '@modrinth/ui'

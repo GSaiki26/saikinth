@@ -145,6 +145,17 @@
             "name": "recent_time_played"
           }
         }
+      },
+      {
+        "name": "kind",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instances",
+            "name": "kind"
+          }
+        }
       }
     ],
     "parameters": {
@@ -162,6 +173,7 @@
       false,
       false,
       true,
+      false,
       false,
       false
     ]

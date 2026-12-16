@@ -5894,9 +5894,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Kết quả tìm kiếm"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Khoảng {percentage}% Ứng dụng Modrinth đã có sẵn bằng ngôn ngữ này."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "Hỗ trợ {percentage}%"
   },
@@ -7017,4 +7014,3 @@
     "defaultMessage": "Loại"
   }
 }
-

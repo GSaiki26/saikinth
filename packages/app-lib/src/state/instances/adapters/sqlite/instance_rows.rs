@@ -3,7 +3,7 @@
 use crate::ErrorKind;
 use crate::state::instances::{
     ContentSet, ContentSetStatus, ContentSetSyncStatus, ContentSourceKind,
-    IconBackground, IconConfig, Instance, InstanceLaunchContext,
+    IconBackground, IconConfig, Instance, InstanceKind, InstanceLaunchContext,
     InstanceLaunchOverrides, InstanceLaunchOverridesData, InstanceLink,
     InstanceSyncedOption, InstanceSyncedOptions, SharedInstanceAttachment,
     SharedInstanceRole, playtime_to_storage,
@@ -22,6 +22,7 @@ use uuid::Uuid;
 pub(crate) struct InstanceRow {
     pub id: String,
     pub path: String,
+    pub kind: String,
     pub applied_content_set_id: Option<String>,
     pub install_stage: String,
     pub launcher_feature_version: String,
@@ -42,6 +43,7 @@ impl TryFrom<InstanceRow> for Instance {
         Ok(Self {
             id: row.id,
             path: row.path,
+            kind: InstanceKind::from_stored_str(&row.kind)?,
             applied_content_set_id: row.applied_content_set_id,
             install_stage: InstanceInstallStage::from_str(&row.install_stage),
             launcher_feature_version: LauncherFeatureVersion::from_str(
@@ -191,6 +193,7 @@ pub(crate) struct InstanceScreenshotSource {
 struct InstanceMetadataRow {
     id: String,
     path: String,
+    kind: String,
     applied_content_set_id: Option<String>,
     install_stage: String,
     launcher_feature_version: String,
@@ -262,6 +265,7 @@ impl InstanceMetadataRow {
         let instance = InstanceRow {
             id: self.id,
             path: self.path,
+            kind: self.kind,
             applied_content_set_id: self.applied_content_set_id,
             install_stage: self.install_stage,
             launcher_feature_version: self.launcher_feature_version,
@@ -666,6 +670,7 @@ macro_rules! query_instance_metadata {
                 SELECT
                     i.id AS "id!: String",
                     i.path AS "path!: String",
+                    i.kind AS "kind!: String",
                     i.applied_content_set_id AS "applied_content_set_id?: String",
                     i.install_stage AS "install_stage!: String",
                     i.launcher_feature_version AS "launcher_feature_version!: String",
@@ -1210,6 +1215,7 @@ pub(crate) async fn insert_instance(
 ) -> crate::Result<()> {
     let id = instance.id.as_str();
     let path = instance.path.as_str();
+    let kind = instance.kind.as_str();
     let applied_content_set_id = instance.applied_content_set_id.as_deref();
     let install_stage = instance.install_stage.as_str();
     let launcher_feature_version = instance.launcher_feature_version.as_str();
@@ -1231,6 +1237,7 @@ pub(crate) async fn insert_instance(
 		INSERT INTO instances (
 			id,
 			path,
+			kind,
 			applied_content_set_id,
 			install_stage,
 			launcher_feature_version,
@@ -1243,10 +1250,11 @@ pub(crate) async fn insert_instance(
 			submitted_time_played,
 			recent_time_played
 		)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		",
         id,
         path,
+        kind,
         applied_content_set_id,
         install_stage,
         launcher_feature_version,

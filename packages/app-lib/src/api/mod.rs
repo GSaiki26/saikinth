@@ -6,6 +6,7 @@ pub mod friends;
 pub mod handler;
 pub mod instance;
 pub mod jre;
+pub mod local_server;
 pub mod logs;
 pub mod metadata;
 pub mod minecraft_auth;
@@ -29,9 +30,10 @@ pub mod data {
         ContentItemOwner, ContentItemProject, ContentItemVersion,
         CreateInstance, Credentials, Dependency, DirectoryInfo, EditInstance,
         Hooks, IconBackground, IconConfig, InstanceInstallCandidate,
-        InstanceInstallTarget, InstanceLaunchOverridesPatch, InstanceLink,
-        InstanceMetadata, InstanceSyncedOption, InstanceSyncedOptions,
-        InstanceTabVisibility, JavaVersion, LinkedModpackInfo, MemorySettings,
+        InstanceInstallTarget, InstanceKind, InstanceLaunchOverridesPatch,
+        InstanceLink, InstanceMetadata, InstanceSyncedOption,
+        InstanceSyncedOptions, InstanceTabVisibility, JavaVersion,
+        LinkedModpackInfo, LocalServerState, LocalServerStatus, MemorySettings,
         ModLoader, ModrinthCredentials, OnboardingChecklist, Organization,
         OwnerType, ProcessMetadata, Project, ProjectType, ProjectV3,
         SandboxMode, SandboxOverrides, SandboxSettings, SearchResult,
@@ -51,8 +53,8 @@ pub mod prelude {
         State,
         data::*,
         event::CommandPayload,
-        install, instance, jre, metadata, minecraft_auth, mr_auth,
-        onboarding_checklist, pack, process, settings,
+        install, instance, jre, local_server, metadata, minecraft_auth,
+        mr_auth, onboarding_checklist, pack, process, settings,
         state::{ReleaseChannel, db_backup::app_db_backup_dir},
         util::{
             io::{IOError, canonicalize},

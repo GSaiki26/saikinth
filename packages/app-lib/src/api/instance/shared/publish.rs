@@ -130,6 +130,12 @@ pub async fn publish_shared_instance(
     on_progress: &(dyn Fn(u64, u64) + Send + Sync),
 ) -> crate::Result<SharedInstanceAttachment> {
     let state = State::get().await?;
+    crate::state::get_instance(instance_id, &state.pool)
+        .await?
+        .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?
+        .instance
+        .kind
+        .ensure_client()?;
     publish_shared_instance_inner(
         instance_id,
         &file_paths,
@@ -155,6 +161,7 @@ pub async fn get_shared_instance_publish_preview(
     let metadata = crate::state::get_instance(instance_id, &state.pool)
         .await?
         .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?;
+    metadata.instance.kind.ensure_client()?;
     let Some(attachment) = metadata.shared_instance.clone() else {
         return Ok(None);
     };

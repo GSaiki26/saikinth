@@ -47,9 +47,9 @@ const messages = defineMessages({
 		defaultMessage: 'All your files will be moved',
 	},
 	admonitionBody: {
-		id: 'app.settings.resource-management.app-directory.modal.admonition-body',
+		id: 'app.settings.resource-management.app-directory.modal.admonition-body-v2',
 		defaultMessage:
-			"You won't be able to use Modrinth App while we move your data. This may take a while.",
+			"You won't be able to use Saikinth while we move your data. This may take a while.",
 	},
 	currentLabel: {
 		id: 'app.settings.resource-management.app-directory.modal.current',

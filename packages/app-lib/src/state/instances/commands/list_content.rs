@@ -11,9 +11,9 @@ use crate::state::instances::{
 use crate::state::{
     CacheBehaviour, CachedEntry, CachedFile, CachedFileUpdate, ContentFile,
     ContentItem, ContentItemOwner, ContentItemProject, ContentItemVersion,
-    Dependency, LinkedModpackInfo, ModLoader, Organization, OwnerType, Project,
-    ProjectType, ReleaseChannel, TeamMember, Version, VersionEnvironment,
-    VersionV3,
+    Dependency, InstanceKind, LinkedModpackInfo, ModLoader, Organization,
+    OwnerType, Project, ProjectType, ReleaseChannel, TeamMember, Version,
+    VersionEnvironment, VersionV3,
 };
 use crate::util::fetch::{DownloadMeta, DownloadReason, FetchSemaphore};
 use crate::{ErrorKind, State};
@@ -105,6 +105,7 @@ pub(crate) async fn get_installed_project_ids_for_instance(
 struct InstanceInstallCandidateRow {
     id: String,
     name: String,
+    kind: String,
     icon_path: Option<String>,
     game_version: String,
     loader: String,
@@ -124,6 +125,7 @@ pub(crate) async fn get_instance_install_candidates(
 		SELECT
 			i.id,
 			i.name,
+			i.kind AS "kind!: String",
 			i.icon_path,
 			cs.game_version,
 			cs.loader,
@@ -157,9 +159,20 @@ pub(crate) async fn get_instance_install_candidates(
     .fetch_all(pool)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|row| {
+    let servers_can_use = match project_type {
+        ProjectType::Mod | ProjectType::DataPack => true,
+        ProjectType::ResourcePack | ProjectType::ShaderPack => false,
+    };
+    rows.into_iter()
+        .map(|row| -> crate::Result<_> {
+            Ok((InstanceKind::from_stored_str(&row.kind)?, row))
+        })
+        .filter(|candidate| match candidate {
+            Ok((InstanceKind::LocalServer, _)) => servers_can_use,
+            Ok((InstanceKind::Client, _)) | Err(_) => true,
+        })
+        .map(|candidate| -> crate::Result<_> {
+            let (kind, row) = candidate?;
             let loader = ModLoader::from_string(&row.loader);
             let compatible = instance_matches_targets(
                 project_type,
@@ -168,18 +181,19 @@ pub(crate) async fn get_instance_install_candidates(
                 targets,
             );
 
-            InstanceInstallCandidate {
+            Ok(InstanceInstallCandidate {
                 id: row.id,
                 name: row.name,
+                kind,
                 icon_path: row.icon_path,
                 game_version: row.game_version,
                 loader,
                 update_channel: ReleaseChannel::from_key(&row.update_channel),
                 installed: row.installed != 0,
                 compatible,
-            }
+            })
         })
-        .collect())
+        .collect()
 }
 
 fn instance_matches_targets(

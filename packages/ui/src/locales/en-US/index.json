@@ -941,6 +941,9 @@
   "creation-flow.button.create-instance": {
     "defaultMessage": "Create instance"
   },
+  "creation-flow.button.create-local-server": {
+    "defaultMessage": "Create server"
+  },
   "creation-flow.button.create-world": {
     "defaultMessage": "Create world"
   },
@@ -1285,6 +1288,9 @@
   },
   "creation-flow.title.create-instance": {
     "defaultMessage": "Create instance"
+  },
+  "creation-flow.title.create-local-server": {
+    "defaultMessage": "Create local server"
   },
   "creation-flow.title.create-world": {
     "defaultMessage": "Create world"
@@ -2786,9 +2792,6 @@
   "instance.icon-editor.symbol.tnt": {
     "defaultMessage": "TNT"
   },
-  "instance.icon-editor.symbol.wrenth-rinth": {
-    "defaultMessage": "Modrinth Wrench"
-  },
   "instance.icon-editor.symbol.zombie": {
     "defaultMessage": "Zombie"
   },
@@ -3214,6 +3217,12 @@
   },
   "label.played": {
     "defaultMessage": "Played {ago}"
+  },
+  "label.product.modrinth-hosting": {
+    "defaultMessage": "Modrinth Hosting"
+  },
+  "label.product.modrinth-plus": {
+    "defaultMessage": "Modrinth+"
   },
   "label.project": {
     "defaultMessage": "Project"
@@ -7547,8 +7556,8 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Search results"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "About {percentage}% of the Modrinth App is available in this language."
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "About {percentage}% of Saikinth is available in this language."
   },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% supported"
@@ -8263,6 +8272,9 @@
   },
   "tag.loader.waterfall": {
     "defaultMessage": "Waterfall"
+  },
+  "terminal.empty-state.local-server": {
+    "defaultMessage": "Start your server in the top right to start receiving live logs!"
   },
   "time-frame-picker.apply": {
     "defaultMessage": "Apply"

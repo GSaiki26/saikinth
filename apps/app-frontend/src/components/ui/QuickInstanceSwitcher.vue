@@ -25,6 +25,7 @@ import {
 } from '@/composables/use-quick-instance-limit.ts'
 import { useInstanceMenu } from '@/features/instances/use-instance-menu'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { getInstanceIconUrl, kill, run } from '@/helpers/instance'
 import { get_all } from '@/helpers/process'
 import { showInstanceInFolder } from '@/helpers/utils'
@@ -51,7 +52,7 @@ const maxAuto = ref(0)
 const { hiddenIds } = useHiddenInstances()
 const allInstances = computed(() =>
 	(instancesQuery.data.value ?? [])
-		.filter((instance) => !hiddenIds.value.has(instance.id))
+		.filter((instance) => !hiddenIds.value.has(instance.id) && !isLocalServer(instance))
 		.sort((a, b) => {
 			const dateACreated = dayjs(a.created)
 			const dateAPlayed = a.last_played ? dayjs(a.last_played) : dayjs(0)

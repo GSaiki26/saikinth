@@ -3,7 +3,7 @@ use crate::ErrorKind;
 use crate::analytics::{self, AppEventType};
 use crate::server_address::ServerAddress;
 use crate::state::{
-    Credentials, InstanceLink, ProcessMetadata, Settings, State,
+    Credentials, InstanceKind, InstanceLink, ProcessMetadata, Settings, State,
     game_options_sync_is_enabled, load_game_option_preferences,
 };
 use crate::util::fetch;
@@ -26,13 +26,24 @@ async fn ensure_launch_allowed(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<()> {
-    if crate::state::get_instance(instance_id, &state.pool)
-        .await?
-        .is_some_and(|metadata| metadata.launch_blocked)
-    {
+    let Some(metadata) =
+        crate::state::get_instance(instance_id, &state.pool).await?
+    else {
+        return Ok(());
+    };
+    if metadata.launch_blocked {
         bail!(ErrorKind::InputError(
             "this instance has been quarantined".to_string(),
         ));
+    }
+    match metadata.instance.kind {
+        InstanceKind::Client => {}
+        InstanceKind::LocalServer => {
+            bail!(ErrorKind::InputError(
+                "local server instances are started as a server, not launched as a game client"
+                    .to_string(),
+            ));
+        }
     }
 
     Ok(())

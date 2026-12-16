@@ -149,9 +149,9 @@ const messages = defineMessages({
 		defaultMessage: 'Pushed from another installation',
 	},
 	ownerUpdateDescription: {
-		id: 'app.modal.update-to-play.owner-description',
+		id: 'app.modal.update-to-play.owner-description-v2',
 		defaultMessage:
-			'These changes were pushed from another Modrinth App installation. Unpushed changes to shared content on this installation will be replaced.',
+			'These changes were pushed from another installation. Unpushed changes to shared content on this installation will be replaced.',
 	},
 	addedLabel: {
 		id: 'app.modal.update-to-play.shared-instance-added-label',

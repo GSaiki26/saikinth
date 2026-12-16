@@ -39,7 +39,7 @@
 		</div>
 
 		<!-- Instance-specific: Icon upload -->
-		<div v-if="ctx.flowType === 'instance'" class="flex items-center gap-2.5">
+		<div v-if="isInstance" class="flex items-center gap-2.5">
 			<div class="group relative size-[7.75rem] shrink-0">
 				<Avatar
 					:src="ctx.instanceIconUrl.value ?? undefined"
@@ -84,7 +84,7 @@
 		</div>
 
 		<!-- Instance-specific: Name field -->
-		<div v-if="ctx.flowType === 'instance'" class="flex flex-col gap-2">
+		<div v-if="isInstance" class="flex flex-col gap-2">
 			<span class="font-semibold text-contrast">{{ formatMessage(messages.nameLabel) }}</span>
 			<Input
 				v-model="ctx.instanceName.value"
@@ -95,7 +95,7 @@
 		<!-- Loader chips -->
 		<div v-if="!hideLoaderChips" class="flex flex-col gap-2">
 			<span class="font-semibold text-contrast">{{
-				ctx.flowType === 'instance'
+				isInstance
 					? formatMessage(messages.loaderLabel)
 					: formatMessage(messages.contentLoaderLabel)
 			}}</span>
@@ -236,12 +236,13 @@ import Combobox, { type ComboboxOption } from '../../../base/Combobox.vue'
 import Input from '../../../base/inputs/Input.vue'
 import PaperChannelBadge from '../../../base/PaperChannelBadge.vue'
 import type { LoaderVersionEntry, LoaderVersionType } from '../creation-flow-context'
-import { injectCreationFlowContext } from '../creation-flow-context'
+import { injectCreationFlowContext, isInstanceFlow } from '../creation-flow-context'
 import { formatLoaderLabel } from '../shared'
 
 const debug = useDebugLogger('CustomSetupStage')
 const client = injectModrinthClient()
 const ctx = injectCreationFlowContext()
+const isInstance = isInstanceFlow(ctx.flowType)
 const { formatMessage } = useVIntl()
 const {
 	selectedLoader,
@@ -348,7 +349,7 @@ const effectiveLoaders = computed(() => {
 	if (ctx.projectInstall.value) {
 		return ctx.projectInstall.value.compatibleLoaders
 	}
-	if (ctx.flowType === 'instance') {
+	if (isInstance) {
 		return ['vanilla', ...ctx.availableLoaders.filter((l) => l !== 'vanilla')]
 	}
 	if (ctx.flowType === 'server-onboarding' || ctx.flowType === 'reset-server') {
@@ -360,7 +361,7 @@ const effectiveLoaders = computed(() => {
 // Pre-select loader and game version from initial values
 onMounted(() => {
 	debug('mounted, initialLoader:', ctx.initialLoader, 'initialGameVersion:', ctx.initialGameVersion)
-	if (ctx.flowType === 'instance') {
+	if (isInstance) {
 		void randomizeIcon()
 	}
 	if (!selectedLoader.value) {

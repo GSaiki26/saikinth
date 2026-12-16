@@ -58,6 +58,7 @@ export type InstanceInstallCandidate = {
 	game_version: string
 	loader: InstanceLoader
 	update_channel: GameInstance['update_channel']
+	kind: GameInstance['kind']
 	installed: boolean
 	compatible: boolean
 }

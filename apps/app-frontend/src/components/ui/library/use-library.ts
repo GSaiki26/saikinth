@@ -4,7 +4,16 @@ import { formatLoader, injectNotificationManager, useDebugLogger, useVIntl } fro
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { useEventListener, useStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
-import { computed, inject, type InjectionKey, provide, type Ref, ref, watch } from 'vue'
+import {
+	computed,
+	type ComputedRef,
+	inject,
+	type InjectionKey,
+	provide,
+	type Ref,
+	ref,
+	watch,
+} from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { InstanceCard } from '@/features/instances/use-instance-actions'
@@ -37,7 +46,7 @@ import {
 } from '@/helpers/instance-groups'
 import type { GameInstance } from '@/helpers/types'
 
-import { librarySearch } from './view-state'
+import { librarySearch, localServerSearch } from './view-state'
 
 export const librarySortOptions = [
 	'Name',
@@ -67,6 +76,23 @@ const libraryLoaderPriority: Record<string, number> = {
 	fabric: 0,
 	forge: 1,
 	neoforge: 2,
+}
+
+/**
+ * Which instances a library section lists. `local-servers` is the Servers tab: it keeps its own
+ * search, filters and display state and never lists uninstalled shared instances.
+ */
+export type LibraryScope = 'library' | 'local-servers'
+
+const libraryScopeStorageKeys: Record<LibraryScope, { filters: string; displayState: string }> = {
+	library: {
+		filters: 'Instances-grid-filters',
+		displayState: 'Instances-grid-display-state',
+	},
+	'local-servers': {
+		filters: 'Local-servers-grid-filters',
+		displayState: 'Local-servers-grid-display-state',
+	},
 }
 
 export type LibrarySort = (typeof librarySortOptions)[number]
@@ -104,21 +130,31 @@ type InstanceContextMenu = {
 
 const libraryDebug = useDebugLogger('Library')
 
-function createLibraryState(instances: Ref<GameInstance[]>) {
+function useScopedUninstalledSharedInstances(
+	scope: LibraryScope,
+	instances: Ref<GameInstance[]>,
+): ComputedRef<UninstalledSharedInstance[]> {
+	if (scope !== 'library') return computed(() => [])
+
+	const uninstalledSharedInstanceState = useUninstalledSharedInstances(instances)
+	useSharedInstanceLibrarySync(uninstalledSharedInstanceState)
+	return uninstalledSharedInstanceState.sharedInstances
+}
+
+function createLibraryState(instances: Ref<GameInstance[]>, scope: LibraryScope) {
 	const { handleError } = injectNotificationManager()
 	const { formatMessage } = useVIntl()
 	const route = useRoute()
 	const router = useRouter()
-	const uninstalledSharedInstanceState = useUninstalledSharedInstances(instances)
-	const uninstalledSharedInstances = uninstalledSharedInstanceState.sharedInstances
-	useSharedInstanceLibrarySync(uninstalledSharedInstanceState)
+	const uninstalledSharedInstances = useScopedUninstalledSharedInstances(scope, instances)
+	const storageKeys = libraryScopeStorageKeys[scope]
 	const { hiddenIds: hiddenInstanceIds } = useHiddenInstances()
 	const { getInstanceOptions } = useInstanceMenu()
 	const { getSharedInstanceOptions } = useSharedInstanceMenu()
 
-	const search = librarySearch
+	const search = scope === 'library' ? librarySearch : localServerSearch
 	const storedFilters = useStorage<LibraryFilters>(
-		'Instances-grid-filters',
+		storageKeys.filters,
 		{
 			instanceType: [],
 			gameVersion: [],
@@ -142,7 +178,7 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		},
 	})
 	libraryDebug('initial stored filters', {
-		stored: localStorage.getItem('Instances-grid-filters'),
+		stored: localStorage.getItem(storageKeys.filters),
 		filters: JSON.parse(JSON.stringify(filters.value)),
 		route: route.fullPath,
 	})
@@ -162,7 +198,7 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		() => route.query.filter,
 		(filter) => {
 			libraryDebug('route filter query', { filter, route: route.fullPath })
-			if (filter !== OWNED_SHARED_INSTANCES_FILTER) return
+			if (scope !== 'library' || filter !== OWNED_SHARED_INSTANCES_FILTER) return
 			presetFilters.value = {
 				instanceType: [],
 				gameVersion: [],
@@ -209,7 +245,7 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		collapsedGroups: string[]
 		ungroupedGroupPosition: number
 	}>(
-		'Instances-grid-display-state',
+		storageKeys.displayState,
 		{
 			group: 'Group',
 			sortBy: 'Last played',
@@ -1234,6 +1270,7 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 	}
 
 	return {
+		scope,
 		instances,
 		libraryInstances,
 		getSharedInstanceOwner,
@@ -1305,8 +1342,8 @@ export type LibraryState = ReturnType<typeof createLibraryState>
 
 const libraryKey: InjectionKey<LibraryState> = Symbol('library')
 
-export function provideLibrary(instances: Ref<GameInstance[]>) {
-	const library = createLibraryState(instances)
+export function provideLibrary(instances: Ref<GameInstance[]>, scope: LibraryScope = 'library') {
+	const library = createLibraryState(instances, scope)
 	provide(libraryKey, library)
 	return library
 }

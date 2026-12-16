@@ -3,6 +3,7 @@ import type { AbstractPopupNotificationManager, AbstractWebNotificationManager }
 
 import { setupInstanceActionsProvider } from '@/features/instances/instance-actions/context'
 import { setupSharedInstanceActionsProvider } from '@/features/library/shared-instances/actions-context'
+import { setupLocalServerActionsProvider } from '@/features/local-servers/actions-context'
 
 import type { AppEvents } from './app-events'
 import { setupOnboardingChecklistProvider } from './onboarding-checklist'
@@ -30,6 +31,7 @@ export function setupProviders(
 	const onboardingChecklist = setupOnboardingChecklistProvider(appEvents)
 	setupInstanceActionsProvider()
 	setupSharedInstanceActionsProvider()
+	setupLocalServerActionsProvider(notificationManager, appEvents)
 
 	return {
 		...setupCreationModal(notificationManager, getGeneratedIconConfig),

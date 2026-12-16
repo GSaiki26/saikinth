@@ -12,6 +12,7 @@ import InstanceSharedBadge from '@/components/ui/library/instance-group/instance
 import { getLibraryInstanceSelectionKey, useLibrary } from '@/components/ui/library/use-library'
 import { useInstanceActions } from '@/features/instances/use-instance-actions'
 import { libraryInstanceMessages } from '@/features/library/messages'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { install_existing_instance, install_pack_to_existing_instance } from '@/helpers/install'
 import type { GameInstance } from '@/helpers/types'
 
@@ -31,6 +32,7 @@ const messages = defineMessages({
 	stop: { id: 'app.library.instance.stop', defaultMessage: 'Stop' },
 	repair: { id: 'app.library.instance.repair', defaultMessage: 'Repair' },
 	play: { id: 'app.library.instance.play', defaultMessage: 'Play' },
+	start: { id: 'app.library.instance.start', defaultMessage: 'Start' },
 })
 const {
 	displayState,
@@ -56,6 +58,9 @@ const isPrimaryPointerDown = ref(false)
 const { playing, modLoading, installing, checkProcess, play, stop, seeInstance, openFolder } =
 	useInstanceActions(() => props.instance)
 const installed = computed(() => props.instance.install_stage === 'installed')
+const playLabel = computed(() =>
+	formatMessage(isLocalServer(props.instance) ? messages.start : messages.play),
+)
 const loadingIndicatorRequested = computed(
 	() => !playing.value && (modLoading.value || installing.value),
 )
@@ -274,8 +279,8 @@ defineExpose({
 							!isLibraryInstanceSelectionActive &&
 							!instance.launch_blocked
 						"
-						v-tooltip="formatMessage(messages.play)"
-						:label="formatMessage(messages.play)"
+						v-tooltip="playLabel"
+						:label="playLabel"
 						type="colored"
 						color="brand"
 						:size="compact ? 'md' : 'lg'"

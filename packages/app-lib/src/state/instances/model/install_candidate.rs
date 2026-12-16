@@ -1,4 +1,4 @@
-use crate::state::{ModLoader, ReleaseChannel};
+use crate::state::{InstanceKind, ModLoader, ReleaseChannel};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -11,6 +11,8 @@ pub struct InstanceInstallTarget {
 pub struct InstanceInstallCandidate {
     pub id: String,
     pub name: String,
+    /// Whether the candidate is a client instance or a local server.
+    pub kind: InstanceKind,
     pub icon_path: Option<String>,
     pub game_version: String,
     pub loader: ModLoader,

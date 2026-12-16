@@ -1,11 +1,16 @@
-<picture>
-	<source media="(prefers-color-scheme: light)" srcset="../../.github/assets/docs_cover_light.png">
-	<img alt="Modrinth Docs Cover" src="../../.github/assets/docs_cover.png">
-</picture>
-
 # Modrinth Documentation
 
 Welcome to the Modrinth documentation!
+
+<!-- prettier-ignore-start -->
+<!-- ai-disclaimer:start -->
+> **AI disclaimer** — This repository used AI for:
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
+> - Unit tests
+> - Writing documentation
+<!-- ai-disclaimer:end -->
+<!-- prettier-ignore-end -->
 
 ## Development
 

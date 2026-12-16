@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Piilota nimimerkki"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimisoi Modrinth -ohjelma, kun Minecraft käynnistyy."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimisoi ohjelma"
   },
@@ -217,9 +214,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Piilotetut instanssit"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Tuo Modrinth -ohjelma etualalle, kun Minecraft sulkeutuu."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Uudelleenkeskitä ohjelma, kun Minecraft sulkeutuu"
@@ -512,17 +506,8 @@
   "app.home.jump-back-in.title": {
     "message": "Hyppää sisään"
   },
-  "app.hosting.update-required.description": {
-    "message": "Modrinth -ohjelma tulee päivittää käyttääksesi Modrinth Hosting -palvelua"
-  },
   "app.hosting.update-required.download": {
     "message": "Päivitä"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Innokas Modrinth -botti"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth -ohjelman päivitys vaaditaan"
   },
   "app.install.phase.downloading_content": {
     "message": "Ladataan sisältöä"
@@ -1141,15 +1126,6 @@
   },
   "app.skins.toggle-ears-features-on": {
     "message": "Ota käyttöön"
-  },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App versio {version} on ladattu. Voit käynnistää sovelluksen uudelleen päivittääksesi heti tai antaa päivityksen asentua automaattisesti, kun suljet Modrinth Appin."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App versio {version} on saatavilla. Käytä paketinhallintasi ja päivitä käyttääksesi uusimpia ominaisuuksia ja korjauksia!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App versio {version} on nyt saatavilla! Koska käytät käytön mukaan laskutettavaa verkkoa, emme ladannut sitä automaattisesti."
   },
   "app.update-popup.changelog": {
     "message": "Muutosloki"

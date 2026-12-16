@@ -2774,9 +2774,6 @@
   "instance.icon-editor.symbol.tnt": {
     "defaultMessage": "TNT"
   },
-  "instance.icon-editor.symbol.wrenth-rinth": {
-    "defaultMessage": "Klucz Modrinth"
-  },
   "instance.icon-editor.symbol.zombie": {
     "defaultMessage": "Zombie"
   },
@@ -7486,9 +7483,6 @@
   },
   "settings.language.categories.search-result": {
     "defaultMessage": "Wyniki wyszukiwania"
-  },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Około {percentage}% Modrinth App jest dostępne w tym języku."
   },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% wspierane"

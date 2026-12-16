@@ -20,7 +20,7 @@
 				<div class="grid gap-4" :class="{ 'sm:grid-cols-[3fr_2fr]': region }">
 					<div class="card-surface border-0 shadow-none bg-surface-2 p-4">
 						<div class="flex items-center gap-2 mb-3">
-							<ModrinthServersIcon class="flex h-5 w-fit" />
+							<ProductLabel product="hosting" class="text-lg" />
 							<TagItem>{{ planName }}</TagItem>
 						</div>
 						<ServersSpecs
@@ -186,10 +186,10 @@ import { regionOverrides } from '../../utils/regions'
 import IntlFormatted from '../base/IntlFormatted.vue'
 import TagItem from '../base/TagItem.vue'
 import { NewModal } from '../index'
-import ModrinthServersIcon from '../servers/ModrinthServersIcon.vue'
 import ExpandableInvoiceTotal from './ExpandableInvoiceTotal.vue'
 import FormattedPaymentMethod from './FormattedPaymentMethod.vue'
 import PaymentMethodOption from './PaymentMethodOption.vue'
+import ProductLabel from './ProductLabel.vue'
 import ServersSpecs from './ServersSpecs.vue'
 
 const { addNotification } = injectNotificationManager()

@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Без имени над скином"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Сворачивать Modrinth App при запуске Minecraft."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Сворачивание приложения"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Скрытые сборки"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Выводить Modrinth App на передний план при закрытии игры."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Возврат фокуса при закрытии Minecraft"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "Недавнее"
   },
-  "app.hosting.update-required.description": {
-    "message": "Обновитесь, чтобы использовать Modrinth Hosting через Modrinth App"
-  },
   "app.hosting.update-required.download": {
     "message": "Скачать и обновить"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Восторженный Modrinth Bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Обновите Modrinth App"
   },
   "app.install.phase.downloading_content": {
     "message": "Скачивание контента"
@@ -640,9 +625,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "Изменения не отправлены"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "Вы обновили эту совместную сборку из другой установки Modrinth App. Скачайте последние изменения для продолжения управления отсюда."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "Скачать обновление"
@@ -1382,9 +1364,6 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "Снять с публикации и покинуть {count} совместных сборок"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, =1 {Совместная сборка будет удалена с серверов Modrinth. Её пользователи перестанут получать обновления, и она будет удалена из вашей библиотеки.} other {Совместные сборки будут удалены с серверов Modrinth. Их пользователи перестанут получать обновления, и она будет удалена из вашей библиотеки.}}"
-  },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, one {Снятие с публикации совместной сборки} other {Снятие с публикации # совместных сборок}}"
   },
@@ -1498,9 +1477,6 @@
   },
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "Отправлено из другой установки"
-  },
-  "app.modal.update-to-play.owner-description": {
-    "message": "Эти изменения были отправлены с другой установки Modrinth App. Неотправленные изменения к совместному контенту в этой установке будут заменены."
   },
   "app.modal.update-to-play.owner-header": {
     "message": "Доступно обновление"
@@ -1766,9 +1742,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "Сохранить архив"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Скриншоты Modrinth.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "Скриншоты {instance}.zip"
   },
@@ -1807,9 +1780,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "Поделиться серверами с друзьями"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Переменные среды при запуске игры."
@@ -2074,9 +2044,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Некоторые сборки не могут использовать эту настройку"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Данный параметр может быть изменен настройками запуска Modrinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Введите значение"
@@ -2921,9 +2888,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Реклама обеспечивает работу Modrinth и выплаты авторам. Для персонализации и анализа рекламы наши партнёры могут использовать куки. Отказаться и настроить куки можно ниже."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Показывать Modrinth App в текущей активности Discord. Не влияет на Rich Presence модов. Требуется перезапуск."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2932,9 +2896,6 @@
   },
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Включить телеметрию"
-  },
-  "app.settings.privacy.telemetry.installation-id.description": {
-    "message": "ID установки — случайный идентификатор для данной копии Modrinth App. Он не связан с именем, почтой или аккаунтом."
   },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "ID установки"
@@ -2980,12 +2941,6 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Сбросить"
-  },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Где Modrinth App хранит сборки и прочие файлы."
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "Вы не можете пользоваться Modrinth App при перемещении данных. Подождите."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Все ваши файлы будут перемещены"
@@ -3047,14 +3002,8 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Не удалось скопировать путь"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "Каталог приложения будет перемещён в {path} при следующем открытии Modrinth App."
-  },
   "app.settings.resource-management.app-directory.title": {
     "message": "Каталог приложения"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Экспортировать журналы приложения и диагностические данные в ZIP файл, чтобы поделиться ими с поддержкой Modrinth."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Экспорт отладочной информации"
@@ -3301,9 +3250,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Настройки изменились где-то ещё"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Настройки, добавленные модами, появятся здесь после того, как Modrinth найдёт их в одной из сборок."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Использовать одинаковые настройки игры в сборках."
@@ -3689,21 +3635,6 @@
   "app.splash.moving-app-directory": {
     "message": "Перемещаем каталог приложения..."
   },
-  "app.survey.body": {
-    "message": "Не хотите ответить на несколько вопросов о вашем опыте с Modrinth App?"
-  },
-  "app.survey.footer": {
-    "message": "Этот отзыв будет доставлен напрямую команде Modrinth и поможет разрабатывать будущие обновления!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Нет, спасибо"
-  },
-  "app.survey.take-survey": {
-    "message": "Пройти опрос"
-  },
-  "app.survey.title": {
-    "message": "Привет, пользователь Modrinth!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Выберете, из какой сборки копировать наборы данных. Эти наборы нужны только для первоначальной синхронизации, после чего их можно изменить."
   },
@@ -3788,15 +3719,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Синхронизированные наборы ресурсов"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Скачивание версии Modrinth App {version} завершено. Перезапустите приложение, чтобы обновить его, или оно обновится автоматически после закрытия."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Доступна версия Modrinth App {version}. Обновите приложение через менеджер пакетов, чтобы получить последние улучшения и исправления!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Версия Modrinth App {version} доступна для скачивания! Используется сеть с лимитным тарифным планом, поэтому скачивание не началось автоматически."
-  },
   "app.update-popup.changelog": {
     "message": "Список изменений"
   },
@@ -3844,9 +3766,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "Пропустить"
-  },
-  "app.welcome-screen.title": {
-    "message": "Добро пожаловать в Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -4060,9 +3979,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Отвязка совместной сборки"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Сборка будет удалена с серверов Modrinth. Локальная копия и её контент останутся на устройстве, а другие участники перестанут получать обновления."
   },
   "instance.action.create-shortcut": {
     "message": "Создать ярлык"
@@ -4510,9 +4426,6 @@
   },
   "instance.shared-instance.network-error.title": {
     "message": "Ошибка сети"
-  },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "Версия новее отправлена с другой установки Modrinth App. Скачайте её и повторите попытку."
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "Не удалось отправить изменения"

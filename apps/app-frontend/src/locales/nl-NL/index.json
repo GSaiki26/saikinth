@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Verberg nametag"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimaliseer de Modrinth-app zodra Minecraft opstart."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "App minimaliseren"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Verborgen instanties"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Breng de Modrinth App naar de voorgrond als Minecraft sluit."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "App opnieuw focussen bij sluiten van Minecraft"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "Spring erin"
   },
-  "app.hosting.update-required.description": {
-    "message": "Je moet updaten om Modrinth Hosting te gebruiken via de Modrinth App"
-  },
   "app.hosting.update-required.download": {
     "message": "Update aan het downloaden"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Opgewonden Modrinth-bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth-app update vereist"
   },
   "app.install.phase.downloading_content": {
     "message": "Content aan het downloaden"
@@ -640,9 +625,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "Je wijzigingen zijn nog niet gedeeld"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "Je hebt vanaf een andere Modrinth App-installatie een update verzonden naar deze gedeelde instantie. Download de nieuwste wijzigingen om deze vanaf hier te blijven beheren."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "Download update"
@@ -1394,9 +1376,6 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "Stoppen met delen en verlaten van {count} gedeelde instanties"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, one {Hiermee verwijder je de gedeelde instantie van de servers van Modrinth. Mensen die deze gebruiken in de Modrinth App ontvangen geen updates meer, en de instantie wordt verwijderd uit je bibliotheek.} other {Hiermee verwijder je deze gedeelde instanties van de servers van Modrinth. Mensen die ze gebruiken in de Modrinth App ontvangen geen updates meer, en ze worden verwijderd uit je bibliotheek.}}\n"
-  },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, one {Delen van instantie wordt gestopt...} other {Delen van # instanties wordt gestopt...}}"
   },
@@ -1507,9 +1486,6 @@
   },
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "Gepusht vanaf een andere installatie"
-  },
-  "app.modal.update-to-play.owner-description": {
-    "message": "Deze wijzigingen zijn gepusht vanaf een andere Modrinth App-installatie. Niet-gepushte wijzigingen aan gedeelde inhoud op deze installatie worden vervangen."
   },
   "app.modal.update-to-play.owner-header": {
     "message": "Update beschikbaar"
@@ -1772,9 +1748,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "Exporteer ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth screenshots.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1816,9 +1789,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "Deel servers met vrienden"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth-app {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Omgevingsvariabelen die bij het opstarten van een instantie worden ingesteld."
@@ -2083,9 +2053,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Sommige van uw instanties kunnen deze instelling niet gebruiken."
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Deze instelling is door Modrinth's startinstellingen beheerd."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Voer een waarde in"
@@ -2927,9 +2894,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Advertenties maken Modrinth mogelijk en financieren de uitbetalingen aan makers. Onze partners kunnen cookies in de app opslaan of gebruiken om advertenties te personaliseren en de prestaties te meten. Je kunt je hieronder afmelden of je voorkeuren beheren."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Laat Modrinth als jouw activiteit op Discord. Dit verandert niet activiteiten toegevoegd door mods."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2974,12 +2938,6 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Wijzigen naar standaard"
-  },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Waar Modrinth App instanties en andere bestanden opslaat."
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "Je kunt de Modrinth-app niet gebruiken terwijl we je gegevens verplaatsen. Dit kan even duren."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Al je bestanden worden verplaatst"
@@ -3035,14 +2993,8 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Fout bij het kopiëren van het pad"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "Uw app-map wordt verplaatst naar {path} de volgende keer dat Modrinth App wordt geopend."
-  },
   "app.settings.resource-management.app-directory.title": {
     "message": "App-folder"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Exporteer app logboeken en diagnostische gegevens naar een ZIP bestand om te delen met Modrinth ondersteuning."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Exporteer foutopsporingsinformatie"
@@ -3199,9 +3151,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Deze instellingen zijn ergens anders gewijzigd"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Instellingen die door mods zijn toegevoegd verschijnen hier nadat Modrinth ze in één van je instanties vindt."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Gebruik dezelfde spelinstellingen tussen je instanties."
@@ -3575,21 +3524,6 @@
   "app.skins.toggle-ears-features-on": {
     "message": "Inschakelen"
   },
-  "app.survey.body": {
-    "message": "Zou je een paar vragen willen beantwoorden over je ervaringen met de Modrinth-app?"
-  },
-  "app.survey.footer": {
-    "message": "Deze feedback wordt rechtstreeks doorgestuurd naar het Modrinth-team en zal als leidraad dienen voor toekomstige updates!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Nee, bedankt"
-  },
-  "app.survey.take-survey": {
-    "message": "Aan enquête meedoen"
-  },
-  "app.survey.title": {
-    "message": "Hoi, Modrinth-gebruiker!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Kies van welke instantie je datapacks worden gekopieerd. Deze keuze wordt alleen gebruikt voor deze eerste sync en zal hierna vanaf elke instantie aangepast kunnen worden."
   },
@@ -3674,15 +3608,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Gesyncte bronpakketten"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} is klaar met downloaden. Herlaad om nu te updaten, of automatisch wanneer je de Modrinth App afsluit."
-  },
-  "app.update-popup.body.linux": {
-    "message": "De Modrinth-app v{version} is beschikbaar. Gebruik je pakketbeheerder om bij te werken en zo de nieuwste functies en verbeteringen te krijgen!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} is nu beschikbaar! Omdat je nu op een netwerk met datalimiet zit, is de download niet automatisch gestart."
-  },
   "app.update-popup.changelog": {
     "message": "Wijzigingen"
   },
@@ -3730,9 +3655,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "Overslaan"
-  },
-  "app.welcome-screen.title": {
-    "message": "Welkom bij Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "voorbeeld.modrinth.gg"
@@ -3892,9 +3814,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Gedeelde instantie ontkoppelen"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Hiermee wordt de gedeelde instantie van de servers van Modrinth verwijderd. Gebruikers die deze instantie in de Modrinth-app gebruiken, ontvangen geen updates meer, maar je lokale instantie en de content daarvan blijven op dit apparaat staan."
   },
   "instance.action.create-shortcut": {
     "message": "Snelkoppeling maken"
@@ -4291,9 +4210,6 @@
   },
   "instance.shared-instance.network-error.title": {
     "message": "Netwerkfout"
-  },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "Er is een nieuwere versie gepusht vanaf een andere Modrinth App-installatie. Download deze en probeer het opnieuw."
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "Update pushen mislukt"

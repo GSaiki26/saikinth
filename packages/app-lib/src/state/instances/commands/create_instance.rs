@@ -1,6 +1,6 @@
 use crate::launcher::get_loader_version_from_profile;
 use crate::state::instances::{
-    ContentSet, ContentSetStatus, ContentSourceKind, Instance,
+    ContentSet, ContentSetStatus, ContentSourceKind, Instance, InstanceKind,
     InstanceLaunchOverrides, InstanceLink,
     adapters::sqlite::{content_rows, instance_rows},
 };
@@ -20,6 +20,8 @@ use uuid::Uuid;
 pub struct CreateInstance {
     pub name: String,
     pub path: Option<String>,
+    #[serde(default)]
+    pub kind: InstanceKind,
     pub game_version: String,
     pub loader: ModLoader,
     pub loader_version: Option<String>,
@@ -66,6 +68,7 @@ pub(crate) async fn create_instance(
         let instance = Instance {
             id: instance_id.clone(),
             path: path.clone(),
+            kind: input.kind,
             applied_content_set_id: Some(content_set_id.clone()),
             install_stage: InstanceInstallStage::NotInstalled,
             launcher_feature_version: LauncherFeatureVersion::MOST_RECENT,
@@ -96,11 +99,16 @@ pub(crate) async fn create_instance(
 
         let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
         instance_rows::insert_instance(&instance, &mut tx).await?;
-        instance_rows::insert_default_instance_sync_preferences(
-            &instance_id,
-            &mut tx,
-        )
-        .await?;
+        match instance.kind {
+            InstanceKind::Client => {
+                instance_rows::insert_default_instance_sync_preferences(
+                    &instance_id,
+                    &mut tx,
+                )
+                .await?;
+            }
+            InstanceKind::LocalServer => {}
+        }
         if let Some(icon_config) = &input.icon_config {
             instance_rows::update_instance_icon_config(
                 &instance_id,

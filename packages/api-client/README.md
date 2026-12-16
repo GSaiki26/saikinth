@@ -1,14 +1,19 @@
-<picture>
-	<source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/modrinth/code/main/.github/assets/api_client_cover_light.png">
-	<img alt="Modrinth API Client Cover" src="https://raw.githubusercontent.com/modrinth/code/main/.github/assets/api_client_cover.png">
-</picture>
-
 # @modrinth/api-client
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-c78aff?style=for-the-badge)](https://www.typescriptlang.org/)
 [![License: LGPL-3.0](https://img.shields.io/badge/License-LGPL%203.0-c78aff?style=for-the-badge)](LICENSE)
 
 Platform-agnostic TypeScript client for Modrinth's API across Node.js, browsers, Nuxt, and Tauri.
+
+<!-- prettier-ignore-start -->
+<!-- ai-disclaimer:start -->
+> **AI disclaimer** — This repository used AI for:
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
+> - Unit tests
+> - Writing documentation
+<!-- ai-disclaimer:end -->
+<!-- prettier-ignore-end -->
 
 **⚠️ We use this internally to power modrinth.com, Modrinth App, and Modrinth Hosting frontends. It may break without any notice, but you are welcome to use it.**
 
@@ -76,10 +81,11 @@ export const useModrinthClient = async () => {
 
 ```ts
 import { getVersion } from '@tauri-apps/api/app'
+import { platform } from '@tauri-apps/plugin-os'
 import { AuthFeature, TauriModrinthClient } from '@modrinth/api-client'
 
 const client = new TauriModrinthClient({
-	userAgent: async () => `modrinth/theseus/${await getVersion()} (support@modrinth.com)`,
+	userAgent: async () => `Saikinth/${await getVersion()} (${platform()}; https://github.com/GSaiki26/saikinth)`,
 	features: [new AuthFeature({ token: process.env.MODRINTH_TOKEN })],
 })
 

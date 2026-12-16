@@ -193,6 +193,28 @@ fn main() {
                     ),
             )
             .plugin(
+                "local-server",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "local_server_create",
+                        "local_server_duplicate_from_instance",
+                        "local_server_start",
+                        "local_server_stop",
+                        "local_server_kill",
+                        "local_server_send_command",
+                        "local_server_get_status",
+                        "local_server_list_statuses",
+                        "local_server_get_eula",
+                        "local_server_accept_eula",
+                        "local_server_get_properties",
+                        "local_server_set_properties",
+                        "local_server_enable_content",
+                    ])
+                    .default_permission(
+                        DefaultPermissionRule::AllowAllCommands,
+                    ),
+            )
+            .plugin(
                 "process",
                 InlinedPlugin::new()
                     .commands(&[

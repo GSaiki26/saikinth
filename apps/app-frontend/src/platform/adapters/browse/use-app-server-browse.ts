@@ -84,7 +84,10 @@ export function useAppServerBrowse(options: UseAppServerBrowseOptions) {
 		})
 		const newRunning: Record<string, string> = {}
 		for (const hit of hits) {
-			const inst = packs.find((pack: GameInstance) => pack.link?.project_id === hit.project_id)
+			const inst = packs.find(
+				(pack: GameInstance) =>
+					pack.kind !== 'local_server' && pack.link?.project_id === hit.project_id,
+			)
 			if (inst) {
 				const processes = await get_by_instance_id(inst.id).catch(() => [])
 				if (Array.isArray(processes) && processes.length > 0) {

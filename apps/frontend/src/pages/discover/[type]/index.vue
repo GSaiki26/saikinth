@@ -39,7 +39,6 @@ import { useTimeoutFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import type { LocationQueryRaw } from 'vue-router'
 
-import LogoAnimated from '~/components/brand/LogoAnimated.vue'
 import AdPlaceholder from '~/components/ui/AdPlaceholder.vue'
 import { projectQueryOptions, warmProjectCheckCaches } from '~/composables/queries/project'
 import { versionQueryOptions } from '~/composables/queries/version'
@@ -620,7 +619,6 @@ provideBrowseManager({
 		providedBy: formatMessage(messages.providedByServer),
 		gameVersionShaderMessage: formatMessage(messages.gameVersionShaderMessage),
 	},
-	loadingComponent: LogoAnimated,
 })
 
 const stickyInstallHeaderRef = ref<HTMLElement | null>(null)

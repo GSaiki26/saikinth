@@ -155,6 +155,23 @@ pub(super) async fn checkpoint(job_id: Uuid) -> crate::Result<()> {
     Ok(())
 }
 
+/// Resolves once the install job running the current task is canceled.
+/// Never resolves outside an install job.
+pub(crate) async fn current_job_canceled() {
+    if let Ok(control) = CURRENT_INSTALL.try_with(Clone::clone) {
+        control.canceled().await;
+        if control.is_canceling() {
+            return;
+        }
+    }
+    std::future::pending::<()>().await;
+}
+
+/// The error a canceled install job ends with.
+pub(crate) fn canceled_error() -> crate::Error {
+    canceled()
+}
+
 fn unavailable() -> crate::Error {
     crate::ErrorKind::InputError(
         "install job is no longer controllable".to_string(),

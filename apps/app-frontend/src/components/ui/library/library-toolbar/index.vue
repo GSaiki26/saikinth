@@ -8,12 +8,18 @@ import NewGroupModal from '@/components/ui/library/library-toolbar/new-group-mod
 import SortMenu from '@/components/ui/library/library-toolbar/sort-menu.vue'
 import { useLibrary } from '@/components/ui/library/use-library'
 import { libraryActionMessages } from '@/features/library/messages'
+import { injectLocalServerActions } from '@/features/local-servers/actions-context'
 
-const { search, selectedLibraryInstances, openNewGroupModal } = useLibrary()
+const { scope, search, selectedLibraryInstances, openNewGroupModal } = useLibrary()
 const showCreationModal = inject<() => void>('showCreationModal')
+const localServerActions = injectLocalServerActions()
 const { formatMessage } = useVIntl()
 const messages = defineMessages({
 	search: { id: 'app.library.search.placeholder', defaultMessage: 'Search' },
+	newLocalServer: {
+		id: 'app.library.action.new-local-server',
+		defaultMessage: 'Create local server',
+	},
 })
 const selectedInstanceIds = computed(
 	() =>
@@ -22,6 +28,11 @@ const selectedInstanceIds = computed(
 
 function openNewGroup() {
 	openNewGroupModal(selectedInstanceIds.value)
+}
+
+function create() {
+	if (scope === 'local-servers') localServerActions.create()
+	else showCreationModal?.()
 }
 </script>
 
@@ -40,9 +51,13 @@ function openNewGroup() {
 				<SquarePlusIcon />
 				{{ formatMessage(libraryActionMessages.newGroup) }}
 			</Button>
-			<Button type="colored" color="brand" @click="showCreationModal?.()">
+			<Button type="colored" color="brand" @click="create">
 				<PlusIcon />
-				{{ formatMessage(libraryActionMessages.newInstance) }}
+				{{
+					formatMessage(
+						scope === 'local-servers' ? messages.newLocalServer : libraryActionMessages.newInstance,
+					)
+				}}
 			</Button>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">

@@ -12,6 +12,7 @@ import {
 import type {
 	BrowseInstallContentType,
 	CardAction,
+	EnvironmentSearchOverride,
 	ProjectType,
 	ServerContentEnvironment,
 	Tags,
@@ -185,6 +186,7 @@ const hiddenInstanceProjectIdsInitialized = ref(false)
 const isServerInstance = computed(
 	() => linkedInstanceProjectQuery.data.value?.minecraft_server != null,
 )
+const isLocalServerInstance = computed(() => instance.value?.kind === 'local_server')
 
 const breadcrumbManager = injectBreadcrumbManager()
 const instanceBreadcrumbDefinition = {
@@ -437,7 +439,9 @@ const instanceFilters = computed(() => {
 			filters.push({ type: 'shader_loader', option: 'vanilla' })
 		}
 
-		if (isServerInstance.value) {
+		if (isLocalServerInstance.value) {
+			filters.push({ type: 'environment', option: 'server' })
+		} else if (isServerInstance.value) {
 			filters.push({ type: 'environment', option: 'client' })
 		}
 	}
@@ -472,6 +476,33 @@ const serverEnvironmentOverride = computed(() =>
 			? getHostingModEnvironmentOverride(null)
 			: undefined,
 )
+/**
+ * Every environment a local server may run: required, optional, or unknown on the server side.
+ * Applied only while the local server's Environment=Server filter is locked, instead of the shared
+ * server facet.
+ */
+const LOCAL_SERVER_ENVIRONMENTS = [
+	'server_only',
+	'dedicated_server_only',
+	'server_only_client_optional',
+	'client_and_server',
+	'client_only_server_optional',
+	'client_or_server',
+	'client_or_server_prefers_both',
+	'unknown',
+]
+const environmentFilterUnlocked = ref(false)
+const environmentOverride = computed<EnvironmentSearchOverride | undefined>(() => {
+	if (serverEnvironmentOverride.value) return serverEnvironmentOverride.value
+	if (
+		!isLocalServerInstance.value ||
+		projectType.value === 'resourcepack' ||
+		environmentFilterUnlocked.value
+	) {
+		return undefined
+	}
+	return { mode: 'include', values: LOCAL_SERVER_ENVIRONMENTS }
+})
 const serverHideInstalled = ref(false)
 const hideSelectedServerInstalls = ref(false)
 if (route.query.shi) {
@@ -596,6 +627,10 @@ const messages = defineMessages({
 	environmentProvidedByServer: {
 		id: 'search.filter.locked.server-environment.title',
 		defaultMessage: 'Only client-side mods can be added to the server instance',
+	},
+	environmentProvidedByLocalServer: {
+		id: 'search.filter.locked.local-server-environment.title',
+		defaultMessage: 'Only mods that run on a server are shown for a local server',
 	},
 	gameVersionProvidedByServer: {
 		id: 'search.filter.locked.server-game-version.title',
@@ -827,13 +862,18 @@ const selectableProjectTypes = computed(() => {
 		{
 			label: formatMessage(messages.resourcePacksProjectType),
 			href: `/browse/resourcepack${suffix}`,
+			shown: !isLocalServerInstance.value,
 		},
 		{
 			label: formatMessage(messages.dataPacksProjectType),
 			href: `/browse/datapack${suffix}`,
 			shown: dataPacks,
 		},
-		{ label: formatMessage(messages.shadersProjectType), href: `/browse/shader${suffix}` },
+		{
+			label: formatMessage(messages.shadersProjectType),
+			href: `/browse/shader${suffix}`,
+			shown: !isLocalServerInstance.value,
+		},
 		{
 			label: formatMessage(messages.serversProjectType),
 			href: `/browse/server${suffix}`,
@@ -841,6 +881,17 @@ const selectableProjectTypes = computed(() => {
 		},
 	]
 })
+
+watch(
+	[isLocalServerInstance, projectType, selectableProjectTypes],
+	([localServer, type, projectTypes]) => {
+		if (!localServer || !browseRouteActive.value) return
+		if (type !== 'resourcepack' && type !== 'shader') return
+		const fallback = projectTypes.find((tab) => !('shown' in tab) || tab.shown !== false)
+		if (fallback) void router.replace(fallback.href)
+	},
+	{ immediate: true },
+)
 
 const installContext = computed(() => {
 	if (isServerContext.value && serverContextServerData.value) {
@@ -1267,7 +1318,11 @@ const lockedFilterMessages = computed(() => ({
 			? messages.modLoaderProvidedByServer
 			: messages.modLoaderProvidedByInstance,
 	),
-	environment: formatMessage(messages.environmentProvidedByServer),
+	environment: formatMessage(
+		isLocalServerInstance.value
+			? messages.environmentProvidedByLocalServer
+			: messages.environmentProvidedByServer,
+	),
 	syncButton: formatMessage(
 		isServerContext.value ? messages.syncWithServer : messages.syncFilterButton,
 	),
@@ -1281,7 +1336,7 @@ const searchState = useBrowseSearch({
 	tags,
 	active: browseRouteActive,
 	providedFilters: combinedProvidedFilters,
-	environmentOverride: serverEnvironmentOverride,
+	environmentOverride,
 	search,
 	persistentQueryParams: ['i', 'ai', 'shi', 'env', 'sid', 'wid', 'from'],
 	getExtraQueryParams: () => ({
@@ -1310,6 +1365,14 @@ watch(
 		}
 	},
 	{ deep: true },
+)
+
+watch(
+	() => searchState.overriddenProvidedFilterTypes.value.includes('environment'),
+	(unlocked) => {
+		environmentFilterUnlocked.value = unlocked
+	},
+	{ immediate: true, flush: 'sync' },
 )
 
 watch(queuedServerInstallCount, (count) => {

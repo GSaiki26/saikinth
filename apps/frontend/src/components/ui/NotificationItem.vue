@@ -13,7 +13,7 @@
 	>
 		<template v-if="type === 'server_invite'">
 			<div class="flex flex-col gap-4">
-				<ModrinthServersIcon class="h-auto w-56 max-w-full text-primary" />
+				<ProductLabel product="hosting" class="text-2xl" />
 				<div
 					class="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-lg leading-tight text-primary"
 				>
@@ -402,6 +402,7 @@ import {
 	IconButton,
 	injectModrinthClient,
 	injectNotificationManager,
+	ProductLabel,
 	ProjectStatusBadge,
 	useFormatDateTime,
 	useRelativeTime,
@@ -412,7 +413,6 @@ import { markAsRead } from '~/helpers/platform-notifications'
 import { getProjectLink, getVersionLink } from '~/helpers/projects'
 import { acceptTeamInvite, removeSelfFromTeam } from '~/helpers/teams'
 
-import ModrinthServersIcon from '../brand/ModrinthServersIcon.vue'
 import ThreadSummary from './thread/ThreadSummary.vue'
 
 const client = injectModrinthClient()

@@ -12,7 +12,6 @@ The use of Modrinth branding elements, including but not limited to the wrench-i
 
 This includes, but may not be limited to, the following files or directories:
 
-- .idea/icon.svg
-- .github/assets/
-
 If you fork this repository, you must remove all Modrinth branding assets from your fork.
+
+The Saikinth artwork (`packages/assets/branding/saikinth/*`, the favicons and logos generated from it, `apps/app/icons/*` and the `apps/app/dmg` background) is owned by GSaiki26 and is not a Rinth, Inc. asset.

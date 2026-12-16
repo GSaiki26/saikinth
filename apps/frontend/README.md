@@ -1,13 +1,18 @@
-<picture>
-	<source media="(prefers-color-scheme: light)" srcset="../../.github/assets/web_cover_light.png">
-	<img alt="Modrinth Website Cover" src="../../.github/assets/web_cover.png">
-</picture>
-
 # Modrinth Web Interface
 
 Welcome to the Modrinth Web Interface! This web-based platform is designed for discovering, downloading, and managing Minecraft mods.
 
 If you're not a developer and you've stumbled upon this repository, you can access the web interface on the [Modrinth website](https://modrinth.com).
+
+<!-- prettier-ignore-start -->
+<!-- ai-disclaimer:start -->
+> **AI disclaimer** — This repository used AI for:
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
+> - Unit tests
+> - Writing documentation
+<!-- ai-disclaimer:end -->
+<!-- prettier-ignore-end -->
 
 ## Development
 

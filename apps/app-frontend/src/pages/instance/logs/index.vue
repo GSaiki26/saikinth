@@ -16,7 +16,9 @@ import { computed, ref, shallowRef, triggerRef, watch, watchEffect } from 'vue'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { useInstanceConsole } from '@/composables/useInstanceConsole'
+import { toError } from '@/helpers/errors'
 import { delete_logs_by_filename, get_output_by_filename } from '@/helpers/logs.js'
+import { sendLocalServerCommand } from '@/platform/app-lib/local-servers/commands'
 
 import { injectInstancePage } from '../instance-context'
 import { instanceKeys } from '../query-options'
@@ -25,6 +27,8 @@ const client = injectModrinthClient()
 const { handleError } = injectNotificationManager()
 const instancePage = injectInstancePage()
 const instanceId = instancePage.instanceId
+const isLocalServer = instancePage.isLocalServer
+const localServerRunning = computed(() => instancePage.localServerState.value === 'running')
 const {
 	liveConsole,
 	historicalConsole,
@@ -149,7 +153,11 @@ provideConsoleManager({
 	logLines,
 	logSources,
 	activeLogSourceIndex: selectedLogIndex,
-	showCommandInput: false,
+	showCommandInput: isLocalServer,
+	disableCommandInput: computed(() => !localServerRunning.value),
+	sendCommand: (command) => {
+		sendLocalServerCommand(instanceId.value, command).catch((error) => handleError(toError(error)))
+	},
 	loading: ref(false),
 	onClear: () => {
 		if (!isLive.value) return
@@ -159,7 +167,7 @@ provideConsoleManager({
 	deleteDisabled,
 	deleteDisabledTooltip: 'Cannot delete latest.log while the instance is running',
 	shareDisabled: instancePage.offline,
-	emptyStateType: 'instance',
+	emptyStateType: isLocalServer.value ? 'local-server' : 'instance',
 	crashAnalysis,
 	onDismissCrash: () => {
 		crashAnalysis.value = null
@@ -203,19 +211,30 @@ useAppEvent('log', (payload) => {
 	}
 })
 
+function handleLaunched() {
+	liveConsole.clear()
+	invalidate()
+	void historicalLogsQuery.refetch()
+	selectedLogIndex.value = 0
+}
+
+async function handleFinished() {
+	invalidate()
+	const { data } = await historicalLogsQuery.refetch()
+	if (data) logs.value = buildLogList(data)
+	void analyseForCrash()
+}
+
 useAppEvent('process', async (e) => {
 	if (e.instance_id !== instanceId.value) return
-	if (e.event === 'launched') {
-		liveConsole.clear()
-		invalidate()
-		void historicalLogsQuery.refetch()
-		selectedLogIndex.value = 0
-	}
-	if (e.event === 'finished') {
-		invalidate()
-		const { data } = await historicalLogsQuery.refetch()
-		if (data) logs.value = buildLogList(data)
-		void analyseForCrash()
-	}
+	if (e.event === 'launched') handleLaunched()
+	if (e.event === 'finished') await handleFinished()
+})
+
+/** The instance layout refreshes console and logs when a local server stops or crashes. */
+watch(instancePage.localServerState, (state, previous) => {
+	if (!isLocalServer.value || state === previous) return
+	if (state === 'starting') handleLaunched()
+	if (state === 'stopped' || state === 'crashed') void analyseForCrash()
 })
 </script>

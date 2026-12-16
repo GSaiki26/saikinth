@@ -131,6 +131,7 @@ pub enum AppEvent {
     ),
     Log(LogPayload),
     AdsConsentRequired(bool),
+    LocalServer(crate::state::LocalServerStatus),
 }
 
 #[cfg(feature = "export-ts")]
@@ -174,6 +175,7 @@ pub fn export_app_event_bindings(
             LogPayload,
             crate::state::Log4jEvent,
             crate::install::InstallJobSnapshot,
+            crate::install::DisabledClientOnlyContent,
             crate::install::InstallJobKind,
             crate::install::InstallJobStatus,
             crate::install::model::InstallTarget,
@@ -187,7 +189,9 @@ pub fn export_app_event_bindings(
             crate::install::model::InstallApiErrorDetails,
             crate::install::InstallErrorContext,
             crate::api::pack::import::ImportLauncherType,
-            crate::state::ModLoader
+            crate::state::ModLoader,
+            crate::state::LocalServerStatus,
+            crate::state::LocalServerState
         ),
     )?;
     fix_postcard_javascript_utf8(&output.join("postcard/index.js"))?;

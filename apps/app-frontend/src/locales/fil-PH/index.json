@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Itago ang nametag"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Itago ang Modrinth App pag nagsimula ang Minecraft."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Itago ang aplikasyon"
   },
@@ -202,9 +199,6 @@
   },
   "app.behavior-settings.content.title": {
     "message": "Tahanan at nilalaman"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Ilitaw ang Modrinth App kapag nagsara ang Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Ibabalik ang pokus sa aplikasyon kapag nagsara ang Minecraft"
@@ -427,15 +421,6 @@
   },
   "app.skins.section.modrinth-pride": {
     "message": "Modrinth Pride"
-  },
-  "app.update-popup.body.download-complete": {
-    "message": "Tapos nang ma-download ang Modrinth App v{version}. Mag-reload upang ma-update ngayon, o awtomatiko sa pagsara ng Modrinth App."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Magagamit na ngayon ang Modrinth App v{version}. Gamitin ang iyong package manager upang i-update sa pinabagong tampok at pag-aayos!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Magagamit na ngayon ang Modrinth App v{version}! Hindi namin dinanload kaagad dahil naka-metro ang inyong network."
   },
   "app.update-popup.changelog": {
     "message": "Changelog"

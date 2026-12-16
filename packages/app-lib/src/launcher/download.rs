@@ -548,6 +548,148 @@ async fn download_minecraft_inner(
     Ok(())
 }
 
+/// Location of the dedicated server jar shared by every local server on
+/// `game_version`.
+pub(crate) fn server_jar_path(
+    st: &State,
+    game_version: &str,
+) -> std::path::PathBuf {
+    st.directories
+        .version_dir(game_version)
+        .join(format!("{game_version}-server.jar"))
+}
+
+/// Downloads the dedicated server jar for `game_version` and the given
+/// loader libraries, returning the server jar path.
+#[allow(clippy::too_many_arguments)]
+#[tracing::instrument(skip(st, version, libraries, reporter, phase_details))]
+pub(crate) async fn download_server_files(
+    st: &State,
+    game_version: &str,
+    version: &GameVersionInfo,
+    libraries: &[Library],
+    java_arch: &str,
+    force: bool,
+    minecraft_updated: bool,
+    reporter: Option<InstallProgressReporter>,
+    phase_details: InstallPhaseDetails,
+) -> crate::Result<std::path::PathBuf> {
+    let server_download = version
+        .downloads
+        .get(&d::minecraft::DownloadType::Server)
+        .ok_or(ErrorKind::LauncherError(format!(
+            "Minecraft {game_version} has no dedicated server download"
+        )))?;
+    let path = server_jar_path(st, game_version);
+    let download_jar = should_download(path.exists(), force);
+
+    let progress = if let Some(reporter) = reporter {
+        let jar_bytes = if download_jar {
+            server_download.size as u64
+        } else {
+            0
+        };
+        Some(
+            MinecraftDownloadProgress::new(
+                reporter,
+                phase_details,
+                jar_bytes
+                    + missing_library_bytes(
+                        st,
+                        libraries,
+                        java_arch,
+                        force,
+                        minecraft_updated,
+                    )?,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
+
+    if download_jar {
+        let bytes = fetch_minecraft_file(
+            st,
+            server_download.url.as_str(),
+            Some(&server_download.sha1.to_string()),
+            Some(server_download.size as u64),
+            progress.clone(),
+            InstallErrorContext::new("download Minecraft server")
+                .minecraft_version(game_version.to_string())
+                .file_path(format!("{game_version}-server.jar"))
+                .target_path(path.display().to_string())
+                .build(),
+        )
+        .await?;
+        bytes
+            .copy_to(&path, &st.io_semaphore)
+            .await
+            .context(format!("writing server jar to {}", path.display()))?;
+    }
+
+    download_libraries(
+        st,
+        libraries,
+        &version.id,
+        None,
+        0.0,
+        java_arch,
+        force,
+        minecraft_updated,
+        progress,
+    )
+    .await
+    .context("downloading server libraries")?;
+
+    Ok(path)
+}
+
+/// Downloads a loader installer to `path` unless it is already there,
+/// verified against the SHA-1 checksum the maven publishes next to it.
+#[tracing::instrument(skip(st, path, context))]
+pub(crate) async fn download_loader_installer(
+    st: &State,
+    url: &str,
+    path: &std::path::Path,
+    force: bool,
+    context: InstallErrorContext,
+) -> crate::Result<()> {
+    if !should_download(path.exists(), force) {
+        return Ok(());
+    }
+
+    let checksum_url = format!("{url}.sha1");
+    let checksum = fetch(
+        &checksum_url,
+        None,
+        None,
+        None,
+        &st.fetch_semaphore,
+        &st.pool,
+    )
+    .await
+    .context(format!("fetching installer checksum {checksum_url}"))?;
+    let sha1 = std::str::from_utf8(&checksum)
+        .ok()
+        .and_then(|text| text.split_whitespace().next())
+        .filter(|hash| {
+            hash.len() == 40
+                && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
+        .map(str::to_ascii_lowercase)
+        .ok_or(ErrorKind::LauncherError(format!(
+            "{checksum_url} is not a SHA-1 checksum"
+        )))?;
+
+    let file =
+        fetch_minecraft_file(st, url, Some(&sha1), None, None, context).await?;
+    file.copy_to(path, &st.io_semaphore)
+        .await
+        .context(format!("writing installer to {}", path.display()))?;
+    Ok(())
+}
+
 #[tracing::instrument(skip_all, fields(version = version.id.as_str(), loader = ?loader))]
 
 pub async fn download_version_info(

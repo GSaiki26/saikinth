@@ -58,16 +58,16 @@ const messages = defineMessages({
 		defaultMessage: 'Minimize app',
 	},
 	minimizeLauncherDescription: {
-		id: 'app.appearance-settings.minimize-launcher.description',
-		defaultMessage: 'Minimize Modrinth App when Minecraft starts.',
+		id: 'app.appearance-settings.minimize-launcher.description-v2',
+		defaultMessage: 'Minimize Saikinth when Minecraft starts.',
 	},
 	refocusOnGameCloseTitle: {
 		id: 'app.behavior-settings.refocus-on-game-close.title',
 		defaultMessage: 'Refocus app when Minecraft closes',
 	},
 	refocusOnGameCloseDescription: {
-		id: 'app.behavior-settings.refocus-on-game-close.description',
-		defaultMessage: 'Bring Modrinth App to the foreground when Minecraft exits.',
+		id: 'app.behavior-settings.refocus-on-game-close.description-v2',
+		defaultMessage: 'Bring Saikinth to the foreground when Minecraft exits.',
 	},
 	defaultLandingPageHome: {
 		id: 'app.appearance-settings.default-landing-page.home',

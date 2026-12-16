@@ -231,6 +231,7 @@ async fn relink_target(
 fn ensure_relinkable_instance(
     metadata: &crate::state::InstanceMetadata,
 ) -> crate::Result<()> {
+    metadata.instance.kind.ensure_client()?;
     if metadata.shared_instance.is_some()
         || matches!(metadata.link, InstanceLink::SharedInstance { .. })
     {

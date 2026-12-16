@@ -41,7 +41,6 @@ export const AllBrands: StoryObj = {
 				'kofi',
 				'paypal',
 				'curseforge',
-				'modrinth',
 				'instagram',
 				'facebook',
 				'tiktok',

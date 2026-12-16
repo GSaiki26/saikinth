@@ -3965,9 +3965,6 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "תוצאות החיפוש"
   },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "כ-{percentage}% מאפליקציית Modrinth זמינה בשפה זו."
-  },
   "settings.language.coverage.label": {
     "defaultMessage": "נתמכים {percentage}%"
   },

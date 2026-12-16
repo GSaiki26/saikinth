@@ -48,7 +48,10 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { IconButton } from '#ui/components/base/buttons'
 import Input from '#ui/components/base/inputs/Input.vue'
+import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useTerminal } from '#ui/composables/terminal'
+
+type TerminalEmptyStateType = 'server' | 'instance' | 'local-server'
 
 const props = withDefaults(
 	defineProps<{
@@ -59,7 +62,7 @@ const props = withDefaults(
 		disableInputTooltip?: string
 		disabledInputPlaceholder?: string
 		fullscreen?: boolean
-		emptyStateType?: 'server' | 'instance'
+		emptyStateType?: TerminalEmptyStateType
 		loading?: boolean
 	}>(),
 	{
@@ -86,7 +89,54 @@ const FROG = [
 	'\x1B[32m   ~~  ~~  ~~\x1B[37m',
 ]
 
-const EMPTY_STATE_BUBBLES: Record<string, string[]> = {
+const { formatMessage } = useVIntl()
+
+const messages = defineMessages({
+	localServerEmptyState: {
+		id: 'terminal.empty-state.local-server',
+		defaultMessage: 'Start your server in the top right to start receiving live logs!',
+	},
+})
+
+const BUBBLE_MAX_TEXT_WIDTH = 50
+
+function wrapBubbleText(text: string): string[] {
+	const lines: string[] = []
+	let current = ''
+	for (const word of text.split(/\s+/).filter(Boolean)) {
+		if (current && current.length + word.length + 1 > BUBBLE_MAX_TEXT_WIDTH) {
+			lines.push(current)
+			current = word
+		} else {
+			current = current ? `${current} ${word}` : word
+		}
+	}
+	if (current) lines.push(current)
+	while (lines.length < 2) lines.push('')
+	return lines
+}
+
+/** Draws text in the same speech-bubble shape as the static empty states. */
+function buildSpeechBubble(text: string): string[] {
+	const lines = wrapBubbleText(text)
+	const width = Math.max(...lines.map((line) => line.length)) + 1
+	return [
+		`   ${'_'.repeat(width + 1)}`,
+		...lines.map((line, index) =>
+			index === 0 ? ` /  ${line.padEnd(width)}\\` : `|   ${line.padEnd(width)}|`,
+		),
+		` \\${'_'.repeat(width + 1)}/`,
+	]
+}
+
+function getEmptyStateBubble(type: TerminalEmptyStateType): string[] {
+	if (type === 'local-server') {
+		return buildSpeechBubble(formatMessage(messages.localServerEmptyState))
+	}
+	return EMPTY_STATE_BUBBLES[type]
+}
+
+const EMPTY_STATE_BUBBLES: Record<'server' | 'instance', string[]> = {
 	server: [
 		'   __________________________________________________',
 		' /  Welcome to your \x1B[32mModrinth Server\x1B[37m!                  \\',
@@ -139,11 +189,8 @@ const {
 function writeEmptyState() {
 	if (!terminal.value || !props.emptyStateType) return
 	terminal.value.reset()
-	const bubble = EMPTY_STATE_BUBBLES[props.emptyStateType]
-	if (bubble) {
-		for (const line of [...bubble, ...FROG]) {
-			terminal.value.writeln(line)
-		}
+	for (const line of [...getEmptyStateBubble(props.emptyStateType), ...FROG]) {
+		terminal.value.writeln(line)
 	}
 	showingEmptyState.value = true
 }

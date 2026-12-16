@@ -2738,9 +2738,6 @@
   "instance.icon-editor.symbol.tnt": {
     "defaultMessage": "Динаміт"
   },
-  "instance.icon-editor.symbol.wrenth-rinth": {
-    "defaultMessage": "Гайковий ключ Modrinth"
-  },
   "instance.icon-editor.symbol.zombie": {
     "defaultMessage": "Зомбі"
   },
@@ -7462,9 +7459,6 @@
   },
   "settings.language.categories.search-result": {
     "defaultMessage": "Результати пошуку"
-  },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Близько {percentage}% Modrinth App доступно цією мовою."
   },
   "settings.language.coverage.label": {
     "defaultMessage": "Підтримується на {percentage}%"

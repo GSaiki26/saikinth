@@ -20,11 +20,6 @@
 						>
 							<div class="feature-icon-gradient absolute left-[-1px] top-[-1px] size-[6.25rem]" />
 							<div class="feature-icon-shade absolute left-[-1px] top-[-1px] size-[6.25rem]" />
-							<img
-								:src="iconTexture"
-								alt=""
-								class="absolute left-1/2 top-1/2 h-[6.25rem] w-[9.8125rem] max-w-none -translate-x-1/2 -translate-y-1/2 object-cover opacity-40 mix-blend-luminosity"
-							/>
 							<component
 								:is="feature.icon"
 								class="feature-icon-glyph relative size-5"
@@ -84,7 +79,6 @@ import {
 } from '@modrinth/assets'
 import { computed } from 'vue'
 
-import iconTexture from '#ui/assets/welcome/icon-texture.png'
 import AutoLink from '#ui/components/base/AutoLink.vue'
 import { Button } from '#ui/components/base/buttons'
 

@@ -83,9 +83,9 @@
 					:aria-label="formatMessage(messages.modrinthHomePage)"
 					class="group hover:brightness-[--hover-brightness] focus-visible:brightness-[--hover-brightness]"
 				>
-					<TextLogo
+					<SaikinthTextLogo
 						aria-hidden="true"
-						class="h-7 w-auto text-contrast transition-transform group-active:scale-[0.98]"
+						class="h-7 text-xl text-contrast transition-transform group-active:scale-[0.98]"
 					/>
 				</NuxtLink>
 			</div>
@@ -501,7 +501,7 @@
 						},
 					]"
 				>
-					<ModrinthIcon aria-hidden="true" />
+					<ShieldIcon aria-hidden="true" />
 					<DropdownIcon aria-hidden="true" class="h-5 w-5 text-secondary" />
 				</TeleportOverflowMenu>
 				<TeleportOverflowMenu
@@ -831,7 +831,6 @@ import {
 	LogInIcon,
 	LogOutIcon,
 	MailIcon,
-	ModrinthIcon,
 	MoonIcon,
 	OrganizationIcon,
 	OrganizationPlusIcon,
@@ -847,6 +846,7 @@ import {
 	ServerSearchIcon,
 	ServerStackIcon,
 	SettingsIcon,
+	ShieldIcon,
 	SunIcon,
 	ToggleRightIcon,
 	TransferIcon,
@@ -869,6 +869,7 @@ import {
 	injectPageContext,
 	injectUserPreferences,
 	providePageContext,
+	SaikinthTextLogo,
 	TeleportOverflowMenu,
 	TooltipDirective,
 	useHostingIntercom,
@@ -879,7 +880,6 @@ import { isAdmin, isStaff } from '@modrinth/utils'
 import { useQuery } from '@tanstack/vue-query'
 
 import { getTaxThreshold } from '@/providers/creator-withdraw.ts'
-import TextLogo from '~/components/brand/TextLogo.vue'
 import BatchCreditModal from '~/components/ui/admin/BatchCreditModal.vue'
 import GeneratedStateErrorsBanner from '~/components/ui/banner/GeneratedStateErrorsBanner.vue'
 import PreviewBanner from '~/components/ui/banner/PreviewBanner.vue'

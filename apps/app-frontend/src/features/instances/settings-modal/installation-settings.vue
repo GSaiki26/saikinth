@@ -17,6 +17,7 @@ import { computed, ref } from 'vue'
 
 import { useManagedContentPolicy } from '@/composables/instances/use-managed-content-policy'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { isLocalServer, isLocalServerLoader } from '@/features/local-servers/local-server'
 import { get_project_versions, get_version } from '@/helpers/cache'
 import {
 	install_existing_instance,
@@ -264,7 +265,11 @@ provideInstallationSettings({
 	currentPlatform: computed(() => instance.value.loader),
 	currentGameVersion: computed(() => instance.value.game_version),
 	currentLoaderVersion: computed(() => instance.value.loader_version ?? ''),
-	availablePlatforms: computed(() => loadersQuery.data.value?.map((x) => x.name) ?? []),
+	availablePlatforms: computed(() =>
+		(loadersQuery.data.value?.map((x) => x.name) ?? []).filter(
+			(loader) => !isLocalServer(instance.value) || isLocalServerLoader(loader),
+		),
+	),
 
 	resolveGameVersions(loader, showSnapshots) {
 		const versions = gameVersionsQuery.data.value ?? []

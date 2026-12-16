@@ -1,11 +1,16 @@
-<picture>
-	<source media="(prefers-color-scheme: light)" srcset="../../.github/assets/ui_cover_light.png">
-	<img alt="Modrinth UI Cover" src="../../.github/assets/ui_cover.png">
-</picture>
-
 # @modrinth/ui
 
-The shared Vue 3 component library used by both the [Modrinth Website](../../apps/frontend) and the [Modrinth App](../../apps/app-frontend). Components are platform-agnostic, with platform-specific behavior provided through dependency injection.
+The shared Vue 3 component library used by both the [Modrinth Website](../../apps/frontend) and the [Saikinth app](../../apps/app-frontend). Components are platform-agnostic, with platform-specific behavior provided through dependency injection.
+
+<!-- prettier-ignore-start -->
+<!-- ai-disclaimer:start -->
+> **AI disclaimer** — This repository used AI for:
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
+> - Unit tests
+> - Writing documentation
+<!-- ai-disclaimer:end -->
+<!-- prettier-ignore-end -->
 
 ## Structure
 

@@ -3,6 +3,7 @@ use crate::api::instance::CONFIG_FILE_EXTENSIONS;
 use crate::api::instance::GameOptionsPackSource;
 use crate::api::instance::synced_servers::MODPACK_SERVER_PATHS;
 use crate::event::emit::loading_try_for_each_concurrent;
+use crate::install::DisabledClientOnlyContent;
 use crate::install::{
     InstallErrorContext, InstallJobEventKind, InstallPhaseDetails,
     InstallPhaseId, InstallProgress, InstallProgressReporter,
@@ -16,7 +17,8 @@ use crate::state::instances::commands::{
     ContentOrigin, InstallContent, install_stored_file,
 };
 use crate::state::{
-    CachedEntry, CachedFile, EditInstance, InstanceInstallStage, SideType,
+    CachedEntry, CachedFile, EditInstance, InstanceInstallStage, InstanceKind,
+    SideType,
 };
 use crate::util::fetch::{
     DownloadMeta, DownloadReason, FetchProgressFn, fetch_content_file,
@@ -47,6 +49,69 @@ type HashProgressFn<'a> = dyn FnMut(u64) -> crate::Result<()> + Send + 'a;
 const MODPACK_CONTENT_DOWNLOAD_CONCURRENCY: usize = 4;
 const MRPACK_WARNING_IGNORED_EXTENSIONS: &[&str] = &["rpo"];
 
+/// The side of a modpack an instance installs: its environment and its
+/// overrides folder.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum PackSide {
+    Client,
+    Server,
+}
+
+impl PackSide {
+    /// Clients install the client side of a pack, local servers its server
+    /// side.
+    pub(crate) fn of(kind: InstanceKind) -> Self {
+        match kind {
+            InstanceKind::Client => Self::Client,
+            InstanceKind::LocalServer => Self::Server,
+        }
+    }
+
+    fn env(self) -> EnvType {
+        match self {
+            Self::Client => EnvType::Client,
+            Self::Server => EnvType::Server,
+        }
+    }
+
+    fn overrides_dir(self) -> &'static str {
+        match self {
+            Self::Client => "client-overrides",
+            Self::Server => "server-overrides",
+        }
+    }
+
+    /// Path of an archive entry below `overrides/` or this side's overrides
+    /// folder.
+    fn override_relative(self, name: &str) -> Option<&str> {
+        name.strip_prefix("overrides/").or_else(|| {
+            name.strip_prefix(self.overrides_dir())?.strip_prefix('/')
+        })
+    }
+
+    fn is_unsupported(self, file: &PackFile) -> bool {
+        file.env.as_ref().is_some_and(|env| {
+            env.get(&self.env()) == Some(&SideType::Unsupported)
+        })
+    }
+
+    /// Client instances leave out files the client does not support.
+    fn skips(self, file: &PackFile) -> bool {
+        self == Self::Client && self.is_unsupported(file)
+    }
+
+    /// Local servers install every file, disabling those the server does
+    /// not support.
+    fn installs_disabled(self, file: &PackFile) -> bool {
+        self == Self::Server && self.is_unsupported(file)
+    }
+}
+
+/// Result of installing a modpack archive into an instance.
+pub(crate) struct InstalledMrpack {
+    pub(crate) disabled_client_only: Vec<DisabledClientOnlyContent>,
+}
+
 fn is_ignored_mrpack_warning_file(path: &str) -> bool {
     Path::new(path)
         .extension()
@@ -75,6 +140,8 @@ struct ModpackContentInstallContext {
     file_infos_by_hash: Arc<HashMap<String, CachedFile>>,
     num_files: usize,
     content_total_bytes: u64,
+    side: PackSide,
+    disabled_client_only: Arc<Mutex<Vec<DisabledClientOnlyContent>>>,
 }
 
 impl ModpackContentInstallContext {
@@ -459,6 +526,7 @@ fn is_supported_override_path(path: &str) -> bool {
         && path
             .strip_prefix("overrides/")
             .or_else(|| path.strip_prefix("client-overrides/"))
+            .or_else(|| path.strip_prefix("server-overrides/"))
             .is_some_and(|relative_path| {
                 crate::state::content_store::validate_relative(relative_path)
                     .is_ok()
@@ -513,7 +581,7 @@ pub(crate) fn install_zipped_mrpack_files_with_reporter(
     reporter: InstallProgressReporter,
     ignore_modpack_servers: bool,
     preserve_icon: bool,
-) -> impl Future<Output = crate::Result<String>> + Send + 'static {
+) -> impl Future<Output = crate::Result<InstalledMrpack>> + Send + 'static {
     Box::pin(install_zipped_mrpack_files_with_reporter_inner(
         create_pack,
         ignore_lock,
@@ -531,7 +599,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     reporter: InstallProgressReporter,
     ignore_modpack_servers: bool,
     preserve_icon: bool,
-) -> crate::Result<String> {
+) -> crate::Result<InstalledMrpack> {
     let state = &State::get().await?;
 
     let file = create_pack.file;
@@ -555,6 +623,15 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     let mut zip_reader = MrpackZipReader::new(&file).await?;
     let instance_full_path =
         crate::api::instance::get_full_path(&instance_id).await?;
+    let side = PackSide::of(
+        crate::api::instance::get(&instance_id)
+            .await?
+            .ok_or(crate::ErrorKind::InputError(format!(
+                "unknown instance {instance_id}"
+            )))?
+            .instance
+            .kind,
+    );
     let modpack_details = InstallPhaseDetails::Modpack {
         project_id: project_id.clone(),
         version_id: version_id.clone(),
@@ -606,12 +683,9 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     if !icon_exists {
         let icon_entry = zip_reader.entries().iter().enumerate().find_map(
             |(index, entry)| {
-                matches!(
-                    entry.name.as_str(),
-                    "icon.png"
-                        | "overrides/icon.png"
-                        | "client-overrides/icon.png"
-                )
+                let name = entry.name.as_str();
+                (name == "icon.png"
+                    || side.override_relative(name) == Some("icon.png"))
                 .then_some(index)
             },
         );
@@ -685,7 +759,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
             version_id,
             file_hashes,
             project_ids,
-            mrpack_instance_paths(&file).await?,
+            mrpack_instance_paths(&file, side).await?,
             &state.pool,
         )
         .await?;
@@ -781,6 +855,8 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         file_infos_by_hash,
         num_files,
         content_total_bytes,
+        side,
+        disabled_client_only: Arc::new(Mutex::new(Vec::new())),
     };
     loading_try_for_each_concurrent(
         futures::stream::iter(pack.files).map(Ok::<PackFile, crate::Error>),
@@ -799,11 +875,8 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
                     .join(project.path.as_str());
 
                 //TODO: Future update: prompt user for optional files in a modpack
-                if let Some(env) = project.env.as_ref()
-                    && env
-                        .get(&EnvType::Client)
-                        .is_some_and(|x| x == &SideType::Unsupported)
-                {
+                let disabled = content_context.side.installs_disabled(&project);
+                if content_context.side.skips(&project) {
                     content_context
                         .mark_downloaded(
                             project_size,
@@ -963,7 +1036,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
                                             version_id: &file.version_id,
                                         }
                                     }),
-                                    enabled_override: None,
+                                    enabled_override: disabled.then_some(false),
                                     previous_path: None,
                                 },
                                 state,
@@ -971,6 +1044,19 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
                             .await,
                         )
                         .await?;
+                    if disabled {
+                        content_context.disabled_client_only.lock().await.push(
+                            DisabledClientOnlyContent {
+                                path: project_path
+                                    .strip_suffix(".disabled")
+                                    .unwrap_or(&project_path)
+                                    .to_string(),
+                                project_id: file_info
+                                    .map(|file| file.project_id.clone()),
+                                name: None,
+                            },
+                        );
+                    }
                 } else {
                     let destination = state
                         .content_store
@@ -1011,6 +1097,8 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
             .iter()
             .any(|file| file.name.as_str() == path)
     };
+    let side_override =
+        |path: &str| has_override(&format!("{}/{path}", side.overrides_dir()));
     let has_client_options_override =
         has_override("client-overrides/options.txt");
     let has_options_override = has_override("overrides/options.txt");
@@ -1032,8 +1120,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         .enumerate()
         .filter_map(|(index, file)| {
             let filename = file.name.as_str();
-            let is_override = (filename.starts_with("overrides/")
-                || filename.starts_with("client-overrides/"))
+            let is_override = side.override_relative(filename).is_some()
                 && !filename.ends_with('/');
             let shadowed_sync_override =
                 filename.strip_prefix("overrides/").is_some_and(|path| {
@@ -1045,12 +1132,11 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
                                 | "config/defaultoptions/options.txt"
                                 | "config/defaultoptions/keybindings.txt"
                         ))
-                        && has_override(&format!("client-overrides/{path}"))
+                        && side_override(path)
                 });
             let ignored_servers = ignore_modpack_servers
-                && filename
-                    .strip_prefix("overrides/")
-                    .or_else(|| filename.strip_prefix("client-overrides/"))
+                && side
+                    .override_relative(filename)
                     .is_some_and(|path| MODPACK_SERVER_PATHS.contains(&path));
             let unsupported_path =
                 is_override && !is_supported_override_path(filename);
@@ -1143,7 +1229,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
             SafeRelativeUtf8UnixPathBuf::try_from(file.name.to_string())?;
         let relative_override_file_path = relative_override_file_path
 			.strip_prefix("overrides")
-			.or_else(|_| relative_override_file_path.strip_prefix("client-overrides"))
+			.or_else(|_| relative_override_file_path.strip_prefix(side.overrides_dir()))
             .context(format!("failed to strip override prefix from override file path {relative_override_file_path}"))?;
 
         let managed = crate::state::content_store::is_managed_content_path(
@@ -1262,28 +1348,31 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         }
     }
 
-    if ignore_modpack_servers {
-        crate::api::instance::synced_servers::discard_modpack_servers(
-            &instance_id,
-            state,
-        )
-        .await?;
-    } else {
-        crate::api::instance::synced_servers::capture_modpack_server_override(
-            &instance_id,
-            servers_override_path,
-        )
-        .await?;
-    }
-    if let Err(error) = crate::api::instance::capture_game_options_pack_base(
-        &instance_id,
-        game_options_override_source,
-    )
-    .await
-    {
-        tracing::warn!(
-            "The modpack was installed, but its options.txt could not be captured for game-settings sync: {error}"
-        );
+    if side == PackSide::Client {
+        if ignore_modpack_servers {
+            crate::api::instance::synced_servers::discard_modpack_servers(
+                &instance_id,
+                state,
+            )
+            .await?;
+        } else {
+            crate::api::instance::synced_servers::capture_modpack_server_override(
+                &instance_id,
+                servers_override_path,
+            )
+            .await?;
+        }
+        if let Err(error) =
+            crate::api::instance::capture_game_options_pack_base(
+                &instance_id,
+                game_options_override_source,
+            )
+            .await
+        {
+            tracing::warn!(
+                "The modpack was installed, but its options.txt could not be captured for game-settings sync: {error}"
+            );
+        }
     }
     crate::api::instance::reconcile_instance_after_pack_update(&instance_id)
         .await?;
@@ -1305,7 +1394,51 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     .await?;
     reporter.clear_context().await?;
 
-    Ok::<String, crate::Error>(instance_id.clone())
+    let disabled_client_only =
+        std::mem::take(&mut *content_context.disabled_client_only.lock().await);
+    Ok(InstalledMrpack {
+        disabled_client_only: name_disabled_content(disabled_client_only).await,
+    })
+}
+
+/// Adds project names to disabled content, leaving them out when the
+/// projects cannot be looked up.
+async fn name_disabled_content(
+    mut content: Vec<DisabledClientOnlyContent>,
+) -> Vec<DisabledClientOnlyContent> {
+    content.sort_by(|a, b| a.path.cmp(&b.path));
+    let ids = content
+        .iter()
+        .filter_map(|item| item.project_id.as_deref())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>();
+    if ids.is_empty() {
+        return content;
+    }
+    let names = match crate::cache::get_project_many(&ids, None).await {
+        Ok(projects) => projects
+            .into_iter()
+            .map(|project| (project.id, project.title))
+            .collect::<HashMap<_, _>>(),
+        Err(error) => {
+            tracing::warn!(
+                error_kind = crate::error_code(&error),
+                error = %error,
+                count = ids.len(),
+                "naming disabled client-only content failed."
+            );
+            return content;
+        }
+    };
+    for item in &mut content {
+        item.name = item
+            .project_id
+            .as_ref()
+            .and_then(|project_id| names.get(project_id))
+            .cloned();
+    }
+    content
 }
 
 fn pack_source_path(file: &CreatePackFile) -> String {
@@ -1328,6 +1461,7 @@ fn modpack_source_kind(version_id: Option<&str>) -> ContentSourceKind {
 /// manifest files, its overrides and the instance icon.
 pub(crate) async fn mrpack_instance_paths(
     mrpack_file: &CreatePackFile,
+    side: PackSide,
 ) -> crate::Result<Vec<String>> {
     let mut zip_reader = MrpackZipReader::new(mrpack_file).await?;
     let Some(manifest_idx) = zip_reader
@@ -1349,10 +1483,7 @@ pub(crate) async fn mrpack_instance_paths(
         if filename.ends_with('/') {
             continue;
         }
-        let Some(relative) = filename
-            .strip_prefix("overrides/")
-            .or_else(|| filename.strip_prefix("client-overrides/"))
-        else {
+        let Some(relative) = side.override_relative(filename) else {
             continue;
         };
         if let Ok(relative) =
@@ -1413,6 +1544,7 @@ pub async fn remove_all_related_files(
     )?;
     let instance_full_path =
         crate::api::instance::get_full_path(&instance_id).await?;
+    let side = PackSide::of(metadata.instance.kind);
     let all_hashes = pack
         .files
         .iter()
@@ -1476,8 +1608,7 @@ pub async fn remove_all_related_files(
     // Iterate over each 'overrides' file and remove it
     let override_file_entries = zip_reader.entries().iter().filter(|file| {
         let filename = file.name.as_str();
-        (filename.starts_with("overrides/")
-            || filename.starts_with("client-overrides/"))
+        side.override_relative(filename).is_some()
             && !filename.ends_with('/')
             && is_supported_override_path(filename)
     });
@@ -1487,7 +1618,7 @@ pub async fn remove_all_related_files(
             SafeRelativeUtf8UnixPathBuf::try_from(file.name.to_string())?;
         let relative_override_file_path = relative_override_file_path
             .strip_prefix("overrides")
-            .or_else(|_| relative_override_file_path.strip_prefix("client-overrides"))
+            .or_else(|_| relative_override_file_path.strip_prefix(side.overrides_dir()))
             .context(format!("failed to strip override prefix from override file path {relative_override_file_path}"))?;
         if relative_override_file_path.as_str() == "options.txt" {
             continue;
@@ -1694,5 +1825,175 @@ mod zip_reader_tests {
         ] {
             assert!(!is_supported_override_path(path), "{path}");
         }
+    }
+}
+
+#[cfg(test)]
+mod pack_side_tests {
+    use super::*;
+
+    fn pack_file(env: serde_json::Value) -> PackFile {
+        serde_json::from_value(serde_json::json!({
+            "path": "mods/example.jar",
+            "hashes": {},
+            "env": env,
+            "downloads": [],
+            "fileSize": 1,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn instance_kind_selects_the_side() {
+        assert_eq!(PackSide::of(InstanceKind::Client), PackSide::Client);
+        assert_eq!(PackSide::of(InstanceKind::LocalServer), PackSide::Server);
+    }
+
+    #[test]
+    fn each_side_reads_shared_and_its_own_overrides() {
+        let cases = [
+            (
+                "overrides/config/a.toml",
+                Some("config/a.toml"),
+                Some("config/a.toml"),
+            ),
+            ("client-overrides/options.txt", Some("options.txt"), None),
+            (
+                "server-overrides/server.properties",
+                None,
+                Some("server.properties"),
+            ),
+            ("client-overridesx/a.txt", None, None),
+            ("server-overrides", None, None),
+            ("mods/a.jar", None, None),
+        ];
+        for (name, client, server) in cases {
+            assert_eq!(
+                PackSide::Client.override_relative(name),
+                client,
+                "{name}"
+            );
+            assert_eq!(
+                PackSide::Server.override_relative(name),
+                server,
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn clients_skip_client_unsupported_files() {
+        let client_only = pack_file(serde_json::json!({
+            "client": "required",
+            "server": "unsupported",
+        }));
+        let server_only = pack_file(serde_json::json!({
+            "client": "unsupported",
+            "server": "required",
+        }));
+        let no_env = pack_file(serde_json::Value::Null);
+
+        assert!(!PackSide::Client.skips(&client_only));
+        assert!(PackSide::Client.skips(&server_only));
+        assert!(!PackSide::Client.skips(&no_env));
+        for file in [&client_only, &server_only, &no_env] {
+            assert!(!PackSide::Client.installs_disabled(file));
+        }
+    }
+
+    #[test]
+    fn servers_install_everything_and_disable_server_unsupported_files() {
+        let client_only = pack_file(serde_json::json!({
+            "client": "required",
+            "server": "unsupported",
+        }));
+        let server_only = pack_file(serde_json::json!({
+            "client": "unsupported",
+            "server": "required",
+        }));
+        let optional = pack_file(serde_json::json!({
+            "client": "optional",
+            "server": "optional",
+        }));
+        let no_env = pack_file(serde_json::Value::Null);
+
+        for file in [&client_only, &server_only, &optional, &no_env] {
+            assert!(!PackSide::Server.skips(file));
+        }
+        assert!(PackSide::Server.installs_disabled(&client_only));
+        assert!(!PackSide::Server.installs_disabled(&server_only));
+        assert!(!PackSide::Server.installs_disabled(&optional));
+        assert!(!PackSide::Server.installs_disabled(&no_env));
+    }
+
+    #[test]
+    fn override_paths_of_every_side_are_validated() {
+        assert!(is_supported_override_path("server-overrides/config/a.toml"));
+        assert!(!is_supported_override_path(
+            "server-overrides/config/aux.json"
+        ));
+        assert!(!is_supported_override_path(
+            "server-overrides/../escape.txt"
+        ));
+        assert!(!is_supported_override_path("other/config/a.toml"));
+    }
+
+    fn pack_archive() -> bytes::Bytes {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        let manifest = serde_json::json!({
+            "game": "minecraft",
+            "formatVersion": 1,
+            "versionId": "1.0.0",
+            "name": "Example",
+            "files": [{
+                "path": "mods/listed.jar",
+                "hashes": {},
+                "env": {"client": "required", "server": "unsupported"},
+                "downloads": [],
+                "fileSize": 1,
+            }],
+            "dependencies": {"minecraft": "1.21.1"},
+        });
+        writer.start_file("modrinth.index.json", options).unwrap();
+        writer.write_all(manifest.to_string().as_bytes()).unwrap();
+        for name in [
+            "overrides/config/shared.toml",
+            "client-overrides/options.txt",
+            "server-overrides/server.properties",
+        ] {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(b"x").unwrap();
+        }
+        writer.add_directory("overrides/empty/", options).unwrap();
+        writer.finish().unwrap().into_inner().into()
+    }
+
+    #[tokio::test]
+    async fn instance_paths_follow_the_side() {
+        let file = CreatePackFile::Bytes(pack_archive());
+        assert_eq!(
+            mrpack_instance_paths(&file, PackSide::Client)
+                .await
+                .unwrap(),
+            [
+                "icon.png",
+                "mods/listed.jar",
+                "config/shared.toml",
+                "options.txt"
+            ]
+        );
+        assert_eq!(
+            mrpack_instance_paths(&file, PackSide::Server)
+                .await
+                .unwrap(),
+            [
+                "icon.png",
+                "mods/listed.jar",
+                "config/shared.toml",
+                "server.properties"
+            ]
+        );
     }
 }

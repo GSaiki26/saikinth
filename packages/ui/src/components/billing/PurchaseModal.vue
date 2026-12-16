@@ -263,7 +263,7 @@
 				v-show="loadingPaymentMethodModal !== 2"
 				class="flex min-h-[16rem] items-center justify-center md:w-[600px]"
 			>
-				<AnimatedLogo class="w-[80px]" />
+				<SpinnerIcon class="size-10 animate-spin text-secondary" aria-hidden="true" />
 			</div>
 			<div v-show="loadingPaymentMethodModal === 2" class="min-h-[16rem] p-1 md:w-[600px]">
 				<div id="address-element"></div>
@@ -494,7 +494,6 @@ import Combobox from '../base/Combobox.vue'
 import Input from '../base/inputs/Input.vue'
 import Slider from '../base/Slider.vue'
 import TagIcon from '../base/TagIcon.vue'
-import AnimatedLogo from '../brand/AnimatedLogo.vue'
 import NewModal from '../modal/NewModal.vue'
 
 const { formatMessage } = useVIntl()

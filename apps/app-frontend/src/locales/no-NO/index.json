@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Gjøm navnelapp"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimer Modrinth App når Minecraft starter."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimer app"
   },
@@ -202,9 +199,6 @@
   },
   "app.behavior-settings.content.title": {
     "message": "Hjem og innhold"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Vis Modrinth App i forgrunnen når Minecraft lukkes."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Refokuser appen når Minecraft lukkes"

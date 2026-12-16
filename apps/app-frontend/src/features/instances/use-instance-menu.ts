@@ -7,6 +7,7 @@ import {
 	MinusIcon,
 	PaletteIcon,
 	PlayIcon,
+	ServerIcon,
 	StarIcon,
 	StopCircleIcon,
 	TrashIcon,
@@ -24,6 +25,8 @@ import { useMagicKeys } from '@vueuse/core'
 import { computed } from 'vue'
 
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import { injectLocalServerActions } from '@/features/local-servers/actions-context'
+import { isLocalServer, isLocalServerLoader } from '@/features/local-servers/local-server'
 import { toError } from '@/helpers/errors'
 import { edit, edit_icon, get_full_path } from '@/helpers/instance'
 import { FAVORITES_GROUP_ID } from '@/helpers/instance-groups'
@@ -36,6 +39,11 @@ import { useInstanceSettingsMenu } from './use-instance-settings-menu'
 
 const messages = defineMessages({
 	play: { id: 'app.library.instance.action.play', defaultMessage: 'Play' },
+	start: { id: 'app.library.instance.action.start', defaultMessage: 'Start' },
+	duplicateAsServer: {
+		id: 'app.library.instance.action.duplicate-as-server',
+		defaultMessage: 'Duplicate as server',
+	},
 	stop: { id: 'app.library.instance.action.stop', defaultMessage: 'Stop' },
 	addToFavorites: {
 		id: 'app.library.instance.action.add-to-favorites',
@@ -106,6 +114,7 @@ export function useInstanceMenu() {
 	const { addNotification, handleError } = injectNotificationManager()
 	const filePicker = injectFilePicker()
 	const { confirmDelete, editIcon, duplicateInstance } = injectInstanceActions()
+	const { duplicateAsServer } = injectLocalServerActions()
 	const { getVisibilityOption } = useHiddenInstances()
 	const { getInstanceSettingsOption } = useInstanceSettingsMenu()
 	const { shift } = useMagicKeys()
@@ -174,6 +183,15 @@ export function useInstanceMenu() {
 		action: () => duplicateInstance(instance),
 	})
 
+	const getDuplicateAsServerOption = (instance: GameInstance): ButtonMenuLeafOption => ({
+		id: 'duplicate-as-server',
+		label: formatMessage(messages.duplicateAsServer),
+		icon: ServerIcon,
+		shown: !isLocalServer(instance) && isLocalServerLoader(instance.loader),
+		disabled: instance.install_stage !== 'installed' || instance.quarantined,
+		action: () => duplicateAsServer(instance),
+	})
+
 	const createShortcut = async (instance: GameInstance) => {
 		if (instance.launch_blocked) return
 
@@ -198,7 +216,7 @@ export function useInstanceMenu() {
 		id: 'create-shortcut',
 		label: formatMessage(messages.createShortcut),
 		icon: ExternalIcon,
-		shown: !instance.launch_blocked,
+		shown: !instance.launch_blocked && !isLocalServer(instance),
 		action: () => void createShortcut(instance),
 	})
 
@@ -250,7 +268,7 @@ export function useInstanceMenu() {
 					},
 					{
 						id: 'play',
-						label: formatMessage(messages.play),
+						label: formatMessage(isLocalServer(item.instance) ? messages.start : messages.play),
 						icon: PlayIcon,
 						shown: !item.playing && !item.instance.launch_blocked,
 						disabled: installing,
@@ -287,6 +305,7 @@ export function useInstanceMenu() {
 			getOpenFolderOption(item.instance.id, () => item.openFolder()),
 			getEditIconOption(item.instance),
 			getDuplicateOption(item.instance),
+			getDuplicateAsServerOption(item.instance),
 			getCreateShortcutOption(item.instance),
 			getInstanceSettingsOption(item.instance),
 			{
@@ -316,6 +335,7 @@ export function useInstanceMenu() {
 	return {
 		getInstanceOptions,
 		getDuplicateOption,
+		getDuplicateAsServerOption,
 		getCreateShortcutOption,
 		getOpenFolderOption,
 		getEditIconOption,

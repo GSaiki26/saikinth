@@ -14657,8 +14657,6 @@ dependencies = [
  "anyhow",
  "base64 0.23.1",
  "chrono",
- "core-foundation 0.10.1",
- "core-graphics",
  "dashmap",
  "either",
  "enumset",
@@ -14668,7 +14666,6 @@ dependencies = [
  "image",
  "modrinth-sandbox",
  "native-dialog",
- "objc2-app-kit",
  "p256",
  "paste",
  "path-util",
@@ -14697,9 +14694,7 @@ dependencies = [
  "url",
  "urlencoding",
  "uuid 1.28.0",
- "webview2-com",
  "windows 0.61.3",
- "windows-core 0.61.2",
  "zip",
 ]
 

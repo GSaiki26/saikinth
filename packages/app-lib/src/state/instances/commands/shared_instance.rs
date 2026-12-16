@@ -19,6 +19,7 @@ pub(crate) async fn attach_shared_instance(
             .ok_or(crate::ErrorKind::InputError(
                 "unknown instance".to_string(),
             ))?;
+    metadata.instance.kind.ensure_client()?;
     let content_set_id = metadata.applied_content_set.id;
     let attachment = SharedInstanceAttachment::from(input);
     let sync_state =

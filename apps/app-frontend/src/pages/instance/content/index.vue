@@ -54,7 +54,7 @@
 					@cancel="handleModpackUpdateCancel"
 				/>
 				<ExportModal
-					v-if="projects.length > 0 && !instance.quarantined"
+					v-if="projects.length > 0 && !instance.quarantined && !isLocalServer"
 					ref="exportModal"
 					:instance="instance"
 				/>
@@ -235,7 +235,8 @@ const sharedInstanceState = injectSharedInstance()
 const instance = instancePage.instance
 const offerSandbox = useOfferSandbox(() => instance.value?.sandbox)
 const isServerInstance = instancePage.isServerInstance
-const openSettings = () => instancePage.openSettings(1)
+const isLocalServer = instancePage.isLocalServer
+const openSettings = () => instancePage.openSettings('installation')
 const managedContentPolicy = useManagedContentPolicy(computed(() => instance.value))
 const {
 	isManagedModpack: isSharedMember,
@@ -736,7 +737,7 @@ async function getUpdaterProjectVersions(projectId: string, pinnedVersionId?: st
 
 async function handleBrowseContent() {
 	if (!instance.value || instance.value.content_locked) return
-	await instancePage.browseContent(instance.value.loader === 'vanilla' ? 'resourcepack' : 'mod')
+	await instancePage.browseContent()
 }
 
 async function handleUploadFiles() {

@@ -47,9 +47,9 @@ export const instanceAdmonitionsMessages = defineMessages({
 		defaultMessage: 'Update available',
 	},
 	sharedInstanceOwnerUpdateBody: {
-		id: 'app.instance.admonitions.shared-instance.owner-update-body',
+		id: 'app.instance.admonitions.shared-instance.owner-update-body-v2',
 		defaultMessage:
-			'You pushed an update to this shared instance from another Modrinth App installation. Download the latest changes to keep managing it from here.',
+			'You pushed an update to this shared instance from another installation. Download the latest changes to keep managing it from here.',
 	},
 	sharedInstanceOwnerUpdateButton: {
 		id: 'app.instance.admonitions.shared-instance.owner-update-button',

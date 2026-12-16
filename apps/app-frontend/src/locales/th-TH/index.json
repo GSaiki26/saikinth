@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "ซ่อนป้ายชื่อ"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "ย่อ Modrinth App เมื่อ Minecraft เริ่มทำงาน"
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "ย่อแอปให้เล็กสุด"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "โปรไฟล์เกมที่ถูกซ่อนไว้"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "นำแอป Modrinth มาไว้เบื้องหน้าเมื่อ Minecraft ปิดตัวลง"
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "โฟกัสแอปอีกครั้งเมื่อ Minecraft ปิด"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "เชื่อมต่อโดยตรง"
   },
-  "app.hosting.update-required.description": {
-    "message": "คุณจำเป็นต้องอัปเดตเพื่อใช้งาน Modrinth Hosting ผ่านแอป Modrinth"
-  },
   "app.hosting.update-required.download": {
     "message": "ดาวน์ดหลดเพื่ออัปเดต"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "บอท Modrinth กำลังตื่นเต้น"
-  },
-  "app.hosting.update-required.title": {
-    "message": "จำเป็นต้องอัปเดตแอป Modrinth"
   },
   "app.install.phase.downloading_content": {
     "message": "กำลังดาวน์โหลดข้อมูล"
@@ -809,9 +794,6 @@
   "app.settings.game-options.validation.no-compatible-instances": {
     "message": "ชุดเซิร์ฟเวอร์บางรายการไม่รองรับการตั้งค่านี้"
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "แสดงแอป Modrinth เป็นกิจกรรมปัจจุบันของคุณบน Discord การดำเนินการนี้จะไม่ส่งผลต่อสถานะ Rich Presence ที่เพิ่มโดยม็อดในชุดเซิร์ฟเวอร์ จำเป็นต้องรีสตาร์ทแอปพลิเคชัน"
-  },
   "app.settings.resource-management.store.description": {
     "message": "ประหยัดพื้นที่ด้วยการนำชุดติดตั้งเกม ม็อด และแพ็กที่เคยใช้แล้วมาใช้ซ้ำกับหลายๆ โลกม็อดแพ็คของคุณ"
   },
@@ -829,9 +811,6 @@
   },
   "app.settings.synced-options.edit.no-instances": {
     "message": "เพิ่มชุดเซิร์ฟเวอร์ก่อนแก้ไขข้อมูลที่ซิงก์แล้ว"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "การตั้งค่าที่มาจากม็อดจะปรากฏในส่วนนี้หลังจากที่ Modrinth ค้นพบมันจากชุดเซิร์ฟเวอร์ใดชุดหนึ่งของคุณ"
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "ใช้ตัวเลือกเกมเดียวกันกับทุกชุดเซิร์ฟเวอร์"
@@ -1027,15 +1006,6 @@
   },
   "app.synced-content.desync.description": {
     "message": "ชุดเซิร์ฟเวอร์นี้จะเก็บสำเนาของตัวเอง คุณต้องการให้เนื้อหานี้ถูกซิงค์ในชุดเซิร์ฟเวอร์อื่น หรือลบออกจากพวกมัน"
-  },
-  "app.update-popup.body.download-complete": {
-    "message": "ดาวน์โหลด Modrinth v{version} สำเร็จแล้ว เปิดโปรแกรมใหม่อีกครั้งเพื่ออัปเดตตอนนี้ หรือจะรออัปเดตอัตโนมัติ ซึ่งจะเกิดขึ้นเมื่อคุณกดปิดโปรแกรม Modrinth"
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth v{version} พร้อมให้อัปเดตแล้ว โปรดไปที่การจัดการแพ็กเกจของคุณสำหรับการอัปเดตคุณสมบัติใหม่และการแก้ไขต่าง ๆ"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth v{version} พร้อมให้บริการแล้ว! แต่เนื่องจากคุณเปิดโหมดจำกัดปริมาณการใช้ข้อมูลเครือข่าย เราจึงไม่ได้อัปเดตเนื้อหาโดยอัตโนมัติ"
   },
   "app.update-popup.changelog": {
     "message": "บันทึกการเปลี่ยนแปลง"

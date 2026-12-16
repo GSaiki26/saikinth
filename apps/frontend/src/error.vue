@@ -6,22 +6,7 @@
 		<NotificationPanel />
 		<AccountSwitchOverlay :show="isSwitchingAccount" />
 		<div class="main">
-			<div v-if="is404" class="error-graphic">
-				<Logo404 />
-			</div>
-			<div class="error-box" :class="{ 'has-bot': !is404 }">
-				<img
-					v-if="is401"
-					:src="AnnoyedRinthbot"
-					alt="Annoyed Modrinth bot"
-					class="error-box__sad-bot"
-				/>
-				<img
-					v-else-if="!is404"
-					:src="SadRinthbot"
-					alt="Sad Modrinth bot"
-					class="error-box__sad-bot"
-				/>
+			<div class="error-box">
 				<div v-if="!is404" class="error-box__top-glow" />
 				<div class="error-box__body">
 					<h1 class="error-box__title">{{ formatMessage(errorMessages.title) }}</h1>
@@ -100,7 +85,7 @@
 </template>
 
 <script setup>
-import { AnnoyedRinthbot, LogInIcon, LogOutIcon, SadRinthbot } from '@modrinth/assets'
+import { LogInIcon, LogOutIcon } from '@modrinth/assets'
 import {
 	AccountChoiceList,
 	AccountSwitchOverlay,
@@ -118,7 +103,6 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 
-import Logo404 from '~/assets/images/404.svg'
 import {
 	hydrateStoredAccounts,
 	switchToSignedOut,
@@ -405,19 +389,6 @@ const routeMessages = [
 	}
 }
 
-.error-graphic {
-	margin-bottom: 2rem;
-	display: flex;
-	justify-content: center;
-
-	svg {
-		fill: var(--color-text);
-		color: var(--color-text);
-		width: min(15rem, 100%);
-		height: auto;
-	}
-}
-
 .error-box {
 	background-color: var(--color-raised-bg);
 	border-radius: 1.25rem;
@@ -427,10 +398,6 @@ const routeMessages = [
 	gap: 1.25rem;
 	box-shadow: var(--shadow-card);
 	position: relative;
-
-	&.has-bot {
-		margin-block: 120px;
-	}
 
 	p {
 		margin: 0;
@@ -444,20 +411,6 @@ const routeMessages = [
 		&:focus {
 			filter: brightness(1.125);
 			text-decoration: underline;
-		}
-	}
-
-	.error-box__sad-bot {
-		--_bot-height: 112px;
-		position: absolute;
-		top: calc(-1 * var(--_bot-height));
-		right: 5rem;
-		width: auto;
-		height: var(--_bot-height);
-
-		@media screen and (max-width: 768px) {
-			--_bot-height: 70px;
-			right: 2rem;
 		}
 	}
 

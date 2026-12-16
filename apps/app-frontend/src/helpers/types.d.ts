@@ -4,6 +4,7 @@ import type { ModrinthId } from '@modrinth/utils'
 export type GameInstance = {
 	id: string
 	path: string
+	kind: InstanceKind
 	install_stage: InstallStage
 	launcher_feature_version: string
 
@@ -56,6 +57,8 @@ export type GameInstance = {
 		screenshots: boolean
 	}
 }
+
+export type InstanceKind = 'client' | 'local_server'
 
 type InstallStage =
 	| 'installed'

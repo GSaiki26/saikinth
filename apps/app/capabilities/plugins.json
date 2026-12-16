@@ -102,6 +102,7 @@
 		"onboarding-checklist:default",
 		"instance:default",
 		"install:default",
+		"local-server:default",
 		"process:default",
 		"reports:default",
 		"cache:default",

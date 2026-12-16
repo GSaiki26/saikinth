@@ -85,6 +85,11 @@ function deserialize_APP_EVENT(d) {
             tag: "ads_consent_required",
             value: d.deserialize_bool()
         };
+    case 12:
+        return {
+            tag: "local_server",
+            value: deserialize_LOCAL_SERVER_STATUS(d)
+        };
     default:
         throw "variant not implemented"
     }
@@ -477,7 +482,16 @@ function deserialize_INSTALL_JOB_SNAPSHOT(d) {
         rollback_error: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : deserialize_INSTALL_ERROR_VIEW(d),
         created: d.deserialize_string(),
         modified: d.deserialize_string(),
-        finished: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : d.deserialize_string()
+        finished: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : d.deserialize_string(),
+        disabled_client_only: d.deserialize_array(() => deserialize_DISABLED_CLIENT_ONLY_CONTENT(d))
+    };
+}
+
+function deserialize_DISABLED_CLIENT_ONLY_CONTENT(d) {
+    return {
+        path: d.deserialize_string(),
+        project_id: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : d.deserialize_string(),
+        name: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : d.deserialize_string()
     };
 }
 
@@ -833,6 +847,41 @@ function deserialize_MOD_LOADER(d) {
     }
 }
 
+function deserialize_LOCAL_SERVER_STATUS(d) {
+    return {
+        instance_id: d.deserialize_string(),
+        state: deserialize_LOCAL_SERVER_STATE(d),
+        exit_code: (d.deserialize_number(U32_BYTES, false) === 0) ? undefined : d.deserialize_number(U32_BYTES, true)
+    };
+}
+
+function deserialize_LOCAL_SERVER_STATE(d) {
+    switch (d.deserialize_number(U32_BYTES, false)) {
+    case 0:
+        return {
+            tag: "starting"
+        };
+    case 1:
+        return {
+            tag: "running"
+        };
+    case 2:
+        return {
+            tag: "stopping"
+        };
+    case 3:
+        return {
+            tag: "stopped"
+        };
+    case 4:
+        return {
+            tag: "crashed"
+        };
+    default:
+        throw "variant not implemented"
+    }
+}
+
 /**
  * Deserialize a value from an array of bytes.
  * @param {string} type - The type of the value to deserialize.
@@ -897,6 +946,9 @@ function deserialize(type, bytes) {
     case "InstallJobSnapshot":
         return_value = deserialize_INSTALL_JOB_SNAPSHOT(d);
         break;
+    case "DisabledClientOnlyContent":
+        return_value = deserialize_DISABLED_CLIENT_ONLY_CONTENT(d);
+        break;
     case "InstallJobKind":
         return_value = deserialize_INSTALL_JOB_KIND(d);
         break;
@@ -938,6 +990,12 @@ function deserialize(type, bytes) {
         break;
     case "ModLoader":
         return_value = deserialize_MOD_LOADER(d);
+        break;
+    case "LocalServerStatus":
+        return_value = deserialize_LOCAL_SERVER_STATUS(d);
+        break;
+    case "LocalServerState":
+        return_value = deserialize_LOCAL_SERVER_STATE(d);
         break;
     default:
         throw "type not implemented";

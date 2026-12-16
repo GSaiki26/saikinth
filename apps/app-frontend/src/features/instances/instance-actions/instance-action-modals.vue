@@ -8,6 +8,7 @@ import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEdito
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
 import DuplicateInstanceModal from '@/features/instances/duplicate-instance-modal.vue'
 import InstanceSettingsModal from '@/features/instances/settings-modal/index.vue'
+import type { InstanceSettingsTabId } from '@/features/instances/settings-modal/instance-settings-context'
 import { toError } from '@/helpers/errors'
 import { remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
@@ -61,7 +62,7 @@ function duplicateInstance(instance: GameInstance) {
 	duplicateModal.value?.show(instance)
 }
 
-async function openSettings(instance: GameInstance, tab?: number) {
+async function openSettings(instance: GameInstance, tab?: InstanceSettingsTabId) {
 	settingsInstanceSeed.value = instance
 	settingsInstanceId.value = instance.id
 	queryClient.setQueryData(instanceKeys.detail(instance.id), instance)

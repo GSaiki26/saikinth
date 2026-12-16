@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Namensschild ausblenden"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimiere die Modrinth App, wenn Minecraft startet."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "App minimieren"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Versteckte Instanzen"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Bringe die Modrinth App in den Vordergrund, wenn Minecraft beendet wird."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "App neu fokussieren, wenn Minecraft geschlossen wird"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "Loslegen"
   },
-  "app.hosting.update-required.description": {
-    "message": "Du musst aktualisieren, um Modrinth Hosting durch die Modrinth App zu verwenden"
-  },
   "app.hosting.update-required.download": {
     "message": "Zum Aktualisieren herunterladen"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Begeisterter Modrinth-Bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Update der Modrinth App erforderlich"
   },
   "app.install.phase.downloading_content": {
     "message": "Inhalte werden heruntergeladen"
@@ -640,9 +625,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "Deine Änderungen wurden noch nicht geteilt"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "Du hast von einer anderen Installation der Modrinth App ein Update für diese geteilte Instanz gesendet. Lade die neuesten Änderungen herunter, um sie weiter von hier aus zu verwalten."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "Update herunterladen"
@@ -1394,9 +1376,6 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "Veröffentlichung von {count} geteilten Instanzen aufheben und verlassen"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, one {Dadurch wird die geteilte Instanz von den Servern von Modrinth gelöscht. Personen, die sie in der Modrinth App nutzen, erhalten keine Updates mehr, und sie wird aus deiner Bibliothek entfernt.} other {Dadurch werden diese geteilten Instanzen von den Servern von Modrinth gelöscht. Personen, die sie in der Modrinth App nutzen, erhalten keine Updates mehr, und sie werden aus deiner Bibliothek entfernt.}}"
-  },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, one {Du hebst die Veröffentlichung einer geteilten Instanz auf} other {Du hebst die Veröffentlichung von # geteilten Instanzen auf}}"
   },
@@ -1510,9 +1489,6 @@
   },
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "Von einer anderen Installation gesendet"
-  },
-  "app.modal.update-to-play.owner-description": {
-    "message": "Diese Änderungen wurden von einer anderen Installation der Modrinth App gesendet. Nicht gesendete Änderungen an geteilten Inhalten auf dieser Installation werden ersetzt."
   },
   "app.modal.update-to-play.owner-header": {
     "message": "Update verfügbar"
@@ -1778,9 +1754,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "ZIP exportieren"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Screenshots aus Modrinth.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "Screenshots aus {instance}.zip"
   },
@@ -1822,9 +1795,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "Server mit Freunden teilen"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Umgebungsvariablen, die beim Starten einer Instanz gesetzt werden."
@@ -2089,9 +2059,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Einige deiner Instanzen können diese Einstellung nicht verwenden"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Diese Einstellung wird über die Startoptionen von Modrinth verwaltet."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Wert eingeben"
@@ -2936,9 +2903,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Werbung ermöglicht Modrinth und finanziert die Auszahlungen an die Ersteller. Unsere Partner speichern möglicherweise Cookies in der App oder greifen auf diese zu, um Werbung zu personalisieren und die Leistung zu messen. Du kannst dies unten deaktivieren oder deine Einstellungen verwalten."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Zeige die Modrinth App als deine aktuelle Aktivität auf Discord an. Rich Presence, die von Mods zu Instanzen hinzugefügt wird, ist davon nicht betroffen. Erfordert einen Neustart der App."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2947,9 +2911,6 @@
   },
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Telemetrie aktivieren"
-  },
-  "app.settings.privacy.telemetry.installation-id.description": {
-    "message": "Die Installations-ID ist eine zufällig erzeugte Kennung für diese Installation der Modrinth App. Diese ist nicht mit deinem Namen, deiner E-Mail-Adresse oder deinem Konto verknüpft."
   },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "Installations-ID"
@@ -2995,12 +2956,6 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Auf Standard ändern"
-  },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Wo die Modrinth App Instanzen und andere Dateien speichert."
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "Du kannst die Modrinth-App nicht nutzen, während wir deine Daten verschieben. Das kann eine Weile dauern."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Alle deine Dateien werden verschoben"
@@ -3062,14 +3017,8 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Pfad konnte nicht kopiert werden"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "Dein App-Verzeichnis wird beim nächsten Start von der Modrinth App nach {path} verschoben."
-  },
   "app.settings.resource-management.app-directory.title": {
     "message": "App-Verzeichnis"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Exportiere App-Protokolle und Diagnosedaten in eine ZIP-Datei, um sie mit dem Modrinth-Support zu teilen."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Debuginformationen exportieren"
@@ -3316,9 +3265,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Diese Einstellungen haben sich woanders geändert"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Einstellungen, die durch Mods hinzugefügt wurden, werden hier angezeigt, sobald Modrinth sie in einer deiner Instanzen findet."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Verwende dieselben Spieloptionen für alle deine Instanzen."
@@ -3704,21 +3650,6 @@
   "app.splash.moving-app-directory": {
     "message": "Dein App-Verzeichnis wird verschoben..."
   },
-  "app.survey.body": {
-    "message": "Könntest du ein paar Fragen zu deiner Erfahrung mit der Modrinth App beantworten?"
-  },
-  "app.survey.footer": {
-    "message": "Das Feedback geht direkt an das Modrinth-Team und wird helfen, zukünftige Updates zu gestalten!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Nein danke"
-  },
-  "app.survey.take-survey": {
-    "message": "An Umfrage teilnehmen"
-  },
-  "app.survey.title": {
-    "message": "Hey, Modrinth Nutzer!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Wähle aus, aus welcher Instanz du deine Datenpakete kopieren möchtest. Diese Pakete werden nur für die erste Synchronisierung verwendet, danach kannst du sie von jeder Instanz aus bearbeiten."
   },
@@ -3803,15 +3734,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Synchronisierte Ressourcenpakete"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} ist bereit. Lade jetzt neu, um zu aktualisieren, oder das Update wird beim Schließen der App automatisch installiert."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} ist verfügbar. Verwende deinen Paketmanager, um die neuesten Funktionen und Fehlerbehebungen zu installieren!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} ist jetzt verfügbar! Da du ein getaktetes Netzwerk nutzt, haben wir den Download nicht automatisch gestartet."
-  },
   "app.update-popup.changelog": {
     "message": "Änderungen"
   },
@@ -3859,9 +3781,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "Überspringen"
-  },
-  "app.welcome-screen.title": {
-    "message": "Willkommen bei Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -4075,9 +3994,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Geteilte Instanz trennen"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Dadurch wird die geteilte Instanz von den Servern von Modrinth gelöscht. Personen, die diese in der Modrinth App nutzen, erhalten keine Updates mehr, aber deine lokale Instanz und deren Inhalte bleiben auf diesem Gerät erhalten."
   },
   "instance.action.create-shortcut": {
     "message": "Verknüpfung erstellen"
@@ -4528,9 +4444,6 @@
   },
   "instance.shared-instance.network-error.title": {
     "message": "Netzwerkfehler"
-  },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "Von einer anderen Installation der Modrinth App wurde eine neuere Version gesendet. Lade sie herunter und versuche es dann erneut."
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "Update konnte nicht gesendet werden"

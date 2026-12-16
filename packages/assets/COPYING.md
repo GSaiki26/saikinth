@@ -17,3 +17,5 @@ This includes, but may not be limited to, the following files:
 The following files are owned by their respective copyright holders and must be used within each of their Brand Guidelines:
 
 - external/\*
+
+The Saikinth artwork (`packages/assets/branding/saikinth/*`, the favicons and logos generated from it, `apps/app/icons/*` and the `apps/app/dmg` background) is owned by GSaiki26 and is not a Rinth, Inc. asset.

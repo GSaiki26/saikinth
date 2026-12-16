@@ -1,5 +1,5 @@
 <template>
-	<ModrinthIcon
+	<ShieldIcon
 		v-if="role === 'admin'"
 		v-tooltip="formatMessage(messages.modrinthTeamLabel)"
 		role="img"
@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
-import { ModrinthIcon, ScaleIcon } from '@modrinth/assets'
+import { ScaleIcon, ShieldIcon } from '@modrinth/assets'
 
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 

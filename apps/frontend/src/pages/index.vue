@@ -1,7 +1,7 @@
 <template>
 	<div>
 		<div class="landing-hero">
-			<ModrinthIcon class="modrinth-icon text-brand" />
+			<SaikinthLogo class="modrinth-icon" />
 			<h1 class="main-header">
 				<IntlFormatted :message-id="messages.thePlaceForMinecraft">
 					<template #~content>
@@ -258,7 +258,7 @@
 									class="graphic gradient-border text-brand"
 									:aria-label="formatMessage(messages.modrinthAppLabel)"
 								>
-									<ModrinthIcon aria-hidden="true" />
+									<SaikinthLogo aria-hidden="true" />
 								</nuxt-link>
 								<a
 									rel="noopener"
@@ -448,14 +448,7 @@
 	</div>
 </template>
 <script setup>
-import {
-	CalendarIcon,
-	CompassIcon,
-	DashboardIcon,
-	LogInIcon,
-	ModrinthIcon,
-	SearchIcon,
-} from '@modrinth/assets'
+import { CalendarIcon, CompassIcon, DashboardIcon, LogInIcon, SearchIcon } from '@modrinth/assets'
 import {
 	Avatar,
 	ButtonLink,
@@ -466,6 +459,7 @@ import {
 	Input,
 	IntlFormatted,
 	ProjectCard,
+	SaikinthLogo,
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'

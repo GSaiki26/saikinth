@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ascunde nametag-ul"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimizează aplicația Modrinth atunci când Minecraft pornește."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimizează aplicația"
   },
@@ -205,9 +202,6 @@
   },
   "app.behavior-settings.hidden-instances.description": {
     "message": "Instanțele pe care le-ați ascuns din biblioteca dvs. de pe acest dispozitiv. Instanțele ascunse nu sunt sincronizate cu contul dvs. Modrinth."
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Afișează aplicația Modrinth în prim-plan la închiderea Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Reactivează aplicația Modrinth la închiderea Minecraft"
@@ -491,14 +485,8 @@
   "app.home.jump-back-in.title": {
     "message": "Dă-i drumul!"
   },
-  "app.hosting.update-required.description": {
-    "message": "Trebuie să efectuați o actualizare pentru a putea utiliza serviciul Modrinth Hosting prin intermediul aplicației Modrinth"
-  },
   "app.hosting.update-required.download": {
     "message": "Descărcați pentru a actualiza"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Este necesară actualizarea aplicației Modrinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Descărcarea conținutului"
@@ -595,9 +583,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "Modificările dvs. nu au fost încă partajate"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "Ați împins o actualizare la această instanță partajată din altă instalare a aplicației Modrinth. Descărcați cele mai recente modificări pentru a o gestiona în continuare."
   },
   "app.instance.admonitions.shared-instance.publish-button": {
     "message": "Actualizare push"
@@ -820,15 +805,6 @@
   },
   "app.settings.tabs.privacy": {
     "message": "Confidențialitate"
-  },
-  "app.update-popup.body.download-complete": {
-    "message": "Aplicația Modrinth v{version} a terminat descărcarea. Reîncărcați pentru a actualiza acum sau automat când închideți aplicația Modrinth."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Aplicația Modrinth v{version} este disponibil. Utilizați managerul de pachete pentru a actualiza pentru cele mai recente funcții și remedieri!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Aplicația Modrinth v{version} este disponibil acum! Deoarece sunteți într-o rețea cu contorizare, nu am descărcat-o automat."
   },
   "app.update-popup.changelog": {
     "message": "Jurnalul modificărilor"

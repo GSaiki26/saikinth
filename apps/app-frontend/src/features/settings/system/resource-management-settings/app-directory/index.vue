@@ -37,12 +37,12 @@ const messages = defineMessages({
 		defaultMessage: 'App directory',
 	},
 	description: {
-		id: 'app.settings.resource-management.app-directory.description',
-		defaultMessage: 'Where Modrinth App stores instances and other files.',
+		id: 'app.settings.resource-management.app-directory.description-v2',
+		defaultMessage: 'Where Saikinth stores instances and other files.',
 	},
 	pending: {
-		id: 'app.settings.resource-management.app-directory.pending',
-		defaultMessage: 'Your app directory will move to {path} the next time Modrinth App opens.',
+		id: 'app.settings.resource-management.app-directory.pending-v2',
+		defaultMessage: 'Your app directory will move to {path} the next time Saikinth opens.',
 	},
 	cancelMove: {
 		id: 'app.settings.resource-management.app-directory.cancel-move',

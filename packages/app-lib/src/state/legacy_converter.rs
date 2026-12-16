@@ -697,8 +697,13 @@ struct LegacySettings {
     pub loaded_config_dir: Option<PathBuf>,
 }
 
+/// Root of the legacy (pre-1.0) launcher data to import on first start.
+///
+/// Saikinth has no legacy data of its own. The legacy folder belongs to the
+/// official Modrinth App (`com.modrinth.theseus`), and importing it would
+/// adopt or move that app's data, so there is nothing to migrate.
 fn default_settings_dir() -> Option<PathBuf> {
-    Some(dirs::config_dir()?.join("com.modrinth.theseus"))
+    None
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

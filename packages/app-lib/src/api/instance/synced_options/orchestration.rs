@@ -17,8 +17,9 @@ use super::command_history::{
 };
 use super::files::{
     begin_checkpoint, detach_link, instance_dir, instance_is_running,
-    instance_option_enabled, option_can_apply_while_running, read_nbt_file,
-    safe_instance_id, sync_files_are_protected,
+    instance_kind_syncs_options, instance_option_enabled,
+    option_can_apply_while_running, read_nbt_file, safe_instance_id,
+    sync_files_are_protected,
 };
 use super::hotbars::{
     HOTBAR_SCHEMA_VERSION, HotbarState, backup_shared_hotbars,
@@ -1058,7 +1059,9 @@ async fn reconcile_instance_with_state(
     state: &State,
     allow_protected: bool,
 ) -> crate::Result<()> {
-    if !allow_protected && sync_files_are_protected(metadata) {
+    if !instance_kind_syncs_options(metadata)
+        || !allow_protected && sync_files_are_protected(metadata)
+    {
         return Ok(());
     }
     let running = instance_is_running(metadata, state).await?;

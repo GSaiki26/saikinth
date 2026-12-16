@@ -1,11 +1,12 @@
 use super::events::{InstallProgressReporter, emit_install_job};
 use super::model::{
-    InstallCleanup, InstallErrorContext, InstallErrorView, InstallInstanceIcon,
-    InstallJobDisplay, InstallJobEventKind, InstallJobSnapshot,
-    InstallJobState, InstallJobStatus, InstallJobSupportDetails,
-    InstallPhaseDetails, InstallPhaseId, InstallPostInstallEdit,
-    InstallProgress, InstallProgressSecondary, InstallRequest,
-    InstallRollbackState, InstallTarget, SharedInstanceInstallData,
+    DisabledClientOnlyContent, InstallCleanup, InstallErrorContext,
+    InstallErrorView, InstallInstanceIcon, InstallJobDisplay,
+    InstallJobEventKind, InstallJobSnapshot, InstallJobState, InstallJobStatus,
+    InstallJobSupportDetails, InstallPhaseDetails, InstallPhaseId,
+    InstallPostInstallEdit, InstallProgress, InstallProgressSecondary,
+    InstallRequest, InstallRollbackState, InstallTarget, LocalServerCopyPlan,
+    SharedInstanceInstallData,
 };
 use super::shared_instance::{
     apply_shared_instance_content, apply_shared_instance_update,
@@ -22,7 +23,7 @@ use crate::api::pack::install_from::{
     get_local_pack_instance,
 };
 use crate::api::pack::install_mrpack::{
-    install_zipped_mrpack_files_with_reporter, mrpack_instance_paths,
+    PackSide, install_zipped_mrpack_files_with_reporter, mrpack_instance_paths,
 };
 use crate::error_code;
 use crate::event::InstancePayloadType;
@@ -31,7 +32,7 @@ use crate::state::instances::adapters::sqlite::content_rows;
 use crate::state::instances::commands::resolve_icon_path;
 use crate::state::{
     CachedEntry, ContentSourceKind, IconConfig, InstanceInstallStage,
-    InstanceLink, ModLoader, ProjectType, State,
+    InstanceKind, InstanceLink, ModLoader, ProjectType, State,
 };
 use crate::util::fetch::DownloadReason;
 use anyhow::{Context, bail};
@@ -94,6 +95,7 @@ pub async fn create_instance(
     link: InstanceLink,
 ) -> crate::Result<InstallJobSnapshot> {
     start(InstallRequest::CreateInstance {
+        kind: InstanceKind::Client,
         name,
         game_version,
         loader,
@@ -101,6 +103,27 @@ pub async fn create_instance(
         icon_path,
         icon_config,
         link,
+    })
+    .await
+}
+
+pub(crate) async fn create_local_server_instance(
+    name: String,
+    game_version: String,
+    loader: ModLoader,
+    loader_version: Option<String>,
+    icon_path: Option<String>,
+    icon_config: Option<IconConfig>,
+) -> crate::Result<InstallJobSnapshot> {
+    start(InstallRequest::CreateInstance {
+        kind: InstanceKind::LocalServer,
+        name,
+        game_version,
+        loader,
+        loader_version,
+        icon_path,
+        icon_config,
+        link: InstanceLink::Unmanaged,
     })
     .await
 }
@@ -165,6 +188,23 @@ pub async fn duplicate_instance(
     name: Option<String>,
     icon: Option<InstallInstanceIcon>,
 ) -> crate::Result<InstallJobSnapshot> {
+    start_duplicate(source_instance_id, name, icon, None).await
+}
+
+pub(crate) async fn duplicate_instance_as_local_server(
+    source_instance_id: String,
+    name: Option<String>,
+    plan: LocalServerCopyPlan,
+) -> crate::Result<InstallJobSnapshot> {
+    start_duplicate(source_instance_id, name, None, Some(plan)).await
+}
+
+async fn start_duplicate(
+    source_instance_id: String,
+    name: Option<String>,
+    icon: Option<InstallInstanceIcon>,
+    local_server: Option<LocalServerCopyPlan>,
+) -> crate::Result<InstallJobSnapshot> {
     let state = State::get().await?;
     if crate::state::get_instance(&source_instance_id, &state.pool)
         .await?
@@ -179,6 +219,7 @@ pub async fn duplicate_instance(
         source_instance_id,
         name,
         icon,
+        local_server,
     })
     .await
 }
@@ -647,6 +688,7 @@ async fn prepare_initial_instance(
 ) -> crate::Result<()> {
     match request.clone() {
         InstallRequest::CreateInstance {
+            kind,
             name,
             game_version,
             loader,
@@ -660,6 +702,7 @@ async fn prepare_initial_instance(
                 "prepare_new_instance",
                 || async move {
                     let metadata = Box::pin(crate::api::instance::create(
+                        kind,
                         name,
                         game_version,
                         loader,
@@ -715,6 +758,7 @@ async fn prepare_initial_instance(
                         .or_else(|| preview.link.clone())
                         .unwrap_or(InstanceLink::Unmanaged);
                     let metadata = Box::pin(crate::api::instance::create(
+                        InstanceKind::Client,
                         name,
                         preview.game_version,
                         preview.modloader,
@@ -782,6 +826,7 @@ async fn prepare_initial_instance(
                             )
                         };
                     let metadata = Box::pin(crate::api::instance::create(
+                        InstanceKind::Client,
                         data.name.clone(),
                         game_version,
                         loader,
@@ -819,6 +864,7 @@ async fn prepare_initial_instance(
                 "prepare_import_instance",
                 || async move {
                     let metadata = Box::pin(crate::api::instance::create(
+                        InstanceKind::Client,
                         instance_folder,
                         "1.19.4".to_string(),
                         ModLoader::Vanilla,
@@ -843,6 +889,7 @@ async fn prepare_initial_instance(
             source_instance_id,
             name,
             icon,
+            local_server,
         } => {
             diagnostics::install_step(
                 job_id,
@@ -867,14 +914,21 @@ async fn prepare_initial_instance(
                             metadata.icon_config.clone(),
                         ),
                     };
+                    let (kind, link) = match local_server {
+                        Some(_) => {
+                            (InstanceKind::LocalServer, InstanceLink::Unmanaged)
+                        }
+                        None => (metadata.instance.kind, metadata.link),
+                    };
                     let created = Box::pin(crate::api::instance::create(
+                        kind,
                         name,
                         metadata.applied_content_set.game_version,
                         metadata.applied_content_set.loader,
                         metadata.applied_content_set.loader_version,
                         icon_path,
                         icon_config,
-                        metadata.link,
+                        link,
                     ))
                     .await?;
                     set_display(
@@ -1248,6 +1302,7 @@ async fn run_request(
 ) -> crate::Result<Option<String>> {
     match request.clone() {
         InstallRequest::CreateInstance {
+            kind: _,
             name,
             game_version,
             loader,
@@ -1437,7 +1492,9 @@ async fn run_request(
             .await
         }
         InstallRequest::DuplicateInstance {
-            source_instance_id, ..
+            source_instance_id,
+            local_server,
+            ..
         } => {
             diagnostics::install_step(
                 job_id,
@@ -1458,21 +1515,38 @@ async fn run_request(
                         InstallPhaseDetails::Empty,
                     )
                     .await?;
-                    Box::pin(
+                    let reporter = InstallProgressReporter::new(
+                        job_id,
+                        job_state.clone(),
+                        state.pool.clone(),
+                    );
+                    let disabled_client_only = match local_server {
+                        Some(plan) => {
+                            crate::api::local_server::copy_server_content(
+                                &instance_id,
+                                &source_instance_id,
+                                &plan,
+                                reporter,
+                                state,
+                            )
+                            .await?;
+                            plan.disabled_client_only
+                        }
+                        None => {
+                            Box::pin(
             crate::api::pack::import::copy_dotminecraft_with_reporter(
                 &instance_id,
                 crate::api::instance::get_full_path(&source_instance_id)
                     .await?,
                 &state.io_semaphore,
-                InstallProgressReporter::new(
-                    job_id,
-                    job_state.clone(),
-                    state.pool.clone(),
-                ),
+                reporter,
                 InstallPhaseDetails::Empty,
 				),
             )
             .await?;
+                            Vec::new()
+                        }
+                    };
                     let context =
                 crate::state::instances::commands::get_instance_launch_context(
                     &instance_id,
@@ -1489,6 +1563,12 @@ async fn run_request(
                             state.pool.clone(),
                         )),
                         state,
+                    )
+                    .await?;
+                    record_disabled_client_only(
+                        job_id,
+                        disabled_client_only,
+                        &state.pool,
                     )
                     .await?;
                     emit_instance(&instance_id, InstancePayloadType::Edited)
@@ -1577,7 +1657,7 @@ async fn run_request(
                         &instance_id,
                     )
                     .await?;
-                    install_pack(
+                    let disabled_client_only = install_pack(
                         job_id,
                         job_state,
                         location,
@@ -1599,6 +1679,12 @@ async fn run_request(
                         &instance_id,
                         post_install_edit,
                         state,
+                    )
+                    .await?;
+                    record_disabled_client_only(
+                        job_id,
+                        disabled_client_only,
+                        &state.pool,
                     )
                     .await?;
                     Ok(Some(instance_id))
@@ -1971,7 +2057,8 @@ pub(super) fn install_pack(
     pool: &SqlitePool,
     ignore_modpack_servers: bool,
     preserve_icon: bool,
-) -> impl Future<Output = crate::Result<()>> + Send {
+) -> impl Future<Output = crate::Result<Vec<DisabledClientOnlyContent>>> + Send
+{
     diagnostics::install_step(job_id, "install_pack", move || {
         install_pack_inner(
             job_id,
@@ -1997,7 +2084,7 @@ async fn install_pack_inner(
     pool: &SqlitePool,
     ignore_modpack_servers: bool,
     preserve_icon: bool,
-) -> crate::Result<()> {
+) -> crate::Result<Vec<DisabledClientOnlyContent>> {
     let reporter =
         InstallProgressReporter::new(job_id, job_state.clone(), pool.clone());
     reporter
@@ -2050,19 +2137,20 @@ async fn install_pack_inner(
         create_pack.description.icon = kept_icon;
     }
 
-    diagnostics::install_step(job_id, "install_mrpack_files", || {
-        install_zipped_mrpack_files_with_reporter(
-            create_pack,
-            false,
-            reason,
-            reporter,
-            ignore_modpack_servers,
-            preserve_icon,
-        )
-    })
-    .await?;
+    let installed =
+        diagnostics::install_step(job_id, "install_mrpack_files", || {
+            install_zipped_mrpack_files_with_reporter(
+                create_pack,
+                false,
+                reason,
+                reporter,
+                ignore_modpack_servers,
+                preserve_icon,
+            )
+        })
+        .await?;
 
-    Ok(())
+    Ok(installed.disabled_client_only)
 }
 
 async fn prepare_existing_rollback(
@@ -2175,7 +2263,13 @@ async fn update_backup_scope(
             let metadata = instance_metadata(instance_id, state).await?;
             match linked_pack(job_id, job_state, state, &metadata).await? {
                 Some(pack) => {
-                    paths.extend(mrpack_instance_paths(&pack.file).await?);
+                    paths.extend(
+                        mrpack_instance_paths(
+                            &pack.file,
+                            PackSide::of(metadata.instance.kind),
+                        )
+                        .await?,
+                    );
                 }
                 None => {
                     paths.extend(recorded_pack_paths(&metadata, state).await?);
@@ -2218,6 +2312,11 @@ async fn update_backup_scope(
         _ => return Ok(None),
     };
     paths.extend(SYNCED_OPTION_FILES.map(str::to_string));
+    let side = if packs.is_empty() {
+        PackSide::Client
+    } else {
+        PackSide::of(instance_metadata(instance_id, state).await?.instance.kind)
+    };
     for location in packs {
         let pack = match location {
             CreatePackLocation::FromVersionId {
@@ -2244,7 +2343,7 @@ async fn update_backup_scope(
                 generate_pack_from_file(path, instance_id.clone()).await?
             }
         };
-        paths.extend(mrpack_instance_paths(&pack.file).await?);
+        paths.extend(mrpack_instance_paths(&pack.file, side).await?);
     }
 
     Ok(Some(paths))
@@ -2368,6 +2467,23 @@ async fn lock_instance(instance_id: &str, state: &State) -> crate::Result<()> {
     .await?;
     emit_instance(instance_id, InstancePayloadType::Edited).await?;
 
+    Ok(())
+}
+
+/// Stores the client-only content a job installed disabled, so the job
+/// snapshot carries it after the job finishes.
+async fn record_disabled_client_only(
+    job_id: Uuid,
+    disabled_client_only: Vec<DisabledClientOnlyContent>,
+    pool: &SqlitePool,
+) -> crate::Result<()> {
+    if disabled_client_only.is_empty() {
+        return Ok(());
+    }
+    let mut job = store::get_required(job_id, pool).await?;
+    job.state.disabled_client_only.extend(disabled_client_only);
+    let record = store::update_state(job_id, &job.state, pool).await?;
+    emit_install_job(&record.snapshot()).await?;
     Ok(())
 }
 

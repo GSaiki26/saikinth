@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onScopeDispose, ref } from 'vue'
 
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { gameSettingsKeys } from '@/helpers/game-options'
 import {
 	type GlobalSyncedOptions,
@@ -247,7 +248,9 @@ const initializedOptions = computed(
 )
 const gameOptionSources = computed(() => gameOptionSourcesQuery.data.value ?? [])
 const instancesQuery = useQuery(instanceListQueryOptions())
-const instances = computed(() => instancesQuery.data.value ?? [])
+const instances = computed(() =>
+	(instancesQuery.data.value ?? []).filter((instance) => !isLocalServer(instance)),
+)
 const serversQuery = useQuery(syncedServersQueryOptions())
 const syncedServers = computed(() => serversQuery.data.value ?? [])
 const eligibleGameOptionSourceIds = computed(

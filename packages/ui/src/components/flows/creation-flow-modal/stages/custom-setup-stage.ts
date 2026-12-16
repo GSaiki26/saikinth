@@ -9,6 +9,7 @@ import {
 	type CreationFlowContextValue,
 	creationFlowMessages,
 	flowTypeHeadingMessages,
+	isInstanceFlow,
 } from '../creation-flow-context'
 
 function isForwardBlocked(ctx: CreationFlowContextValue): boolean {
@@ -28,13 +29,16 @@ export const stageConfig: StageConfigInput<CreationFlowContextValue> = {
 		ctx.setupType.value === 'vanilla' ||
 		ctx.isImportMode.value,
 	cannotNavigateForward: isForwardBlocked,
-	leftButtonConfig: (ctx) => ({
-		label: ctx.formatMessage(commonMessages.backButton),
-		icon: LeftArrowIcon,
-		onClick: () => ctx.modal.value?.setStage('setup-type'),
-	}),
+	leftButtonConfig: (ctx) =>
+		ctx.flowType === 'local-server'
+			? null
+			: {
+					label: ctx.formatMessage(commonMessages.backButton),
+					icon: LeftArrowIcon,
+					onClick: () => ctx.modal.value?.setStage('setup-type'),
+				},
 	rightButtonConfig: (ctx) => {
-		const isInstance = ctx.flowType === 'instance'
+		const isInstance = isInstanceFlow(ctx.flowType)
 		const goesToNextStage =
 			ctx.flowType === 'world' ||
 			ctx.flowType === 'server-onboarding' ||
@@ -43,7 +47,11 @@ export const stageConfig: StageConfigInput<CreationFlowContextValue> = {
 
 		if (isInstance) {
 			return {
-				label: ctx.formatMessage(creationFlowMessages.createInstanceButton),
+				label: ctx.formatMessage(
+					ctx.flowType === 'local-server'
+						? creationFlowMessages.createLocalServerButton
+						: creationFlowMessages.createInstanceButton,
+				),
 				icon: PlusIcon,
 				iconPosition: 'before' as const,
 				color: 'brand' as const,

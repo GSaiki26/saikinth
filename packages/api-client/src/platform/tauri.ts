@@ -28,9 +28,11 @@ interface HttpError extends Error {
  * @example
  * ```typescript
  * import { getVersion } from '@tauri-apps/api/app'
+ * import { platform } from '@tauri-apps/plugin-os'
  *
  * const client = new TauriModrinthClient({
- *   userAgent: async () => `modrinth/theseus/${await getVersion()} (support@modrinth.com)`,
+ *   userAgent: async () =>
+ *     `Saikinth/${await getVersion()} (${platform()}; https://github.com/GSaiki26/saikinth)`,
  *   features: [
  *     new AuthFeature({ token: async () => getOAuthToken() })
  *   ]

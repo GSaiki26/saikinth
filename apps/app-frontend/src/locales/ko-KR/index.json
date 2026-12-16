@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "이름표 숨기기"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minecraft가 시작되면 Modrinth App을 최소화합니다."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "앱 최소화"
   },
@@ -217,9 +214,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "숨겨진 인스턴스"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Minecraft를 종료하면 Modrinth App을 앞으로 띄웁니다."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Minecraft를 닫을 때 앱 다시 띄우기"
@@ -524,17 +518,8 @@
   "app.home.jump-back-in.title": {
     "message": "빠른 플레이"
   },
-  "app.hosting.update-required.description": {
-    "message": "업데이트해야 Modrinth App을 통해 Modrinth Hosting을 사용할 수 있습니다"
-  },
   "app.hosting.update-required.download": {
     "message": "다운로드하여 업데이트"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "들뜬 Modrinth Bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth App 업데이트 필요"
   },
   "app.install.phase.downloading_content": {
     "message": "콘텐츠 다운로드 중"
@@ -631,9 +616,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "변경 사항이 아직 공유되지 않았습니다"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "다른 Modrinth App 설치 환경에서 이 공유 인스턴스로 업데이트를 적용했습니다. 여기서 계속 관리하려면 최신 변경 사항을 다운로드하세요."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "업데이트 다운로드"
@@ -1385,9 +1367,6 @@
   "app.library.unpublish-and-leave-shared-instances.modal.header": {
     "message": "게시 취소 및 {count}개의 공유 인스턴스 떠나기"
   },
-  "app.library.unpublish-shared-instance.modal.admonition-body": {
-    "message": "{count, plural, one {이 작업을 수행하면 Modrinth 서버에서 공유 인스턴스가 삭제됩니다. Modrinth App에서 이를 사용 중인 사용자들은 더 이상 업데이트를 받지 못하게 되며, 해당 인스턴스는 라이브러리에서 삭제됩니다.} other {이 작업을 수행하면 Modrinth 서버에서 공유 인스턴스가 삭제됩니다. Modrinth App에서 이를 사용 중인 사용자들은 더 이상 업데이트를 받지 못하게 되며, 해당 인스턴스는 라이브러리에서 삭제됩니다.}}"
-  },
   "app.library.unpublish-shared-instance.modal.admonition-header": {
     "message": "{count, plural, one {공유 인스턴스 게시 취소} other {#개의 공유 인스턴스 게시 취소}}"
   },
@@ -1498,9 +1477,6 @@
   },
   "app.modal.update-to-play.owner-admonition-header": {
     "message": "다른 설치 환경에서 업로드됨"
-  },
-  "app.modal.update-to-play.owner-description": {
-    "message": "이 변경 사항은 다른 Modrinth App 설치 환경에서 업로드되었습니다. 이 설치 환경의 공유 콘텐츠에 대해 업로드되지 않은 변경 사항은 덮어쓰게 됩니다."
   },
   "app.modal.update-to-play.owner-header": {
     "message": "업데이트 가능"
@@ -1763,9 +1739,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "ZIP 내보내기"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth 스크린샷.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} 스크린샷.zip"
   },
@@ -1807,9 +1780,6 @@
   },
   "app.server-sharing-update.title": {
     "message": "친구에게 서버 공유"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "인스턴스를 실행할 때 설정되는 환경 변수입니다."
@@ -2074,9 +2044,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "인스턴스 중 하나가 이 설정을 사용할 수 없습니다"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "이 설정은 Modrinth의 실행 설정에 의해 관리됩니다."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "값 입력"
@@ -2912,9 +2879,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "광고는 Modrinth가 운영될 수 있도록 하며, 크리에이터에게 지급되는 보상을 지원합니다. 우리의 파트너는 앱에서 광고를 개인 맞춤으로 제공하고 성과를 측정하기 위해 쿠키를 저장하거나 접근할 수 있습니다. 아래에서 거부하거나 환경 설정을 관리할 수 있습니다."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Discord의 현재 활동 상태에 Modrinth App을 표시합니다. 모드가 인스턴스에 추가한 Rich Presence에는 영향을 미치지 않습니다. 앱 재시작이 필요합니다."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord 활동 상태"
   },
@@ -2947,12 +2911,6 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "기본값으로 변경"
-  },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Modrinth App이 인스턴스와 기타 파일을 저장하는 곳입니다."
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "데이터를 옮기는 동안은 Modrinth App을 사용할 수 없습니다. 시간이 걸릴 수 있습니다."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "모든 파일이 옮겨집니다"
@@ -3014,14 +2972,8 @@
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "경로 복사 실패"
   },
-  "app.settings.resource-management.app-directory.pending": {
-    "message": "Modrinth App이 다음에 열릴 때 앱 디렉터리가 {path} 경로로 이동됩니다."
-  },
   "app.settings.resource-management.app-directory.title": {
     "message": "앱 경로"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "앱 로그와 진단 데이터를 ZIP 파일로 내보내 Modrinth 지원팀에 공유할 수 있습니다."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "디버그 정보 내보내기"
@@ -3178,9 +3130,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "이 설정은 어딘가에서 변경되었습니다"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Modrinth가 인스턴스 중에 모드가 추가한 설정을 발견하면 여기에 나타납니다."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "인스턴스 간에 동일한 게임 옵션을 사용합니다."
@@ -3563,21 +3512,6 @@
   "app.splash.moving-app-directory": {
     "message": "앱 디렉터리 이동 중..."
   },
-  "app.survey.body": {
-    "message": "Modrinth App 이용 경험에 대한 몇 가지 질문에 답변해 주시겠어요?"
-  },
-  "app.survey.footer": {
-    "message": "이 피드백은 Modrinth 팀에 직접 전달되어 향후 업데이트에 반영됩니다!"
-  },
-  "app.survey.no-thanks": {
-    "message": "괜찮습니다"
-  },
-  "app.survey.take-survey": {
-    "message": "설문 참여하기"
-  },
-  "app.survey.title": {
-    "message": "안녕하세요, Modrinth 사용자님!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "데이터 팩을 복사할 인스턴스를 선택합니다. 팩은 초기 동기화에만 사용되며, 이후에는 아무 인스턴스에서 편집할 수 있습니다."
   },
@@ -3662,15 +3596,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "동기화된 리소스 팩"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} 다운로드를 마쳤습니다. 다시 불러와 바로 업데이트하거나 Modrinth App을 종료하면 자동으로 진행됩니다."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} 버전을 사용할 수 있습니다. 최신 기능과 오류 수정을 적용하려면 패키지 관리자를 통해 업데이트하세요!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} 버전을 지금 사용할 수 있습니다! 데이터 통신 연결을 사용 중이므로, 자동으로 다운로드하지 않았습니다."
-  },
   "app.update-popup.changelog": {
     "message": "변경 내역"
   },
@@ -3718,9 +3643,6 @@
   },
   "app.welcome-screen.skip": {
     "message": "건너뛰기"
-  },
-  "app.welcome-screen.title": {
-    "message": "Modrinth에 오신 것을 환영합니다"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -3934,9 +3856,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "공유 인스턴스 연동 해제"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "이 작업은 Modrinth 서버에서 공유 인스턴스를 삭제합니다. Modrinth App에서 이를 이용 중인 사용자는 더 이상 업데이트를 받지 않지만, 본인의 로컬 인스턴스 및 콘텐츠는 이 기기에 유지됩니다."
   },
   "instance.action.create-shortcut": {
     "message": "바로가기 만들기"
@@ -4348,9 +4267,6 @@
   },
   "instance.shared-instance.network-error.title": {
     "message": "네트워크 오류"
-  },
-  "instance.shared-instance.owner-behind.text": {
-    "message": "다른 Modrinth App 설치 환경에서 최신 버전이 업로드되었습니다. 해당 버전을 다운로드한 후 다시 시도해 주세요."
   },
   "instance.shared-instance.owner-behind.title": {
     "message": "업데이트를 업로드할 수 없음"

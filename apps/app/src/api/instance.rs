@@ -146,6 +146,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 pub struct Instance {
     pub id: String,
     pub path: String,
+    pub kind: InstanceKind,
     pub install_stage: String,
     pub launcher_feature_version: String,
     pub name: String,
@@ -328,6 +329,7 @@ impl From<InstanceMetadata> for Instance {
         Self {
             id: metadata.instance.id,
             path: metadata.instance.path,
+            kind: metadata.instance.kind,
             install_stage: metadata.instance.install_stage.as_str().to_string(),
             launcher_feature_version: metadata
                 .instance

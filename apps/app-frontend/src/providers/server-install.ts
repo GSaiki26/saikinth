@@ -4,6 +4,7 @@ import { type Ref, ref } from 'vue'
 import type { Router } from 'vue-router'
 
 import { handleSevereError } from '@/composables/use-error.js'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { enableInstanceSandbox } from '@/features/sandbox/enable-instance-sandbox'
 import { get_project, get_project_v3, get_version } from '@/helpers/cache.js'
 import {
@@ -113,7 +114,7 @@ export function createServerInstall(opts: {
 
 	async function findInstalledInstance(projectId: string) {
 		const packs = await list()
-		return packs.find((pack) => pack.link?.project_id === projectId) ?? null
+		return packs.find((pack) => !isLocalServer(pack) && pack.link?.project_id === projectId) ?? null
 	}
 
 	async function createVanillaInstance(

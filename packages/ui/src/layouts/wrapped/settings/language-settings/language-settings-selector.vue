@@ -54,8 +54,8 @@ const messages = defineMessages({
 		defaultMessage: '{percentage}% supported',
 	},
 	appCoverageTooltip: {
-		id: 'settings.language.coverage.app-tooltip',
-		defaultMessage: 'About {percentage}% of the Modrinth App is available in this language.',
+		id: 'settings.language.coverage.app-tooltip-v2',
+		defaultMessage: 'About {percentage}% of Saikinth is available in this language.',
 	},
 	websiteCoverageTooltip: {
 		id: 'settings.language.coverage.website-tooltip',

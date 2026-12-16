@@ -12,6 +12,7 @@ import LibrarySelectionActionBar from '@/components/ui/library/LibrarySelectionA
 import {
 	getLibraryInstanceSelectionKey,
 	type InstanceGroup as InstanceGroupType,
+	type LibraryScope,
 	provideLibrary,
 } from '@/components/ui/library/use-library'
 import { FAVORITES_GROUP_ID } from '@/helpers/instance-groups'
@@ -19,13 +20,18 @@ import type { GameInstance } from '@/helpers/types'
 
 import { libraryScrollTop } from './view-state'
 
-const props = defineProps<{
-	instances: GameInstance[]
-}>()
+const props = withDefaults(
+	defineProps<{
+		instances: GameInstance[]
+		scope?: LibraryScope
+	}>(),
+	{ scope: 'library' },
+)
 
 const { formatMessage } = useVIntl()
 const messages = defineMessages({
 	library: { id: 'app.library.title', defaultMessage: 'Library' },
+	localServers: { id: 'app.library.local-servers.title', defaultMessage: 'Local servers' },
 	noSearchResults: {
 		id: 'app.library.search.no-results.title',
 		defaultMessage: 'No instances match your search.',
@@ -51,7 +57,8 @@ const {
 	toggleLibraryInstanceSelection,
 	canSelectLibraryInstance,
 	openNewGroupModal,
-} = provideLibrary(toRef(props, 'instances'))
+} = provideLibrary(toRef(props, 'instances'), props.scope)
+const isLibraryScope = props.scope === 'library'
 
 defineExpose({ openNewGroupModal })
 
@@ -62,6 +69,10 @@ watch(libraryGroupsLoaded, async (loaded) => {
 	if (!loaded || animationsReady.value) return
 	await nextTick()
 	if (unmounted) return
+	if (!isLibraryScope) {
+		animationsReady.value = true
+		return
+	}
 	restoreScrollFrame = requestAnimationFrame(() => {
 		document.querySelector('.app-viewport')?.scrollTo(0, libraryScrollTop.value)
 		restoreScrollFrame = requestAnimationFrame(() => {
@@ -79,7 +90,10 @@ const visibleInstanceGroups = computed(() =>
 		instanceGroup.id === FAVORITES_GROUP_ID
 			? instanceGroup.instances.length > 0
 			: instanceGroup.instances.length > 0 ||
-				(!isSearching.value && !hasActiveFilters.value && instanceGroup.key !== 'None'),
+				(isLibraryScope &&
+					!isSearching.value &&
+					!hasActiveFilters.value &&
+					instanceGroup.key !== 'None'),
 	),
 )
 
@@ -253,9 +267,13 @@ watch(selectedLibraryInstances, (selectedInstances) => {
 
 <template>
 	<InstanceGroupDnd :instances="instances">
-		<section data-library-page-background class="flex flex-col gap-3 pb-16 min-h-[500px]">
+		<section
+			data-library-page-background
+			class="flex flex-col gap-3"
+			:class="isLibraryScope ? 'pb-16 min-h-[500px]' : 'pb-6'"
+		>
 			<h2 class="m-0 text-2xl font-semibold text-contrast">
-				{{ formatMessage(messages.library) }}
+				{{ formatMessage(isLibraryScope ? messages.library : messages.localServers) }}
 			</h2>
 			<LibraryToolbar />
 			<div

@@ -147,7 +147,7 @@ pub enum ErrorKind {
     SharedInstanceFileNotAllowed(String),
 
     #[error(
-        "a newer version of this shared instance was pushed from another Modrinth App installation"
+        "a newer version of this shared instance was pushed from another installation"
     )]
     SharedInstanceOwnerBehind,
 
@@ -260,6 +260,33 @@ pub enum ErrorKind {
 
     #[error("{0}")]
     InvalidPack(InvalidPack),
+
+    #[error("this instance is not a local server")]
+    NotLocalServer,
+
+    #[error("local servers cannot be installed with {}", .loader.as_str())]
+    LocalServerUnsupportedLoader { loader: ModLoader },
+
+    #[error("the Minecraft EULA has not been accepted for this server")]
+    LocalServerEulaNotAccepted,
+
+    #[error("this local server is already running")]
+    LocalServerAlreadyRunning,
+
+    #[error("this local server is not running")]
+    LocalServerNotRunning,
+
+    #[error("this is not supported for local servers")]
+    NotSupportedForLocalServer,
+
+    #[error("{file} is larger than {max_bytes} bytes")]
+    LocalServerFileTooLarge { file: String, max_bytes: u64 },
+
+    #[error("the {} server installer failed: {reason}", .loader.as_str())]
+    LocalServerInstallerFailed { loader: ModLoader, reason: String },
+
+    #[error("invalid value for server property {key}: {reason}")]
+    InvalidServerProperty { key: String, reason: String },
 }
 
 #[derive(Debug, derive_more::Display)]
@@ -336,6 +363,25 @@ impl ErrorKind {
             Self::NoLoaderVersion { .. } => "no_loader_version",
             Self::NoMinecraftProfile => "minecraft_auth_no_profile",
             Self::LauncherError(_) => "launcher_error",
+            Self::NotLocalServer => "not_local_server",
+            Self::LocalServerUnsupportedLoader { .. } => {
+                "local_server_unsupported_loader"
+            }
+            Self::LocalServerEulaNotAccepted => {
+                "local_server_eula_not_accepted"
+            }
+            Self::LocalServerAlreadyRunning => "local_server_already_running",
+            Self::LocalServerNotRunning => "local_server_not_running",
+            Self::NotSupportedForLocalServer => {
+                "not_supported_for_local_server"
+            }
+            Self::LocalServerFileTooLarge { .. } => {
+                "local_server_file_too_large"
+            }
+            Self::LocalServerInstallerFailed { .. } => {
+                "local_server_installer_failed"
+            }
+            Self::InvalidServerProperty { .. } => "invalid_server_property",
             Self::JREError(_) => "java_error",
             Self::NoValueFor(_) | Self::MetadataError(_) => "metadata_error",
             Self::FetchError(_)

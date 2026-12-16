@@ -8,7 +8,7 @@ use crate::event::{
     CommandPayload, EventError, InstancePayloadType, LoadingBar,
     LoadingBarType, ProcessPayloadType,
 };
-use crate::state::OnboardingChecklist;
+use crate::state::{LocalServerStatus, OnboardingChecklist};
 use futures::prelude::*;
 use serde_json::Value;
 #[cfg(feature = "tauri")]
@@ -200,6 +200,16 @@ pub async fn emit_process(
             event,
             message: message.to_string(),
         }))?;
+    }
+    Ok(())
+}
+
+/// Sends the current status of a local server to the frontend.
+#[allow(unused_variables)]
+pub fn emit_local_server(status: &LocalServerStatus) -> crate::Result<()> {
+    #[cfg(feature = "tauri")]
+    if let Some(event_state) = crate::EventState::try_get() {
+        event_state.send(AppEvent::LocalServer(status.clone()))?;
     }
     Ok(())
 }

@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
 import ModalWrapper from '@/components/ui/modal/ModalWrapper.vue'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { getInstanceIconUrl, list } from '@/helpers/instance'
 import { add_server_to_instance, get_instance_worlds } from '@/helpers/worlds.ts'
 import { instanceKeys } from '@/pages/instance/query-options'
@@ -56,7 +57,8 @@ defineExpose({
 		serverAddress.value = address
 		searchFilter.value = ''
 
-		const instanceValues = await list().catch(handleError)
+		const instanceValues =
+			(await list().catch(handleError))?.filter((instance) => !isLocalServer(instance)) ?? []
 		await Promise.allSettled(
 			instanceValues.map(async (instance) => {
 				instance.adding = false

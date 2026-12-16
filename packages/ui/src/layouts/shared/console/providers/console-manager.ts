@@ -27,7 +27,7 @@ export interface ConsoleManagerContext {
 
 	shareDisabled?: Ref<boolean> | ComputedRef<boolean>
 
-	emptyStateType?: 'server' | 'instance'
+	emptyStateType?: 'server' | 'instance' | 'local-server'
 
 	crashAnalysis?: Ref<Mclogs.Insights.v1.InsightsResponse | null>
 	onDismissCrash?: () => void

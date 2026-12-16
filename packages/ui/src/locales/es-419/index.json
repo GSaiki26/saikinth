@@ -2783,9 +2783,6 @@
   "instance.icon-editor.symbol.tnt": {
     "defaultMessage": "Dinamita"
   },
-  "instance.icon-editor.symbol.wrenth-rinth": {
-    "defaultMessage": "Llave Inglesa de Modrinth"
-  },
   "instance.icon-editor.symbol.zombie": {
     "defaultMessage": "Zombi"
   },
@@ -7510,9 +7507,6 @@
   },
   "settings.language.categories.search-result": {
     "defaultMessage": "Resultados de búsqueda"
-  },
-  "settings.language.coverage.app-tooltip": {
-    "defaultMessage": "Aproximadamente el {percentage}% de la aplicación Modrinth está disponible en este idioma"
   },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% compatible"

@@ -109,8 +109,9 @@
 							);
 						"
 					></div>
-					<BrowserWindowSuccessIllustration
-						class="absolute left-[90px] top-[48px] h-[140px] w-[220px]"
+					<CheckCircleIcon
+						class="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 text-brand"
+						aria-hidden="true"
 					/>
 				</div>
 				<div class="flex flex-col gap-2">
@@ -157,7 +158,7 @@
 
 <script setup lang="ts">
 import {
-	BrowserWindowSuccessIllustration,
+	CheckCircleIcon,
 	DownloadIcon,
 	ExternalIcon,
 	RightArrowIcon,

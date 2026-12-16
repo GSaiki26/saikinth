@@ -48,9 +48,7 @@ const html = await rawArticle.html()
 const article = computed(() => ({
 	...rawArticle,
 	path: `/news/${rawArticle.slug}`,
-	thumbnail: rawArticle.thumbnail
-		? `/news/article/${rawArticle.slug}/thumbnail.webp`
-		: `/news/default.webp`,
+	thumbnail: rawArticle.thumbnail ? `/news/article/${rawArticle.slug}/thumbnail.webp` : undefined,
 	title: rawArticle.title,
 	summary: rawArticle.summary,
 	date: rawArticle.date,
@@ -63,9 +61,7 @@ const articleTitle = computed(() => article.value.title)
 const articleUrl = computed(() => `https://modrinth.com/news/article/${route.params.slug}`)
 
 const thumbnailPath = computed(() =>
-	article.value.thumbnail
-		? `${config.public.siteUrl}${article.value.thumbnail}`
-		: `${config.public.siteUrl}/news/default.jpg`,
+	article.value.thumbnail ? `${config.public.siteUrl}${article.value.thumbnail}` : undefined,
 )
 
 const dayjsDate = computed(() => dayjs(article.value.date))
@@ -172,6 +168,7 @@ onMounted(() => {
 			>
 			<ShareArticleButtons :title="article.title" :url="articleUrl" />
 			<img
+				v-if="article.thumbnail"
 				:src="article.thumbnail"
 				class="aspect-video w-full rounded-xl border border-button-border object-cover sm:rounded-2xl"
 				:alt="article.title"

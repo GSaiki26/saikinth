@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ẩn tên người chơi"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Thu nhỏ Ứng dụng Modrinth khi Minecraft khởi động."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Thu nhỏ ứng dụng"
   },
@@ -202,9 +199,6 @@
   },
   "app.behavior-settings.content.title": {
     "message": "Trang chủ và nội dung"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Đưa Ứng dụng Modrinth ra phía trước khi Minecraft thoát."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Đưa ứng dụng ra trước khi Minecraft đóng"
@@ -488,17 +482,8 @@
   "app.home.jump-back-in.title": {
     "message": "Chơi tiếp"
   },
-  "app.hosting.update-required.description": {
-    "message": "Bạn cần cập nhật để sử dụng Modrinth Hosting qua Ứng dụng Modrinth"
-  },
   "app.hosting.update-required.download": {
     "message": "Tải xuống để cập nhật"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Bot Modrinth đang phấn khích"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Yêu cầu cập nhật Ứng dụng Modrinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Đang tải nội dung"
@@ -1553,9 +1538,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "Xuất tệp ZIP"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth screenshots.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1582,9 +1564,6 @@
   },
   "app.screenshots.sort.oldest": {
     "message": "Cũ nhất"
-  },
-  "app.settings.app-version": {
-    "message": "Ứng dụng Modrinth {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Các biến môi trường được thiết lập khi khởi chạy một bản cài đặt."
@@ -1849,9 +1828,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Một số bản cài đặt của bạn không thể dùng cài đặt này"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Cài đặt này được quản lý bởi cài đặt khởi chạy của Modrinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Nhập giá trị"
@@ -2687,9 +2663,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Quảng cáo giúp Modrinth duy trì hoạt động và chi trả cho nhà sáng tạo. Các đối tác của chúng tôi có thể lưu trữ hoặc truy cập cookie trong ứng dụng để cá nhân hóa quảng cáo và đo lường hiệu quả. Bạn có thể từ chối hoặc quản lý tùy chọn bên dưới."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Hiển thị Ứng dụng Modrinth là hoạt động hiện tại của bạn trên Discord. Tùy chọn này không ảnh hưởng đến Rich Presence do mod thêm vào bản cài đặt. Cần khởi động lại ứng dụng."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2716,9 +2689,6 @@
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Thư mục ứng dụng"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Xuất nhật ký hệ thống và dữ liệu chuẩn đoán ra tệp nén để gửi cho đội ngũ hỗ trợ Modrinth."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Xuất thông tin gỡ lỗi"
@@ -2869,9 +2839,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Các cài đặt này đã được thay đổi ở nơi khác"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "Các cài đặt do mod thêm sẽ xuất hiện tại đây sau khi Modrinth tìm thấy chúng trong một bản cài đặt."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Dùng cùng các tùy chọn trò chơi trên các bản cài đặt."
@@ -3188,21 +3155,6 @@
   "app.skins.toggle-ears-features-on": {
     "message": "Bật"
   },
-  "app.survey.body": {
-    "message": "Bạn có thể dành chút thời gian trả lời vài câu hỏi về trải nghiệm với Ứng dụng Modrinth không?"
-  },
-  "app.survey.footer": {
-    "message": "Phản hồi này sẽ được gửi trực tiếp tới đội ngũ Modrinth và giúp định hướng các bản cập nhật trong tương lai!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Không, cảm ơn"
-  },
-  "app.survey.take-survey": {
-    "message": "Tham gia khảo sát"
-  },
-  "app.survey.title": {
-    "message": "Xin chào người dùng Modrinth!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Chọn bản cài đặt để sao chép các gói dữ liệu. Các gói này chỉ được dùng cho lần đồng bộ đầu tiên và sau đó bạn có thể chỉnh sửa từ bất kỳ bản cài đặt nào."
   },
@@ -3287,15 +3239,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Gói tài nguyên đã đồng bộ"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Ứng dụng Modrinth v{version} đã tải xong. Tải lại để cập nhật ngay hoặc ứng dụng sẽ tự cập nhật khi bạn đóng Modrinth."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Ứng dụng Modrinth v{version} đã có sẵn. Hãy dùng trình quản lý gói để cập nhật và nhận các tính năng cùng bản sửa lỗi mới nhất!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Ứng dụng Modrinth v{version} hiện đã có sẵn! Vì bạn đang dùng mạng tính phí theo lưu lượng nên chúng tôi không tự động tải xuống."
-  },
   "app.update-popup.changelog": {
     "message": "Nhật ký thay đổi"
   },
@@ -3337,9 +3280,6 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Nhấn <shortcut>N</shortcut> để tạo nhanh một bản cài đặt"
-  },
-  "app.welcome-screen.title": {
-    "message": "Chào mừng đến với Modrinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
@@ -3481,9 +3421,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Gỡ liên kết bản cài đặt được chia sẻ"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Thao tác này sẽ xóa bản cài đặt được chia sẻ khỏi máy chủ Modrinth. Những người đang dùng nó trong Ứng dụng Modrinth sẽ ngừng nhận cập nhật, nhưng bản cài đặt trên máy và nội dung của bạn vẫn được giữ trên thiết bị này."
   },
   "instance.action.create-shortcut": {
     "message": "Tạo lối tắt"

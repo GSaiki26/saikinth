@@ -38,12 +38,14 @@ pub fn install_crypto_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
+/// User-Agent for HTTP requests made by the launcher, identifying it as
+/// Saikinth (a fork of the Modrinth App) rather than the official app.
 pub fn launcher_user_agent() -> String {
     const LAUNCHER_BASE_USER_AGENT: &str =
-        concat!("modrinth/theseus/", env!("CARGO_PKG_VERSION"),);
+        concat!("Saikinth/", env!("CARGO_PKG_VERSION"));
 
     format!(
-        "{} ({}; support@modrinth.com)",
+        "{} ({}; https://github.com/GSaiki26/saikinth)",
         LAUNCHER_BASE_USER_AGENT,
         std::env::consts::OS
     )

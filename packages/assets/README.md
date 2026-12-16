@@ -1,10 +1,18 @@
 # `@modrinth/assets`
 
-This package contains various assets used across the Modrinth platform, including icons, images, and branding materials.
+This package contains various assets used across the Modrinth platform and Saikinth, including icons, images, and the Saikinth logo (`branding/saikinth/`). The Modrinth branding assets were removed from this fork.
+
+<!-- prettier-ignore-start -->
+<!-- ai-disclaimer:start -->
+> **AI disclaimer** — This repository used AI for:
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
+> - Unit tests
+> - Writing documentation
+<!-- ai-disclaimer:end -->
+<!-- prettier-ignore-end -->
 
 Modrinth uses the [Lucide icon set](https://lucide.dev/) for its icons, which are automatically imported and exported in the `index.ts` file. This file is generated through the `pnpm run fix` command, which also ensures that all icons are consistent and correctly formatted.
-
-The "Mr Rinth"/"Rinthbot" branding assets were created and given to Modrinth by [Devin (integrav)](https://github.com/intergrav) and are used across the platform. These assets are also included in this package.
 
 ## Adding New Assets
 

@@ -41,12 +41,8 @@ function getArticleLink(slug: string): string {
 	return `${SITE_URL}/news/article/${slug}`
 }
 
-function getThumbnailUrl(slug: string, hasThumb: boolean): string {
-	if (hasThumb) {
-		return `${SITE_URL}/news/article/${slug}/thumbnail.webp`
-	} else {
-		return `${SITE_URL}/news/default.webp`
-	}
+function getThumbnailUrl(slug: string, hasThumb: boolean): string | undefined {
+	return hasThumb ? `${SITE_URL}/news/article/${slug}/thumbnail.webp` : undefined
 }
 
 async function compileArticles() {
@@ -174,14 +170,17 @@ export const article = {
 	}))
 	articleData.sort((a, b) => compareImportSources(a.importPath, b.importPath))
 
-	const rootExport = `
-// AUTO-GENERATED FILE - DO NOT EDIT
-${articleData.map((a) => a.exportLine).join('\n')}
-
-export const articles = [
-  ${articleData.map((a) => a.varName).join(',\n  ')}
-];
-`.trimStart()
+	const articleList = articleData.length
+		? `[\n  ${articleData.map((a) => a.varName).join(',\n  ')}\n]`
+		: '[]'
+	const rootExport = [
+		'// AUTO-GENERATED FILE - DO NOT EDIT',
+		"import type { BlogArticle } from '../types'",
+		...articleData.map((a) => a.exportLine),
+		'',
+		`export const articles: BlogArticle[] = ${articleList};`,
+		'',
+	].join('\n')
 
 	await fs.writeFile(ROOT_FILE, rootExport, 'utf8')
 	console.log(`🌟  Done! Wrote root articles export.`)
@@ -266,7 +265,17 @@ async function generateJsonFile(articles): Promise<void> {
 	console.log(`📝  Wrote JSON articles to ${JSON_PATH}`)
 }
 
+async function pathExists(target: string): Promise<boolean> {
+	try {
+		await fs.access(target)
+		return true
+	} catch {
+		return false
+	}
+}
+
 async function deleteDirContents(dir: string) {
+	if (!(await pathExists(dir))) return
 	try {
 		const entries = await fs.readdir(dir, { withFileTypes: true })
 		await Promise.all(
@@ -287,8 +296,13 @@ async function deleteDirContents(dir: string) {
 
 async function copyPublicAssets() {
 	console.log('🚚  Copying ./public to all PUBLIC_LOCATIONS...')
+	const hasPublicSrc = await pathExists(PUBLIC_SRC)
 	for (const loc of PUBLIC_LOCATIONS) {
 		await deleteDirContents(loc)
+		if (!hasPublicSrc) {
+			console.log(`⏭️  No ./public directory, cleared ${loc}`)
+			continue
+		}
 		await copyDir(PUBLIC_SRC, loc)
 		console.log(`📂  Copied ./public to ${loc}`)
 	}

@@ -161,9 +161,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ocultar crachá"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimizar a Modrinth App quando o Minecraft iniciar."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimizar app"
   },
@@ -202,9 +199,6 @@
   },
   "app.behavior-settings.content.title": {
     "message": "Início e conteúdo"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Trazer o Modrinth para primeiro plano ao sair do Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Reativar a aplicação quando o Minecraft for encerrado"
@@ -476,14 +470,8 @@
   "app.home.jump-back-in.title": {
     "message": "Entra"
   },
-  "app.hosting.update-required.description": {
-    "message": "Precisas de atualizar para usar Modrinth Hosting a partir da aplicação Modrinth"
-  },
   "app.hosting.update-required.download": {
     "message": "Transfere para atualizar"
-  },
-  "app.hosting.update-required.title": {
-    "message": "É necessária uma atualização da aplicação Modrinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Baixando conteúdo"
@@ -1139,9 +1127,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Os anúncios tornam o Modrinth possível e financiam os pagamentos aos criadores. Os nossos parceiros podem armazenar ou aceder a cookies na aplicação para personalizar anúncios e medir o desempenho."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Mostrar a aplicação Modrinth como a sua atividade atual no Discord. Isto não afeta o Rich Presence adicionado às instâncias pelos mods. É necessário reiniciar a aplicação."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Presença avançada no Discord"
   },
@@ -1165,9 +1150,6 @@
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Diretório de aplicações"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Exporte os registos da aplicação e os dados de diagnóstico para um ficheiro ZIP, para partilhar com o apoio técnico da Modrinth."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Exportar informações de depuração"
@@ -1352,15 +1334,6 @@
   "app.synced-content.delete.override-description": {
     "message": "Pode removê-lo apenas desta instância ou de todas as instâncias sincronizadas. Se o remover apenas desta instância, as substituições serão ativadas e esta instância deixará de receber as alterações sincronizadas para estes tipos de conteúdo."
   },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} acabou de ser transferida. Recarrega para atualizar agora, ou automaticamente quando fechares a Modrinth App."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} está disponível. Usa o teu gestor de pacotes para atualizar e receber as correções e recursos mais recentes!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} está disponível! Como estás numa rede com tráfego limitado, não a transferimos automaticamente."
-  },
   "app.update-popup.changelog": {
     "message": "Lista de alterações"
   },
@@ -1456,9 +1429,6 @@
   },
   "friends.sign-in-to-add-friends": {
     "message": "<link>Inicia a sessão com uma conta Modrinth</link> para adicionar amigos e ver o que estão a jogar!"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Isto elimina a instância partilhada dos servidores da Modrinth. As pessoas que a estiverem a utilizar na aplicação Modrinth deixarão de receber atualizações, mas a sua instância local e o seu conteúdo permanecerão neste dispositivo."
   },
   "instance.action.create-shortcut": {
     "message": "Criar atalho"

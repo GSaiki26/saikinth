@@ -49,6 +49,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import {
 	create_screenshot_group,
 	delete_screenshot_group,
@@ -297,8 +298,8 @@ const messages = defineMessages({
 	},
 	zipArchive: { id: 'app.screenshots.selection.zip-archive', defaultMessage: 'ZIP archive' },
 	globalExportFilename: {
-		id: 'app.screenshots.selection.global-export-filename',
-		defaultMessage: 'Modrinth screenshots.zip',
+		id: 'app.screenshots.selection.global-export-filename-v2',
+		defaultMessage: 'Saikinth screenshots.zip',
 	},
 	instanceExportFilename: {
 		id: 'app.screenshots.selection.instance-export-filename',
@@ -441,9 +442,9 @@ const groupedScreenshots = computed((): ScreenshotGroupData[] => {
 			screenshotGroups.set(screenshot.instance_id, group)
 		}
 
-		const instances = [...(instancesQuery.data.value ?? [])].sort((a, b) =>
-			a.name.localeCompare(b.name),
-		)
+		const instances = (instancesQuery.data.value ?? [])
+			.filter((instance) => !isLocalServer(instance))
+			.sort((a, b) => a.name.localeCompare(b.name))
 		const groups = instances.flatMap((instance) => {
 			const instanceScreenshots = screenshotGroups.get(instance.id)
 			return instanceScreenshots

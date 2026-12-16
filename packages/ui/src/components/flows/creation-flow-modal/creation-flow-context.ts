@@ -20,7 +20,7 @@ import type { ComboboxOption } from '../../base/Combobox.vue'
 import { installServerContent, prepareServerContent, searchServerContent } from './server-content'
 import { stageConfigs } from './stages'
 
-export type FlowType = 'world' | 'server-onboarding' | 'reset-server' | 'instance'
+export type FlowType = 'world' | 'server-onboarding' | 'reset-server' | 'instance' | 'local-server'
 export type SetupType = 'modpack' | 'curseforge' | 'custom' | 'vanilla'
 
 /** A CurseForge pack picked in the browser, or dropped from disk in the app. */
@@ -66,6 +66,14 @@ export const creationFlowMessages = defineMessages({
 		id: 'creation-flow.button.create-instance',
 		defaultMessage: 'Create instance',
 	},
+	createLocalServerTitle: {
+		id: 'creation-flow.title.create-local-server',
+		defaultMessage: 'Create local server',
+	},
+	createLocalServerButton: {
+		id: 'creation-flow.button.create-local-server',
+		defaultMessage: 'Create server',
+	},
 	setupServerButton: {
 		id: 'creation-flow.button.setup-server',
 		defaultMessage: 'Setup server',
@@ -93,6 +101,12 @@ export const flowTypeHeadingMessages: Record<FlowType, MessageDescriptor> = {
 	'server-onboarding': creationFlowMessages.setUpServerTitle,
 	'reset-server': creationFlowMessages.resetServerTitle,
 	instance: creationFlowMessages.createInstanceTitle,
+	'local-server': creationFlowMessages.createLocalServerTitle,
+}
+
+/** Flows that create an app instance, with a name and icon, instead of a world on a server. */
+export function isInstanceFlow(flowType: FlowType): boolean {
+	return flowType === 'instance' || flowType === 'local-server'
 }
 
 export interface ModpackSelection {

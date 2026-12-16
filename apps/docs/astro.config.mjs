@@ -20,9 +20,7 @@ export default defineConfig({
 				threads: 'https://threads.net/@modrinth',
 			},
 			logo: {
-				light: './src/assets/light-logo.svg',
-				dark: './src/assets/dark-logo.svg',
-				replacesTitle: true,
+				src: './src/assets/saikinth-logo.png',
 			},
 			customCss: [
 				'@modrinth/assets/styles/variables.css',

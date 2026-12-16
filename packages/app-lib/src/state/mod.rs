@@ -36,6 +36,10 @@ pub use self::onboarding_checklist::*;
 mod process;
 pub use self::process::*;
 
+mod local_server;
+pub(crate) use self::local_server::{LocalServerManager, ServerHooks};
+pub use self::local_server::{LocalServerState, LocalServerStatus};
+
 mod java_globals;
 pub use self::java_globals::*;
 
@@ -120,6 +124,9 @@ pub struct State {
 
     /// Process manager
     pub process_manager: ProcessManager,
+
+    /// Dedicated server processes of local server instances
+    pub(crate) local_servers: LocalServerManager,
 
     // NOTE: we explicitly must NOT store the app identifier in the state object,
     // because creating the state object is fallible (e.g. database missing),
@@ -382,6 +389,7 @@ impl State {
             presence,
             analytics,
             process_manager,
+            local_servers: LocalServerManager::default(),
             restart_after_pending_update: AtomicBool::new(false),
             pool,
             file_watcher,

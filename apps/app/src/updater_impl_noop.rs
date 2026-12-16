@@ -1,21 +1,19 @@
+//! Update commands for builds without the `updater` feature. They behave as
+//! if no update is ever available, so the frontend never sees an error.
+
 use crate::api::Result;
-use anyhow::anyhow;
 
 #[derive(Default)]
 pub struct PendingUpdateData(());
 
 #[tauri::command]
-pub fn get_update_size() -> Result<()> {
-    updates_are_disabled()
+pub fn get_update_size() -> Result<Option<u64>> {
+    Ok(None)
 }
 
 #[tauri::command]
 pub fn enqueue_update_for_installation() -> Result<()> {
-    updates_are_disabled()
-}
-
-fn updates_are_disabled() -> Result<()> {
-    Err(anyhow!("updates are disabled in this build").into())
+    Ok(())
 }
 
 #[tauri::command]

@@ -7,6 +7,7 @@ pub mod import;
 pub mod install;
 pub mod instance;
 pub mod jre;
+pub mod local_server;
 pub mod logs;
 pub mod metadata;
 pub mod minecraft_skins;
@@ -22,10 +23,6 @@ pub mod users;
 pub mod utils;
 
 pub mod ads;
-#[cfg(target_os = "macos")]
-mod ads_occlusion_macos;
-#[cfg(windows)]
-mod ads_occlusion_windows;
 pub mod cache;
 pub mod files;
 pub mod friends;

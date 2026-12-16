@@ -1,4 +1,6 @@
-use crate::state::{InstanceInstallStage, InstanceMetadata, SyncedOption};
+use crate::state::{
+    InstanceInstallStage, InstanceKind, InstanceMetadata, SyncedOption,
+};
 use crate::util::io;
 use crate::{ErrorKind, State};
 use quartz_nbt::NbtCompound;
@@ -67,11 +69,23 @@ pub(in crate::api::instance) fn instance_dir(
 pub(in crate::api::instance) fn sync_files_are_protected(
     metadata: &InstanceMetadata,
 ) -> bool {
-    matches!(
-        metadata.instance.install_stage,
-        InstanceInstallStage::MinecraftInstalling
-            | InstanceInstallStage::PackInstalling
-    )
+    !instance_kind_syncs_options(metadata)
+        || matches!(
+            metadata.instance.install_stage,
+            InstanceInstallStage::MinecraftInstalling
+                | InstanceInstallStage::PackInstalling
+        )
+}
+
+/// Game options, servers and packs are client files; local servers never
+/// take part in syncing them.
+pub(in crate::api::instance) fn instance_kind_syncs_options(
+    metadata: &InstanceMetadata,
+) -> bool {
+    match metadata.instance.kind {
+        InstanceKind::Client => true,
+        InstanceKind::LocalServer => false,
+    }
 }
 
 pub(in crate::api::instance) async fn instance_is_running(

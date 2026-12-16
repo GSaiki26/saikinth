@@ -164,9 +164,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Névcímke eltüntetése"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "A Modrinth App bezáródik a Minecraft indításakor"
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Alkalmazás bezárása"
   },
@@ -220,9 +217,6 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Rejtett példányok"
-  },
-  "app.behavior-settings.refocus-on-game-close.description": {
-    "message": "Előtérbe hozza a Modrinth appot amikor a Minecraft bezáródik."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Előtérbe hozás amikor a Minecraft bezáródik"
@@ -533,17 +527,8 @@
   "app.home.jump-back-in.title": {
     "message": "Folytasd itt"
   },
-  "app.hosting.update-required.description": {
-    "message": "Frissítened kell, hogy használhasd a Modrinth Hostingot a Modrinth Appon keresztül"
-  },
   "app.hosting.update-required.download": {
     "message": "Letöltés a frissítéshez"
-  },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Izgatott Modrinth bot"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Frissítés szükséges a Modrinth Apphoz"
   },
   "app.install.phase.downloading_content": {
     "message": "A tartalom letöltése..."
@@ -640,9 +625,6 @@
   },
   "app.instance.admonitions.shared-instance.changes-header": {
     "message": "A változtatásaid még nem lettek megosztva"
-  },
-  "app.instance.admonitions.shared-instance.owner-update-body": {
-    "message": "Egy másik Modrinth App-telepítésből frissítetted ezt a megosztott példányt. Töltsd le a legújabb módosításokat, hogy továbbra is innen kezelhesd."
   },
   "app.instance.admonitions.shared-instance.owner-update-button": {
     "message": "Frissítés letöltése"
@@ -1730,9 +1712,6 @@
   "app.screenshots.selection.export-zip": {
     "message": "ZIP fájl exportálása"
   },
-  "app.screenshots.selection.global-export-filename": {
-    "message": "Modrinth képernyőképek.zip"
-  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} képernyőképek.zip"
   },
@@ -1765,9 +1744,6 @@
   },
   "app.server-sharing-update.notification.view-update": {
     "message": "Frissítés megtekintése"
-  },
-  "app.settings.app-version": {
-    "message": "Modrinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "A példány indításakor beállított környezeti változók."
@@ -2032,9 +2008,6 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Pár példányod nem tudja ezt a beállítást alkalmazni"
-  },
-  "app.settings.game-options.compatibility.reason.launcher-controlled": {
-    "message": "Ezt a beállítást a Modrinth indítási beállításai kezelik."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Adj meg egy értéket"
@@ -2870,9 +2843,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "A hirdetések teszik lehetővé a Modrinth működését, és biztosítják a tartalomkészítők juttatásait. Partnereink sütiket tárolhatnak vagy érhetnek el az alkalmazásban a hirdetések személyre szabása és a teljesítmény mérése céljából. Alább leiratkozhatsz erről, illetve beállíthatod a preferenciáidat."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "A Modrinth App megjelenítése aktuális tevékenységként a Discordon. Ez nem érinti a modok által a példányokhoz hozzáadott Rich Presence-t. Az alkalmazás újraindítását igényli."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },
@@ -2918,12 +2888,6 @@
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Váltás alapértelmezettre"
   },
-  "app.settings.resource-management.app-directory.description": {
-    "message": "Ahol a Modrinth App tárolja a példányokat és az egyéb fájlokat."
-  },
-  "app.settings.resource-management.app-directory.modal.admonition-body": {
-    "message": "Nem fogod tudni használni a Modrinth Appot amíg a mozgatás folyamatban van. Ez eltarthat egy darabig."
-  },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Az összes fájlod át lesz víve"
   },
@@ -2965,9 +2929,6 @@
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Alkalmazáskönyvtár"
-  },
-  "app.settings.resource-management.debug-info.description": {
-    "message": "Exportáld az alkalmazás naplóit és diagnosztikai adatait egy ZIP-fájlba, hogy megoszthasd őket a Modrinth ügyfélszolgálatával."
   },
   "app.settings.resource-management.debug-info.export": {
     "message": "Hibakeresési adatok exportálása"
@@ -3124,9 +3085,6 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Ezek a beállítások valahol máshol módosultak"
-  },
-  "app.settings.synced-options.game-settings.custom-empty": {
-    "message": "A modok által regisztrált beállítások itt fognak megjelenni amint a Modrinth érzékeli őket az egyik példányodban."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Használd ugyanazokat a játékbeállításokat az összes példányodban."
@@ -3494,21 +3452,6 @@
   "app.skins.toggle-ears-features-on": {
     "message": "Bekapcsolás"
   },
-  "app.survey.body": {
-    "message": "Megosztanád velünk a tapasztalataidat a Modrinth App használatáról néhány kérdés megválaszolásával?"
-  },
-  "app.survey.footer": {
-    "message": "A visszajelzésed közvetlenül a Modrinth csapatához kerül, és segít a jövőbeli frissítések alakításában!"
-  },
-  "app.survey.no-thanks": {
-    "message": "Nem, köszönöm"
-  },
-  "app.survey.take-survey": {
-    "message": "Kérdőív kitöltése"
-  },
-  "app.survey.title": {
-    "message": "Hali, Modrinth-felhasználó!"
-  },
   "app.sync-instances-update.choose-source.data-packs": {
     "message": "Válaszd ki, hogy melyik példányból másolja át az adatcsomagjaidat. Ezeket a csomagokat csak a kezdeti szinkronizáláshoz használja, ezt követően bármelyik példányból szerkesztheted őket."
   },
@@ -3593,15 +3536,6 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Szinkronizált erőforráscsomagok"
   },
-  "app.update-popup.body.download-complete": {
-    "message": "A Modrinth App v{version} letöltése befejeződött. Válaszd a Frissítés lehetőséget a frissítéshez, vagy az alkalmazás bezárásakor automatikusan frissül."
-  },
-  "app.update-popup.body.linux": {
-    "message": "A Modrinth App v{version} elérhető. A legújabb funkciókért és javításokért frissíts a csomagkezelőddel!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "A Modrinth App v{version} már elérhető! Mivel korlátozott adatforgalmú hálózaton vagy, nem töltöttük le automatikusan."
-  },
   "app.update-popup.changelog": {
     "message": "Változásnapló"
   },
@@ -3643,9 +3577,6 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Nyomd meg az <shortcut>N</shortcut> billentyűt egy példány gyors létrehozásához"
-  },
-  "app.welcome-screen.title": {
-    "message": "Üdvözlünk a Modrinthon"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "pelda.modrinth.gg"
@@ -3787,9 +3718,6 @@
   },
   "installation-settings.unlink-shared-instance.modal.header": {
     "message": "Megosztott példány leválasztása"
-  },
-  "installation-settings.unpublish-shared-instance.modal.admonition-body": {
-    "message": "Ezzel a megosztott példány törlődik a Modrinth szervereiről. A Modrinth Appban az ezt használók többé nem kapnak frissítéseket, de a helyipéldány és annak tartalma továbbra is ezen az eszközön marad."
   },
   "instance.action.create-shortcut": {
     "message": "Parancsikon létrehozása"

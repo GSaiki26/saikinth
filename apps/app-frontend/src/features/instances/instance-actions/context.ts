@@ -1,6 +1,7 @@
 import { createContext } from '@modrinth/ui'
 import { useTemplateRef } from 'vue'
 
+import type { InstanceSettingsTabId } from '@/features/instances/settings-modal/instance-settings-context'
 import type { GameInstance } from '@/helpers/types'
 
 import type InstanceActionModals from './instance-action-modals.vue'
@@ -9,7 +10,7 @@ export interface InstanceActionsContext {
 	confirmDelete: (instance: GameInstance) => void
 	editIcon: (instance: GameInstance) => void
 	duplicateInstance: (instance: GameInstance) => void
-	openSettings: (instance: GameInstance, tab?: number) => void
+	openSettings: (instance: GameInstance, tab?: InstanceSettingsTabId) => void
 }
 
 export const [injectInstanceActions, provideInstanceActions] =

@@ -4,7 +4,11 @@
 			:class="['p-6 pr-2 pb-4', { 'shrink-0': isFixedRender }]"
 			@contextmenu.prevent.stop="(event) => handleRightClick(event)"
 		>
-			<ExportModal v-if="!instance.quarantined" ref="exportModal" :instance="instance" />
+			<ExportModal
+				v-if="!instance.quarantined && !localServer"
+				ref="exportModal"
+				:instance="instance"
+			/>
 			<ConfirmDeleteInstanceModal
 				ref="deleteConfirmModal"
 				:instances="selectedInstanceToDelete ? [selectedInstanceToDelete] : []"
@@ -36,10 +40,18 @@
 				:instance="instance"
 				:icon-src="icon"
 				:is-server-instance="isServerInstance"
+				:is-local-server="localServer"
+				:local-server-state="localServerStatus.state.value"
+				:local-server-exit-code="localServerStatus.exitCode.value"
 				:show-instance-play-time="showInstancePlayTime"
 				:time-played="timePlayed"
 				:playing="playing"
-				:loading="loading || checkingSharedInstanceLaunch || instanceLaunch.isStarting(instance.id)"
+				:loading="
+					loading ||
+					checkingSharedInstanceLaunch ||
+					instanceLaunch.isStarting(instance.id) ||
+					localServerActions.isStarting(instance.id)
+				"
 				:stopping="stopping"
 				:loading-server-ping="loadingServerPing"
 				:players-online="playersOnline"
@@ -49,6 +61,7 @@
 				:minecraft-server="minecraftServer"
 				@repair="() => repairInstance()"
 				@stop="() => stopInstance()"
+				@kill="() => killLocalServer()"
 				@play="() => startInstance()"
 				@play-server="() => handlePlayServer()"
 				@settings="() => openSettings()"
@@ -99,6 +112,7 @@ import {
 	GlobeIcon,
 	ImageIcon,
 	PlayIcon,
+	SkullIcon,
 	StopCircleIcon,
 	TerminalSquareIcon,
 	UserPlusIcon,
@@ -133,7 +147,11 @@ import { injectInstanceActions } from '@/features/instances/instance-actions/con
 import { injectInstanceLaunchState } from '@/features/instances/launch-state'
 import { useLinkedServer } from '@/features/instances/linked-server/use-linked-server'
 import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
+import type { InstanceSettingsTabId } from '@/features/instances/settings-modal/instance-settings-context'
 import { useInstanceMenu } from '@/features/instances/use-instance-menu'
+import { injectLocalServerActions } from '@/features/local-servers/actions-context'
+import { isLocalServer } from '@/features/local-servers/local-server'
+import { useLocalServerStatus } from '@/features/local-servers/use-local-server-status'
 import { serverStatusQueryOptions } from '@/features/servers/queries'
 import { toError } from '@/helpers/errors'
 import {
@@ -181,6 +199,7 @@ const route = useRoute()
 const { formatMessage } = useVIntl()
 const { getOpenFolderOption } = useInstanceMenu()
 const { openSettings: openInstanceSettings } = injectInstanceActions()
+const localServerActions = injectLocalServerActions()
 
 const messages = defineMessages({
 	serverOfflineTitle: {
@@ -197,7 +216,9 @@ const messages = defineMessages({
 		defaultMessage: 'Launch anyway',
 	},
 	play: { id: 'app.instance.action.play', defaultMessage: 'Play' },
+	start: { id: 'app.instance.action.start', defaultMessage: 'Start' },
 	stop: { id: 'app.instance.action.stop', defaultMessage: 'Stop' },
+	kill: { id: 'app.instance.action.kill', defaultMessage: 'Kill' },
 	edit: { id: 'app.instance.action.edit', defaultMessage: 'Edit' },
 	instanceActionsLabel: {
 		id: 'app.instance.actions.label',
@@ -241,6 +262,8 @@ useQuery(
 	})),
 )
 const instance = computed(() => instanceQuery.data.value)
+const localServer = computed(() => isLocalServer(instance.value))
+const localServerStatus = useLocalServerStatus(instanceId, localServer)
 
 async function invalidateContent(targetInstanceId: string) {
 	await Promise.all([
@@ -307,15 +330,19 @@ const linkedProjectQuery = useQuery(
 const linkedProjectV3 = computed(() => linkedProjectQuery.data.value ?? undefined)
 const hosting = useLinkedServer(instance, offline)
 const isServerInstance = computed(
-	() => hosting.isHostingInstance.value || linkedProjectV3.value?.minecraft_server != null,
+	() =>
+		!localServer.value &&
+		(hosting.isHostingInstance.value || linkedProjectV3.value?.minecraft_server != null),
 )
 const processesQuery = useQuery(
 	computed(() => ({
 		...instanceProcessesQueryOptions(instanceId.value),
-		enabled: !!instanceId.value,
+		enabled: !!instanceId.value && !localServer.value,
 	})),
 )
-const playing = computed(() => (processesQuery.data.value?.length ?? 0) > 0)
+const playing = computed(() =>
+	localServer.value ? localServerStatus.active.value : (processesQuery.data.value?.length ?? 0) > 0,
+)
 
 async function ensureCriticalContent(targetInstanceId: string) {
 	await queryClient.ensureQueryData(
@@ -484,7 +511,8 @@ async function refreshInstance() {
 }
 
 async function refreshPlayState() {
-	await processesQuery.refetch()
+	if (localServer.value) await localServerStatus.query.refetch()
+	else await processesQuery.refetch()
 }
 
 watch(
@@ -523,6 +551,7 @@ const showShareTab = computed(() => {
 	const linkType = instance.value?.link?.type
 
 	return (
+		!localServer.value &&
 		currentUserCanUseSharedInstances.value &&
 		!instance.value?.quarantined &&
 		instance.value?.shared_instance?.role !== 'member' &&
@@ -548,7 +577,7 @@ const tabs = computed(() => {
 		})
 	}
 
-	if (appSettings.showScreenshotsTabInInstances) {
+	if (appSettings.showScreenshotsTabInInstances && !localServer.value) {
 		instanceTabs.push({
 			label: formatMessage(messages.screenshotsTab),
 			href: `${basePath.value}/screenshots`,
@@ -556,7 +585,7 @@ const tabs = computed(() => {
 		})
 	}
 
-	if (appSettings.showWorldsTabInInstances) {
+	if (appSettings.showWorldsTabInInstances && !localServer.value) {
 		instanceTabs.push({
 			label: formatMessage(messages.worldsTab),
 			href: `${basePath.value}/worlds`,
@@ -581,13 +610,19 @@ const tabs = computed(() => {
 	return instanceTabs
 })
 
+const localServerHiddenRoutes = new Set(['InstanceShare', 'InstanceWorlds', 'InstanceScreenshots'])
+
 watch(
 	() => ({
 		quarantined: instance.value?.quarantined ?? false,
+		localServer: localServer.value,
 		routeName: router.currentRoute.value.name,
 	}),
-	({ quarantined, routeName }) => {
-		if (quarantined && routeName === 'InstanceShare') {
+	({ quarantined, localServer, routeName }) => {
+		if (
+			(quarantined && routeName === 'InstanceShare') ||
+			(localServer && typeof routeName === 'string' && localServerHiddenRoutes.has(routeName))
+		) {
 			void router.replace(basePath.value)
 		}
 	},
@@ -677,6 +712,10 @@ const startInstance = async (address?: string, skipOfflineWarning = false) => {
 		return
 
 	const instanceId = instance.value.id
+	if (localServer.value) {
+		await localServerActions.start(instanceId)
+		return
+	}
 	if (hosting.isHostingInstance.value && !skipOfflineWarning) {
 		checkingSharedInstanceLaunch.value = true
 		let status: Awaited<ReturnType<typeof hosting.refreshOnlineStatus>> = null
@@ -743,10 +782,19 @@ const startInstance = async (address?: string, skipOfflineWarning = false) => {
 const stopInstance = async () => {
 	const currentInstance = instance.value
 	if (!currentInstance) return
+	if (localServer.value) {
+		await localServerActions.stop(currentInstance.id)
+		return
+	}
 	stopping.value = true
 	await kill(currentInstance.id).catch((error) => handleError(toError(error)))
 	stopping.value = false
 	queryClient.setQueryData(instanceKeys.processes(currentInstance.id), [])
+}
+
+async function killLocalServer() {
+	if (!instance.value || !localServer.value) return
+	await localServerActions.kill(instance.value.id)
 }
 
 const handlePlayServer = async () => {
@@ -764,7 +812,7 @@ const handlePlayServer = async () => {
 	}
 }
 
-function openSettings(tab?: number) {
+function openSettings(tab?: InstanceSettingsTabId) {
 	if (!instance.value) return
 	openInstanceSettings(instance.value, tab)
 }
@@ -781,11 +829,16 @@ watch(
 	{ flush: 'post' },
 )
 
+function getDefaultBrowseProjectType(currentInstance: GameInstance) {
+	if (currentInstance.loader !== 'vanilla') return 'mod'
+	return localServer.value ? 'datapack' : 'resourcepack'
+}
+
 async function browseContent(projectType?: string) {
 	const currentInstance = instance.value
 	if (!currentInstance || currentInstance.content_locked) return
 	await router.push({
-		path: `/browse/${projectType ?? (currentInstance.loader === 'vanilla' ? 'resourcepack' : 'mod')}`,
+		path: `/browse/${projectType ?? getDefaultBrowseProjectType(currentInstance)}`,
 		query: { i: currentInstance.id },
 	})
 }
@@ -871,8 +924,16 @@ const handleRightClick = (event: MouseEvent) => {
 			action: () => void stopInstance(),
 		},
 		{
+			id: 'kill',
+			label: formatMessage(messages.kill),
+			icon: SkullIcon,
+			shown: localServer.value && playing.value,
+			tone: 'red',
+			action: () => void killLocalServer(),
+		},
+		{
 			id: 'play',
-			label: formatMessage(messages.play),
+			label: formatMessage(localServer.value ? messages.start : messages.play),
 			icon: PlayIcon,
 			shown: !playing.value && !currentInstance.content_locked,
 			tone: 'brand',
@@ -883,7 +944,7 @@ const handleRightClick = (event: MouseEvent) => {
 			id: 'edit',
 			label: formatMessage(messages.edit),
 			icon: EditIcon,
-			action: openSettings,
+			action: () => openSettings(),
 		},
 		getOpenFolderOption(currentInstance.id, () => showInstanceInFolder(currentInstance.id)),
 	])
@@ -894,6 +955,8 @@ provideInstancePage({
 	instance: instance as ComputedRef<GameInstance>,
 	linkedProject: linkedProjectV3,
 	isServerInstance,
+	isLocalServer: localServer,
+	localServerState: localServerStatus.state,
 	serverAddress,
 	serverStatus,
 	serverStatusLoading,
@@ -907,6 +970,7 @@ provideInstancePage({
 	refreshServerStatus,
 	play: startInstance,
 	stop: stopInstance,
+	kill: killLocalServer,
 	playServer: handlePlayServer,
 	openSettings,
 	browseContent,
@@ -928,6 +992,14 @@ watch(instanceId, (currentInstanceId, previousInstanceId) => {
 useAppEvent('instance', async (event) => {
 	if (event.instance_id !== instanceId.value || event.event !== 'removed') return
 	if (route.path !== '/') await router.push({ path: '/' })
+})
+
+watch(localServerStatus.state, (state, previous) => {
+	if (!localServer.value || previous === undefined || state === previous) return
+	if (state === 'stopped' || state === 'crashed') {
+		useInstanceConsole(instanceId.value).invalidate()
+		void queryClient.invalidateQueries({ queryKey: instanceKeys.logs(instanceId.value) })
+	}
 })
 
 useAppEvent('process', (event) => {

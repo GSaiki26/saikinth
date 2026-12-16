@@ -3,7 +3,6 @@ import {
 	CardIcon,
 	DatabaseBackupIcon,
 	ListIcon,
-	ModrinthIcon,
 	SettingsIcon,
 	ShieldIcon,
 	TextQuoteIcon,
@@ -94,7 +93,7 @@ export const serverSettingsTabDefinitions: ServerSettingsTabDefinition[] = [
 	{
 		id: 'admin-billing',
 		label: 'Admin Billing',
-		icon: ModrinthIcon,
+		icon: ShieldIcon,
 		color: 'orange',
 		href: ({ ownerId }) => `/admin/billing/${ownerId}`,
 		external: true,

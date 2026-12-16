@@ -3,14 +3,15 @@ use crate::event::InstancePayloadType;
 use crate::event::emit::emit_instance;
 use crate::state::instances::adapters::sqlite::instance_rows;
 use crate::state::{
-    CreateInstance, EditInstance, IconConfig, InstanceLink, InstanceMetadata,
-    InstanceSyncedOption, ModLoader, State,
+    CreateInstance, EditInstance, IconConfig, InstanceKind, InstanceLink,
+    InstanceMetadata, InstanceSyncedOption, ModLoader, State,
 };
 
 use std::future::Future;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn create(
+    kind: InstanceKind,
     name: String,
     game_version: String,
     modloader: ModLoader,
@@ -20,6 +21,7 @@ pub(crate) fn create(
     link: InstanceLink,
 ) -> impl Future<Output = crate::Result<InstanceMetadata>> + Send + 'static {
     Box::pin(create_inner(
+        kind,
         name,
         game_version,
         modloader,
@@ -33,6 +35,7 @@ pub(crate) fn create(
 #[tracing::instrument]
 #[allow(clippy::too_many_arguments)]
 async fn create_inner(
+    kind: InstanceKind,
     name: String,
     game_version: String,
     modloader: ModLoader,
@@ -49,6 +52,7 @@ async fn create_inner(
         CreateInstance {
             name,
             path: None,
+            kind,
             game_version,
             loader: modloader,
             loader_version,

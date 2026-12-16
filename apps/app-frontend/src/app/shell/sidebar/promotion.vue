@@ -64,25 +64,7 @@ function updateAdPosition() {
 		<ArrowBigUpDashIcon class="text-2xl" />
 		{{ formatMessage(messages.upgradeToModrinthPlus) }}
 	</a>
-	<div
-		ref="adsWrapper"
-		class="ad-parent relative flex w-full justify-center cursor-pointer bg-surface-1"
-	>
-		<a
-			href="https://modrinth.com/hosting?from=app-placeholder"
-			target="_blank"
-			class="flex max-h-[250px] min-h-[250px] min-w-[300px] max-w-[300px] flex-col gap-4 rounded-[inherit]"
-		>
-			<img
-				src="https://cdn.modrinth.com/hosting-oct-26-light.webp"
-				alt="Get your next server on Modrinth."
-				class="hidden rounded-[inherit] [.light_&]:block [.light-mode_&]:block"
-			/>
-			<img
-				src="https://cdn.modrinth.com/hosting-oct-26-dark.webp"
-				alt="Get your next server on Modrinth."
-				class="rounded-[inherit] [.light_&]:hidden [.light-mode_&]:hidden"
-			/>
-		</a>
+	<div ref="adsWrapper" class="ad-parent relative flex w-full justify-center bg-surface-1">
+		<div class="min-h-[250px] max-h-[250px] min-w-[300px] max-w-[300px]" aria-hidden="true" />
 	</div>
 </template>

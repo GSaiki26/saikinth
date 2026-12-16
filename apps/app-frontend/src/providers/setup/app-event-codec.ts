@@ -167,6 +167,24 @@ function normalizeInstallError(value: unknown): WireObject {
 	}
 }
 
+function normalizeDisabledClientOnlyContent(value: unknown): WireObject {
+	const content = wireObject(value)
+	return {
+		...content,
+		project_id: nullable(content.project_id),
+		name: nullable(content.name),
+	}
+}
+
+function normalizeLocalServerStatus(value: unknown): WireObject {
+	const status = wireObject(value)
+	return {
+		...status,
+		state: unitVariant(status.state),
+		exit_code: nullable(status.exit_code),
+	}
+}
+
 function normalizeInstallJob(value: unknown): WireObject {
 	const job = wireObject(value)
 	const display = job.display === undefined ? null : wireObject(job.display)
@@ -191,6 +209,9 @@ function normalizeInstallJob(value: unknown): WireObject {
 		rollback_error:
 			job.rollback_error === undefined ? null : normalizeInstallError(job.rollback_error),
 		finished: nullable(job.finished),
+		disabled_client_only: Array.isArray(job.disabled_client_only)
+			? job.disabled_client_only.map(normalizeDisabledClientOnlyContent)
+			: [],
 	}
 }
 
@@ -227,6 +248,8 @@ export function decodeAppEvent(payload: ArrayBuffer): AppEvent {
 				return { type: event.tag, payload: normalizeLogPayload(event.value) }
 			case 'ads_consent_required':
 				return { type: event.tag, payload: event.value }
+			case 'local_server':
+				return { type: event.tag, payload: normalizeLocalServerStatus(event.value) }
 			default:
 				throw new TypeError(`Unknown Postcard app event: ${event.tag}`)
 		}

@@ -8,24 +8,8 @@
 
 import './omorphia.css'
 
-import _FourOhFourNotFound from './branding/404.svg?component'
 // Branding
-import _ModrinthHostingColorIcon from './branding/hosting-icon.svg?component'
-import _BrowserWindowSuccessIllustration from './branding/illustrations/browser-window-success.svg?component'
-import _InviteBackgroundIllustration from './branding/illustrations/invite-bg.webp?url'
-import _ModrinthIcon from './branding/logo.svg?component'
-import _ModrinthPlusIcon from './branding/modrinth-plus.svg?component'
-import _ModrinthPlusColorIcon from './branding/plus-icon.svg?component'
-import _AngryRinthbot from './branding/rinthbot/angry.webp'
-import _AnnoyedRinthbot from './branding/rinthbot/annoyed.webp'
-import _ConfusedRinthbot from './branding/rinthbot/confused.webp'
-import _ExcitedRinthbot from './branding/rinthbot/excited.webp'
-import _LaughingRinthbot from './branding/rinthbot/laughing.webp'
-import _SadRinthbot from './branding/rinthbot/sad.webp'
-import _SleepingRinthbot from './branding/rinthbot/sleeping.webp'
-import _SobbingRinthbot from './branding/rinthbot/sobbing.webp'
-import _ThinkingRinthbot from './branding/rinthbot/thinking.webp'
-import _WavingRinthbot from './branding/rinthbot/waving.webp'
+import _SaikinthLogoImage from './branding/saikinth/logo-256.webp?url'
 // External Icons
 import _AppleIcon from './external/apple.svg?component'
 import _BlueskyIcon from './external/bluesky.svg?component'
@@ -86,23 +70,8 @@ import _NoMessagesIllustration from './illustrations/no-messages.svg?component'
 import _NoSearchResultIllustration from './illustrations/no-search-result.svg?component'
 import _NoTasksIllustration from './illustrations/no-tasks.svg?component'
 import _ServerInviteFriendsIllustration from './illustrations/server-invite-friends.png?url'
-export const ModrinthIcon = _ModrinthIcon
-export const BrowserWindowSuccessIllustration = _BrowserWindowSuccessIllustration
-export const InviteBackgroundIllustration = _InviteBackgroundIllustration
-export const FourOhFourNotFound = _FourOhFourNotFound
-export const ModrinthPlusIcon = _ModrinthPlusIcon
-export const ModrinthHostingColorIcon = _ModrinthHostingColorIcon
-export const ModrinthPlusColorIcon = _ModrinthPlusColorIcon
-export const AngryRinthbot = _AngryRinthbot
-export const AnnoyedRinthbot = _AnnoyedRinthbot
-export const ConfusedRinthbot = _ConfusedRinthbot
-export const ExcitedRinthbot = _ExcitedRinthbot
-export const LaughingRinthbot = _LaughingRinthbot
-export const SadRinthbot = _SadRinthbot
-export const SleepingRinthbot = _SleepingRinthbot
-export const SobbingRinthbot = _SobbingRinthbot
-export const ThinkingRinthbot = _ThinkingRinthbot
-export const WavingRinthbot = _WavingRinthbot
+/** Saikinth logo artwork (transparent, mostly black) — render it on a light tile. */
+export const SaikinthLogoImage = _SaikinthLogoImage
 export const PayPalColorIcon = _PayPalColorIcon
 export const VenmoColorIcon = _VenmoColorIcon
 export const DiscordColorIcon = _DiscordColorIcon

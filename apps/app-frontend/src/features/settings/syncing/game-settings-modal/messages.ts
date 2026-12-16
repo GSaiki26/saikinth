@@ -1017,8 +1017,8 @@ export const presentationMessages = defineMessages({
 		defaultMessage: 'Some of your instances cannot use this setting',
 	},
 	bucketLauncherControlled: {
-		id: 'app.settings.game-options.compatibility.reason.launcher-controlled',
-		defaultMessage: 'This setting is managed by Modrinth’s launch settings.',
+		id: 'app.settings.game-options.compatibility.reason.launcher-controlled-v2',
+		defaultMessage: 'This setting is managed by Saikinth’s launch settings.',
 	},
 })
 

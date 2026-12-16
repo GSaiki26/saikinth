@@ -148,10 +148,10 @@
 						<span class="flex items-center gap-2 font-semibold text-contrast">
 							<!-- TODO(backend): provide proper metadata for midas (MR+) subscriptions -->
 							<template v-if="subscription.price_id === 'a6eRm92L'">
-								<ModrinthPlusIcon class="h-7 w-min" />
+								<ProductLabel product="plus" class="text-xl" />
 							</template>
 							<template v-else-if="subscription.metadata?.type === 'pyro'">
-								<ModrinthServersIcon class="h-7 w-min" />
+								<ProductLabel product="hosting" class="text-xl" />
 							</template>
 							<template v-else-if="subscription.metadata?.type === 'medal'">
 								<span>Medal Trial Server</span>
@@ -206,7 +206,6 @@ import {
 	CheckIcon,
 	CurrencyIcon,
 	ExternalIcon,
-	ModrinthPlusIcon,
 	ReceiptIcon,
 	ServerIcon,
 	UserIcon,
@@ -222,6 +221,7 @@ import {
 	injectNotificationManager,
 	Input,
 	NewModal,
+	ProductLabel,
 	Toggle,
 	useFormatDateTime,
 	useRelativeTime,
@@ -231,7 +231,6 @@ import { DEFAULT_CREDIT_EMAIL_MESSAGE } from '@modrinth/utils/utils.ts'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 
-import ModrinthServersIcon from '~/components/brand/ModrinthServersIcon.vue'
 import AdminBillingChargeCard from '~/components/ui/admin/AdminBillingChargeCard.vue'
 
 const { addNotification } = injectNotificationManager()

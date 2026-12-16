@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { ModrinthIcon, ScaleIcon } from '@modrinth/assets'
+import { ScaleIcon, ShieldIcon } from '@modrinth/assets'
 import { defineMessages, useVIntl } from '@modrinth/ui'
 import { computed } from 'vue'
 
@@ -26,7 +26,7 @@ const messages = defineMessages({
 })
 const icon = computed(() =>
 	props.role === 'admin' || props.role === 'system'
-		? ModrinthIcon
+		? ShieldIcon
 		: props.role === 'moderator'
 			? ScaleIcon
 			: undefined,

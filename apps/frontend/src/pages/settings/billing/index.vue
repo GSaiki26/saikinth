@@ -96,7 +96,7 @@
 							</template>
 
 							<span v-else>{{ formatMessage(messages.midasUpsell) }}</span>
-							<ModrinthPlusIcon class="h-8 w-min text-contrast" />
+							<ProductLabel product="plus" class="text-2xl" />
 							<div class="flex flex-col gap-2">
 								<span class="font-bold">{{ formatMessage(messages.midasBenefitsTitle) }}</span>
 								<div class="flex items-center gap-2">
@@ -299,7 +299,7 @@
 						<div class="flex flex-col justify-between gap-4">
 							<div class="flex flex-col gap-4">
 								<div class="flex flex-wrap items-center gap-3">
-									<ModrinthServersIcon class="flex h-8 w-fit text-contrast" />
+									<ProductLabel product="hosting" class="text-2xl" />
 									<span
 										v-if="subscription.isInactive"
 										class="inline-flex shrink-0 items-center rounded-full bg-highlight-red px-2.5 py-0.5 text-sm font-medium text-red"
@@ -781,7 +781,6 @@ import {
 	ArrowBigUpDashIcon,
 	CheckCircleIcon,
 	EditIcon,
-	ModrinthPlusIcon,
 	MoreVerticalIcon,
 	PlusIcon,
 	RightArrowIcon,
@@ -804,6 +803,7 @@ import {
 	injectNotificationManager,
 	isWithinServerResubscribeWindow,
 	paymentMethodMessages,
+	ProductLabel,
 	PurchaseModal,
 	ResubscribeModal,
 	ServerListing,
@@ -819,7 +819,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useIntervalFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
-import ModrinthServersIcon from '~/components/brand/ModrinthServersIcon.vue'
 import ServersUpgradeModalWrapper from '~/components/ui/servers/ServersUpgradeModalWrapper.vue'
 type Subscription = Labrinth.Billing.Internal.UserSubscription
 type Product = Labrinth.Billing.Internal.Product

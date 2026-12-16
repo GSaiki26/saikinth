@@ -7,11 +7,6 @@
 			aria-hidden="true"
 		>
 			<img
-				:src="InviteBackgroundIllustration"
-				class="absolute inset-0 size-full scale-[2] object-cover object-[center_25%]"
-				alt=""
-			/>
-			<img
 				v-if="instanceIcon"
 				:src="instanceIcon"
 				class="absolute -inset-1/2 size-[200%] object-cover opacity-90 blur-[160px] saturate-200 [mix-blend-mode:color]"
@@ -143,7 +138,6 @@
 import {
 	CircleAlertIcon,
 	ExternalIcon,
-	InviteBackgroundIllustration,
 	LoaderCircleIcon,
 	ScaleIcon,
 	UserPlusIcon,

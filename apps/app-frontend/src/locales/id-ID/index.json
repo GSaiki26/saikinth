@@ -158,9 +158,6 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Sembunyikan label nama"
   },
-  "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimalkan aplikasi Modrinth saat Minecraft diluncurkan."
-  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimalkan aplikasi"
   },
@@ -337,9 +334,6 @@
   },
   "app.home.jump-back-in.new-instance": {
     "message": "Instans baru"
-  },
-  "app.hosting.update-required.title": {
-    "message": "Modrinth App membutuhkan pembaruan"
   },
   "app.install.phase.downloading_content": {
     "message": "Mengunduh konten"
@@ -670,15 +664,6 @@
   },
   "app.skins.title": {
     "message": "Pemilih rupa"
-  },
-  "app.update-popup.body.download-complete": {
-    "message": "Modrinth App v{version} telah selesai mengunduh. Muat ulang untuk memperbarui sekarang, atau secara otomatis saat Anda menutup Modrinth App."
-  },
-  "app.update-popup.body.linux": {
-    "message": "Modrinth App v{version} tersedia. Gunakan pengelola paket Anda untuk memperbarui dan mendapatkan fitur-fitur dan perbaikan terbaru!"
-  },
-  "app.update-popup.body.metered": {
-    "message": "Modrinth App v{version} sudah tersedia! Karena Anda saat ini sedang berada dalam jaringan terukur, kami tidak mengunduhnya secara otomatis."
   },
   "app.update-popup.changelog": {
     "message": "Catatan perubahan"

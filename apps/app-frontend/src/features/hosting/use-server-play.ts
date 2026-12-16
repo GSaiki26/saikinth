@@ -21,6 +21,7 @@ import {
 	linkedServerMetadata,
 	useLinkedServerCache,
 } from '@/features/instances/linked-server/use-linked-server'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import {
 	enableInstanceSandbox,
 	type InstallSandboxChoice,
@@ -123,6 +124,7 @@ export function useServerPlay(modals: Ref<ServerPlayModals | undefined>) {
 	async function findInstance(target: LaunchTarget) {
 		return (await list()).find(
 			(instance) =>
+				!isLocalServer(instance) &&
 				instance.shared_instance?.id === target.sharedInstanceId &&
 				instance.shared_instance.linked_user_id === target.userId,
 		)

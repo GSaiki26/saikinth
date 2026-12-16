@@ -2,8 +2,8 @@ use crate::LabrinthError;
 use crate::api::pack::import::ImportLauncherType;
 use crate::api::pack::install_from::{CreatePackInstance, CreatePackLocation};
 use crate::state::{
-    IconConfig, InstanceInstallStage, InstanceLink, InstanceMetadata,
-    ModLoader, SharedInstanceRole,
+    IconConfig, InstanceInstallStage, InstanceKind, InstanceLink,
+    InstanceMetadata, ModLoader, SharedInstanceRole,
 };
 use anyhow::bail;
 use chrono::{DateTime, Utc};
@@ -39,6 +39,9 @@ pub struct InstallJobState {
     pub error: Option<InstallErrorView>,
     #[serde(default)]
     pub rollback_error: Option<InstallErrorView>,
+    /// Client-only content the job installed disabled on a local server.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_client_only: Vec<DisabledClientOnlyContent>,
 }
 
 impl InstallJobState {
@@ -73,6 +76,7 @@ impl InstallJobState {
             rollback: None,
             error: None,
             rollback_error: None,
+            disabled_client_only: Vec::new(),
         }
     }
 
@@ -183,6 +187,8 @@ pub struct InstallInstanceIcon {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum InstallRequest {
     CreateInstance {
+        #[serde(default)]
+        kind: InstanceKind,
         name: String,
         game_version: String,
         loader: ModLoader,
@@ -212,6 +218,9 @@ pub enum InstallRequest {
         /// When set, use this icon instead of copying the source instance icon.
         #[serde(default)]
         icon: Option<InstallInstanceIcon>,
+        /// When set, the copy is a local server that only receives this content.
+        #[serde(default)]
+        local_server: Option<LocalServerCopyPlan>,
     },
     InstallExistingInstance {
         instance_id: String,
@@ -230,6 +239,33 @@ pub enum InstallRequest {
         instance_id: String,
         updates: Vec<ContentUpdateSelection>,
     },
+}
+
+/// Content chosen for a local server created from a client instance.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+pub struct LocalServerCopyPlan {
+    /// Managed content paths of the source instance, as stored on disk.
+    pub content_paths: Vec<String>,
+    /// Top-level folders of the source instance copied verbatim.
+    pub copied_folders: Vec<String>,
+    /// Mods copied disabled because their project does not support servers.
+    #[serde(default)]
+    pub disabled_client_only: Vec<DisabledClientOnlyContent>,
+}
+
+/// Content installed disabled on a local server because it only works on
+/// the client.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "export-ts",
+    derive(ts_rs::TS, postcard_bindgen::PostcardBindings)
+)]
+pub struct DisabledClientOnlyContent {
+    /// Content path without the `.disabled` suffix, as accepted by the
+    /// commands that enable content.
+    pub path: String,
+    pub project_id: Option<String>,
+    pub name: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -823,4 +859,7 @@ pub struct InstallJobSnapshot {
     pub created: String,
     pub modified: String,
     pub finished: Option<String>,
+    /// Client-only content installed disabled on a local server. Filled once
+    /// the job has installed it; empty for client instances.
+    pub disabled_client_only: Vec<DisabledClientOnlyContent>,
 }

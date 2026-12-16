@@ -8,7 +8,7 @@ import {
 	TwitterIcon,
 	YouTubeIcon,
 } from '@modrinth/assets'
-import { Button, ButtonLink } from '@modrinth/ui'
+import { Button, ButtonLink, SaikinthTextLogo } from '@modrinth/ui'
 import {
 	AutoLink,
 	defineMessage,
@@ -19,8 +19,6 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { commonSettingsMessages } from '@modrinth/ui/src/utils/common-messages.js'
-
-import TextLogo from '~/components/brand/TextLogo.vue'
 
 const flags = useFeatureFlags()
 const { formatMessage } = useVIntl()
@@ -280,7 +278,10 @@ function developerModeIncrement() {
 							@click="developerModeIncrement()"
 						>
 							<span class="inline-flex">
-								<TextLogo aria-hidden="true" class="text-logo h-6 w-auto text-contrast lg:h-8" />
+								<SaikinthTextLogo
+									aria-hidden="true"
+									class="text-logo h-6 text-lg text-contrast lg:h-8 lg:text-2xl"
+								/>
 							</span>
 						</Button>
 						<ButtonLink

@@ -88,9 +88,9 @@ const messages = defineMessages({
 			'{count, plural, one {Unpublishing shared instance} other {Unpublishing # shared instances}}',
 	},
 	unpublishBody: {
-		id: 'app.library.unpublish-shared-instance.modal.admonition-body',
+		id: 'app.library.unpublish-shared-instance.modal.admonition-body-v2',
 		defaultMessage:
-			"{count, plural, one {This deletes the shared instance from Modrinth's servers. People using it in the Modrinth App will stop receiving updates, and it will be removed from your library.} other {This deletes these shared instances from Modrinth's servers. People using them in the Modrinth App will stop receiving updates, and they will be removed from your library.}}",
+			"{count, plural, one {This deletes the shared instance from Modrinth's servers. People using it will stop receiving updates, and it will be removed from your library.} other {This deletes these shared instances from Modrinth's servers. People using them will stop receiving updates, and they will be removed from your library.}}",
 	},
 	leaveHeader: {
 		id: 'app.library.leave-shared-instance.modal.header',
