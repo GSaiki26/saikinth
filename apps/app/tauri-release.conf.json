@@ -1,1 +1,22 @@
-{}
+{
+	"bundle": {
+		"createUpdaterArtifacts": true
+	},
+	"build": {
+		"features": ["updater"]
+	},
+	"app": {
+		"security": {
+			"capabilities": ["core", "plugins", "updater"]
+		}
+	},
+	"plugins": {
+		"updater": {
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE1NTg5RDVEMTQzRUI2Q0IKUldUTHRqNFVYWjFZRmJyK2dKQ3lodk5CeTAwbi92VUJFUy9RNUVXSWFiQVF5c0FJYm9ubm1YckcK",
+			"endpoints": ["https://github.com/GSaiki26/saikinth/releases/latest/download/latest.json"],
+			"windows": {
+				"installMode": "quiet"
+			}
+		}
+	}
+}

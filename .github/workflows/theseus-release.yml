@@ -1,23 +1,24 @@
-name: Modrinth App release
+name: Saikinth release
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: ['Modrinth App build']
+    workflows: ['Saikinth build']
     types: [completed]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/prod' }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 permissions: {}
 
 jobs:
   release:
-    name: Release Modrinth App
+    name: Release Saikinth
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       startsWith(github.event.workflow_run.head_branch, 'v')
-    runs-on: namespace-profile-medium-amd64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       actions: read
@@ -28,24 +29,28 @@ jobs:
       WINDOWS_X64_BUNDLE_ARTIFACT_NAME: App bundle (x86_64-pc-windows-msvc)
       WINDOWS_ARM64_BUNDLE_ARTIFACT_NAME: App bundle (aarch64-pc-windows-msvc)
       MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME: App bundle (universal-apple-darwin)
-      LAUNCHER_FILES_BUCKET_BASE_URL: https://launcher-files.modrinth.com
+      REPOSITORY: ${{ github.repository }}
 
     steps:
       - name: Check out code
-        uses: namespacelabs/nscloud-checkout-action@66f2dc6f6c42a8ac6c4e53473c4840006822831e # v9.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
 
       - name: Verify ref is a tag
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          tag_sha=$(gh api "repos/${{ github.repository }}/git/refs/tags/${VERSION_TAG}" --jq '.object.sha' 2>/dev/null || true)
+          set -euo pipefail
+          tag_sha=$(gh api "repos/${REPOSITORY}/git/refs/tags/${VERSION_TAG}" --jq '.object.sha' 2>/dev/null || true)
           if [ -z "$tag_sha" ]; then
             echo "::error::${VERSION_TAG} is not a git tag in this repo"
             exit 1
           fi
           if [ "$tag_sha" != "$HEAD_SHA" ]; then
-            commit_sha=$(gh api "repos/${{ github.repository }}/git/tags/${tag_sha}" --jq '.object.sha' 2>/dev/null || echo "$tag_sha")
+            commit_sha=$(gh api "repos/${REPOSITORY}/git/tags/${tag_sha}" --jq '.object.sha' 2>/dev/null || echo "$tag_sha")
             if [ "$commit_sha" != "$HEAD_SHA" ]; then
               echo "::error::Tag ${VERSION_TAG} (${commit_sha}) does not match build head_sha (${HEAD_SHA})"
               exit 1
@@ -53,13 +58,17 @@ jobs:
           fi
           echo "Verified ${VERSION_TAG} is a tag pointing at ${HEAD_SHA}"
 
-      - name: Download Modrinth App artifacts
+      - name: Read product name
+        run: |
+          set -euo pipefail
+          PRODUCT_NAME="$(jq -er '.productName' apps/app/tauri.conf.json)"
+          echo "PRODUCT_NAME=${PRODUCT_NAME}" >> "$GITHUB_ENV"
+
+      - name: Download app artifacts
         uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           workflow: theseus-build.yml
-          workflow_conclusion: success
-          event: push
-          branch: ${{ env.VERSION_TAG }}
+          run_id: ${{ github.event.workflow_run.id }}
           use_unzip: true
 
       - name: Extract app changelog
@@ -67,126 +76,121 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ env.VERSION_TAG }}
         run: |
-          LAST_GITHUB_RELEASE_PUBLISHED_AT=$(gh api "repos/${{ github.repository }}/releases/latest" --jq '.published_at // ""' 2>/dev/null || true)
+          set -euo pipefail
+          LAST_GITHUB_RELEASE_PUBLISHED_AT=$(gh api "repos/${REPOSITORY}/releases/latest" --jq '.published_at // ""' 2>/dev/null || true)
           LAST_GITHUB_RELEASE_PUBLISHED_AT="$LAST_GITHUB_RELEASE_PUBLISHED_AT" npx --yes tsx scripts/build-theseus-release-notes.ts
 
-      - name: Generate version manifest
+      - name: Stage release assets
         run: |
-          # Reference: https://tauri.app/plugin/updater/#server-support
+          set -euo pipefail
+          VERSION="${VERSION_TAG#v}"
+          ASSET_PREFIX="${PRODUCT_NAME// /-}"
+          mkdir release-assets
+
+          stage() {
+            cp "$1" "release-assets/$2"
+            if [ -n "${3:-}" ]; then
+              cp "$1.sig" "release-assets/$2.sig"
+            fi
+          }
+
+          LINUX_X64="${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle"
+          LINUX_ARM64="${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle"
+          WINDOWS_X64="${WINDOWS_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/nsis"
+          WINDOWS_ARM64="${WINDOWS_ARM64_BUNDLE_ARTIFACT_NAME}/aarch64-pc-windows-msvc/release/bundle/nsis"
+          MACOS="${MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME}/universal-apple-darwin/release/bundle"
+
+          stage "${WINDOWS_X64}/${PRODUCT_NAME}_${VERSION}_x64-setup.exe" "${ASSET_PREFIX}_${VERSION}_x64-setup.exe" sig
+          stage "${WINDOWS_ARM64}/${PRODUCT_NAME}_${VERSION}_arm64-setup.exe" "${ASSET_PREFIX}_${VERSION}_arm64-setup.exe" sig
+          stage "${MACOS}/macos/${PRODUCT_NAME}.app.tar.gz" "${ASSET_PREFIX}_${VERSION}_universal.app.tar.gz" sig
+          stage "${MACOS}/dmg/${PRODUCT_NAME}_${VERSION}_universal.dmg" "${ASSET_PREFIX}_${VERSION}_universal.dmg"
+          stage "${LINUX_X64}/appimage/${PRODUCT_NAME}_${VERSION}_amd64.AppImage" "${ASSET_PREFIX}_${VERSION}_amd64.AppImage" sig
+          stage "${LINUX_X64}/deb/${PRODUCT_NAME}_${VERSION}_amd64.deb" "${ASSET_PREFIX}_${VERSION}_amd64.deb"
+          stage "${LINUX_X64}/rpm/${PRODUCT_NAME}-${VERSION}-1.x86_64.rpm" "${ASSET_PREFIX}-${VERSION}-1.x86_64.rpm"
+          stage "${LINUX_ARM64}/appimage/${PRODUCT_NAME}_${VERSION}_aarch64.AppImage" "${ASSET_PREFIX}_${VERSION}_aarch64.AppImage" sig
+          stage "${LINUX_ARM64}/deb/${PRODUCT_NAME}_${VERSION}_arm64.deb" "${ASSET_PREFIX}_${VERSION}_arm64.deb"
+          stage "${LINUX_ARM64}/rpm/${PRODUCT_NAME}-${VERSION}-1.aarch64.rpm" "${ASSET_PREFIX}-${VERSION}-1.aarch64.rpm"
+
+          echo "ASSET_PREFIX=${ASSET_PREFIX}" >> "$GITHUB_ENV"
+
+      - name: Generate updater manifest
+        run: |
+          set -euo pipefail
+          # Reference: https://v2.tauri.app/plugin/updater/#static-json-file
+          VERSION="${VERSION_TAG#v}"
           jq -nc \
-            --arg versionTag "${VERSION_TAG#v}" \
+            --arg version "$VERSION" \
+            --arg baseUrl "https://github.com/${REPOSITORY}/releases/download/${VERSION_TAG}" \
+            --arg prefix "$ASSET_PREFIX" \
             --rawfile releaseNotes release-notes.md \
-            --rawfile macOsAarch64UpdateArtifactSignature "${MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME}/universal-apple-darwin/release/bundle/macos/Modrinth App.app.tar.gz.sig" \
-            --rawfile macOsX64UpdateArtifactSignature "${MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME}/universal-apple-darwin/release/bundle/macos/Modrinth App.app.tar.gz.sig" \
-            --rawfile linuxX64UpdateArtifactSignature "${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/appimage/Modrinth App_${VERSION_TAG#v}_amd64.AppImage.tar.gz.sig" \
-            --rawfile linuxArm64UpdateArtifactSignature "${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle/appimage/Modrinth App_${VERSION_TAG#v}_aarch64.AppImage.tar.gz.sig" \
-            --rawfile windowsX64UpdateArtifactSignature "${WINDOWS_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/nsis/Modrinth App_${VERSION_TAG#v}_x64-setup.nsis.zip.sig" \
-            --rawfile windowsArm64UpdateArtifactSignature "${WINDOWS_ARM64_BUNDLE_ARTIFACT_NAME}/aarch64-pc-windows-msvc/release/bundle/nsis/Modrinth App_${VERSION_TAG#v}_arm64-setup.nsis.zip.sig" \
-          '{
-            "version": $versionTag,
+            --rawfile macOsSignature "release-assets/${ASSET_PREFIX}_${VERSION}_universal.app.tar.gz.sig" \
+            --rawfile linuxX64Signature "release-assets/${ASSET_PREFIX}_${VERSION}_amd64.AppImage.sig" \
+            --rawfile linuxArm64Signature "release-assets/${ASSET_PREFIX}_${VERSION}_aarch64.AppImage.sig" \
+            --rawfile windowsX64Signature "release-assets/${ASSET_PREFIX}_${VERSION}_x64-setup.exe.sig" \
+            --rawfile windowsArm64Signature "release-assets/${ASSET_PREFIX}_${VERSION}_arm64-setup.exe.sig" \
+          'def asset($name): $baseUrl + "/" + ($name | @uri);
+          {
+            "version": $version,
             "notes": $releaseNotes,
             "pub_date": now | todateiso8601,
             "platforms": {
               "darwin-aarch64": {
-                "signature": $macOsAarch64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/macos/\("Modrinth App.app.tar.gz")",
-                "install_urls": [@uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/macos/\("Modrinth App_" + $versionTag + "_universal.dmg")"]
+                "signature": $macOsSignature,
+                "url": asset($prefix + "_" + $version + "_universal.app.tar.gz"),
+                "install_urls": [asset($prefix + "_" + $version + "_universal.dmg")]
               },
               "darwin-x86_64": {
-                "signature": $macOsX64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/macos/\("Modrinth App.app.tar.gz")",
-                "install_urls": [@uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/macos/\("Modrinth App_" + $versionTag + "_universal.dmg")"]
+                "signature": $macOsSignature,
+                "url": asset($prefix + "_" + $version + "_universal.app.tar.gz"),
+                "install_urls": [asset($prefix + "_" + $version + "_universal.dmg")]
               },
               "linux-x86_64": {
-                "signature": $linuxX64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_amd64.AppImage.tar.gz")",
+                "signature": $linuxX64Signature,
+                "url": asset($prefix + "_" + $version + "_amd64.AppImage"),
                 "install_urls": [
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_amd64.deb")",
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_amd64.AppImage")",
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App-" + $versionTag + "-1.x86_64.rpm")"
+                  asset($prefix + "_" + $version + "_amd64.deb"),
+                  asset($prefix + "_" + $version + "_amd64.AppImage"),
+                  asset($prefix + "-" + $version + "-1.x86_64.rpm")
                 ]
               },
               "linux-aarch64": {
-                "signature": $linuxArm64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_aarch64.AppImage.tar.gz")",
+                "signature": $linuxArm64Signature,
+                "url": asset($prefix + "_" + $version + "_aarch64.AppImage"),
                 "install_urls": [
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_arm64.deb")",
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App_" + $versionTag + "_aarch64.AppImage")",
-                  @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/linux/\("Modrinth App-" + $versionTag + "-1.aarch64.rpm")"
+                  asset($prefix + "_" + $version + "_arm64.deb"),
+                  asset($prefix + "_" + $version + "_aarch64.AppImage"),
+                  asset($prefix + "-" + $version + "-1.aarch64.rpm")
                 ]
               },
               "windows-x86_64": {
-                "signature": $windowsX64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/windows/\("Modrinth App_" + $versionTag + "_x64-setup.nsis.zip")",
-                "install_urls": [@uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/windows/\("Modrinth App_" + $versionTag + "_x64-setup.exe")"]
+                "signature": $windowsX64Signature,
+                "url": asset($prefix + "_" + $version + "_x64-setup.exe"),
+                "install_urls": [asset($prefix + "_" + $version + "_x64-setup.exe")]
               },
               "windows-aarch64": {
-                "signature": $windowsArm64UpdateArtifactSignature,
-                "url": @uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/windows/\("Modrinth App_" + $versionTag + "_arm64-setup.nsis.zip")",
-                "install_urls": [@uri "${{ env.LAUNCHER_FILES_BUCKET_BASE_URL }}/versions/\($versionTag)/windows/\("Modrinth App_" + $versionTag + "_arm64-setup.exe")"]
+                "signature": $windowsArm64Signature,
+                "url": asset($prefix + "_" + $version + "_arm64-setup.exe"),
+                "install_urls": [asset($prefix + "_" + $version + "_arm64-setup.exe")]
               }
             }
-          }' > updates.json
+          }' > release-assets/latest.json
 
-          echo "Generated manifest for version ${VERSION_TAG}:"
-          cat updates.json
-
-      - name: Upload release artifacts
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.LAUNCHER_FILES_BUCKET_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.LAUNCHER_FILES_BUCKET_SECRET_ACCESS_KEY }}
-          AWS_BUCKET: ${{ secrets.LAUNCHER_FILES_BUCKET_NAME }}
-          AWS_REGION: ${{ secrets.LAUNCHER_FILES_BUCKET_REGION }}
-          AWS_ENDPOINT_URL: ${{ secrets.LAUNCHER_FILES_BUCKET_ENDPOINT_URL }}
-          AWS_PAGER: ''
-          # Work around incompatible checksum behavior with some S3-like object storage providers,
-          # such as Cloudflare R2. See:
-          # - https://developers.cloudflare.com/r2/examples/aws/aws-cli/
-          # - https://developers.cloudflare.com/r2/examples/aws/aws-sdk-java/
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-        run: |
-          for macosBundleType in 'macos' 'dmg'; do
-            aws s3 cp --recursive \
-              "${MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME}/universal-apple-darwin/release/bundle/${macosBundleType}" \
-              "s3://${AWS_BUCKET}/versions/${VERSION_TAG#v}/macos"
-          done
-
-          for linuxBundleType in 'appimage' 'deb' 'rpm'; do
-            aws s3 cp --recursive \
-              "${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/${linuxBundleType}" \
-              "s3://${AWS_BUCKET}/versions/${VERSION_TAG#v}/linux"
-            aws s3 cp --recursive \
-              "${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle/${linuxBundleType}" \
-              "s3://${AWS_BUCKET}/versions/${VERSION_TAG#v}/linux"
-          done
-
-          for windowsBundleType in 'nsis'; do
-            aws s3 cp --recursive \
-              "${WINDOWS_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/${windowsBundleType}" \
-              "s3://${AWS_BUCKET}/versions/${VERSION_TAG#v}/windows"
-            aws s3 cp --recursive \
-              "${WINDOWS_ARM64_BUNDLE_ARTIFACT_NAME}/aarch64-pc-windows-msvc/release/bundle/${windowsBundleType}" \
-              "s3://${AWS_BUCKET}/versions/${VERSION_TAG#v}/windows"
-          done
-
-          aws s3 cp updates.json "s3://${AWS_BUCKET}"
+          echo "Generated updater manifest for ${VERSION_TAG}:"
+          cat release-assets/latest.json
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${VERSION_TAG#v}"
-
+          set -euo pipefail
+          prerelease_flag=()
+          if [[ "${VERSION_TAG#v}" == *-* ]]; then
+            prerelease_flag=(--prerelease)
+          fi
           gh release create "$VERSION_TAG" \
-            --title "Modrinth App ${VERSION}" \
+            --repo "$REPOSITORY" \
+            --verify-tag \
+            "${prerelease_flag[@]}" \
+            --title "${PRODUCT_NAME} ${VERSION_TAG#v}" \
             --notes-file release-notes.md \
-            "${WINDOWS_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/nsis/Modrinth App_${VERSION}_x64-setup.exe" \
-            "${WINDOWS_ARM64_BUNDLE_ARTIFACT_NAME}/aarch64-pc-windows-msvc/release/bundle/nsis/Modrinth App_${VERSION}_arm64-setup.exe" \
-            "${MACOS_UNIVERSAL_BUNDLE_ARTIFACT_NAME}/universal-apple-darwin/release/bundle/dmg/Modrinth App_${VERSION}_universal.dmg" \
-            "${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/appimage/Modrinth App_${VERSION}_amd64.AppImage" \
-            "${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/deb/Modrinth App_${VERSION}_amd64.deb" \
-            "${LINUX_X64_BUNDLE_ARTIFACT_NAME}/release/bundle/rpm/Modrinth App-${VERSION}-1.x86_64.rpm" \
-            "${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle/appimage/Modrinth App_${VERSION}_aarch64.AppImage" \
-            "${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle/deb/Modrinth App_${VERSION}_arm64.deb" \
-            "${LINUX_ARM64_BUNDLE_ARTIFACT_NAME}/release/bundle/rpm/Modrinth App-${VERSION}-1.aarch64.rpm"
+            release-assets/*
