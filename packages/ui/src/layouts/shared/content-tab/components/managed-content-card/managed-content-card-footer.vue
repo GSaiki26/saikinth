@@ -16,7 +16,7 @@ import { useFormatDateTime } from '#ui/composables/format-date-time'
 import { useRelativeTime } from '#ui/composables/how-ago'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 
-import type { ManagedContentCardData } from '../../types'
+import type { ManagedContentAction, ManagedContentCardData } from '../../types'
 
 const props = withDefaults(
 	defineProps<{
@@ -24,9 +24,11 @@ const props = withDefaults(
 		showPrimaryAction?: boolean
 		disabled?: boolean
 		disabledText?: string
+		action?: ManagedContentAction
 	}>(),
 	{
 		showPrimaryAction: false,
+		action: undefined,
 		disabled: false,
 		disabledText: undefined,
 	},
@@ -102,6 +104,7 @@ const timestampTooltip = computed(() =>
 
 const showAction = computed(
 	() =>
+		!props.action &&
 		props.showPrimaryAction &&
 		(props.data.kind === 'modpack'
 			? !!props.data.versionNumber && props.data.canSwitchVersion !== false
@@ -193,6 +196,18 @@ const showAction = computed(
 							: formatMessage(messages.updateAvailable)
 				}}
 			</span>
+		</Button>
+		<Button
+			v-if="action"
+			v-tooltip="action.tooltip"
+			type="quiet"
+			color="green"
+			:disabled="disabled || action.disabled"
+			class="w-full shadow-[0_0_0_1px_var(--surface-5)] @[480px]:w-auto @[480px]:shadow-none"
+			@click="action.run($event)"
+		>
+			<component :is="action.icon" v-if="action.icon" aria-hidden="true" />
+			<span>{{ action.label }}</span>
 		</Button>
 	</div>
 </template>

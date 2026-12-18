@@ -9,13 +9,25 @@ import type {
 	ContentCardTableItem,
 	ContentItem,
 	ContentSide,
+	ManagedContentAction,
 	ManagedContentCardData,
+	ManagedContentStatus,
 } from '../types'
 
 export interface ManagedContentData {
+	/** Stable identity of the card when several are shown, such as a modpack layer id. */
+	id?: string
 	card: ManagedContentCardData
 	disabled?: boolean
 	disabledText?: string
+	/** Hides the installation settings button on this card even when the context provides one. */
+	hideSettings?: boolean
+	/** Extra actions shown in an overflow menu on this card. */
+	overflowOptions?: ButtonMenuOption[]
+	/** State shown next to the card's title. */
+	status?: ManagedContentStatus
+	/** Footer action of this card, replacing the context's primary action. */
+	action?: ManagedContentAction
 }
 
 export interface ContentDependencyWarning {
@@ -33,7 +45,10 @@ export interface ContentManagerContext {
 	error: Ref<Error | null>
 
 	// Managed content
-	managedContent: Ref<ManagedContentData | null> | ComputedRef<ManagedContentData | null>
+	/** A single managed content card. Ignored when `managedContents` is provided. */
+	managedContent?: Ref<ManagedContentData | null> | ComputedRef<ManagedContentData | null>
+	/** One card per managed content source, such as each modpack layer, in display order. */
+	managedContents?: Ref<ManagedContentData[]> | ComputedRef<ManagedContentData[]>
 	isPackLocked: Ref<boolean> | ComputedRef<boolean>
 
 	// Guards
@@ -81,10 +96,10 @@ export interface ContentManagerContext {
 	) => Promise<void>
 
 	// Managed-content actions (optional)
-	runManagedContentPrimaryAction?: (event?: MouseEvent) => void
-	viewManagedContent?: () => void
+	runManagedContentPrimaryAction?: (event?: MouseEvent, managed?: ManagedContentData) => void
+	viewManagedContent?: (managed?: ManagedContentData) => void
 	unlinkModpack?: () => void
-	openManagedContentSettings?: () => void
+	openManagedContentSettings?: (managed?: ManagedContentData) => void
 
 	// Switch version (optional)
 	switchVersion?: (item: ContentItem) => void

@@ -59,7 +59,7 @@ import {
 	useContentSelection,
 	useContentSort,
 } from './composables'
-import { injectContentManager } from './providers/content-manager'
+import { injectContentManager, type ManagedContentData } from './providers/content-manager'
 import type { ContentActionWarning, ContentCardTableItem, ContentItem } from './types'
 
 const { formatMessage } = useVIntl()
@@ -163,6 +163,12 @@ const messages = defineMessages({
 })
 
 const ctx = injectContentManager()
+const managedContents = computed<ManagedContentData[]>(() => {
+	if (ctx.managedContents) return ctx.managedContents.value
+	const single = ctx.managedContent?.value
+	return single ? [single] : []
+})
+const hasManagedContent = computed(() => managedContents.value.length > 0)
 const skipNonEssentialWarnings = computed(() => ctx.skipNonEssentialWarnings?.value ?? false)
 
 function getItemId(item: ContentItem) {
@@ -384,6 +390,7 @@ const tableItems = computed<ContentCardTableItem[]>(() => {
 			installing: item.installing === true,
 			installProgress: item.installProgress,
 			hasUpdate: base.hasUpdate ?? item.has_update,
+			modified: base.modified ?? item.provenance === 'override',
 			isClientOnly: clientWarning !== null,
 			clientWarning,
 			hideDelete: base.hideDelete,
@@ -1038,21 +1045,25 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
 
 			<template v-else>
 				<ManagedContentCard
-					v-if="ctx.managedContent.value"
-					:data="ctx.managedContent.value.card"
-					:disabled="ctx.managedContent.value.disabled"
-					:disabled-text="ctx.managedContent.value.disabledText"
+					v-for="(managed, index) in managedContents"
+					:key="managed.id ?? index"
+					:data="managed.card"
+					:disabled="managed.disabled"
+					:disabled-text="managed.disabledText"
 					:show-view-content="!!ctx.viewManagedContent"
-					:show-settings="!!ctx.openManagedContentSettings"
+					:show-settings="!!ctx.openManagedContentSettings && !managed.hideSettings"
 					:show-primary-action="!!ctx.runManagedContentPrimaryAction"
-					@view-content="ctx.viewManagedContent?.()"
-					@settings="ctx.openManagedContentSettings?.()"
-					@primary-action="ctx.runManagedContentPrimaryAction?.($event)"
+					:overflow-options="managed.overflowOptions"
+					:status="managed.status"
+					:action="managed.action"
+					@view-content="ctx.viewManagedContent?.(managed)"
+					@settings="ctx.openManagedContentSettings?.(managed)"
+					@primary-action="ctx.runManagedContentPrimaryAction?.($event, managed)"
 				/>
 
 				<template v-if="ctx.items.value.length > 0">
 					<div class="flex flex-col gap-2">
-						<span v-if="ctx.managedContent.value" class="mb-2 text-xl font-semibold text-contrast">
+						<span v-if="hasManagedContent" class="mb-2 text-xl font-semibold text-contrast">
 							{{ formatMessage(messages.additionalContent) }}
 						</span>
 
@@ -1219,15 +1230,13 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
 					<template #heading>
 						{{
 							formatMessage(
-								ctx.managedContent.value
-									? messages.noExtraContentInstalled
-									: messages.noContentInstalled,
+								hasManagedContent ? messages.noExtraContentInstalled : messages.noContentInstalled,
 							)
 						}}
 					</template>
 					<template #description>
 						{{
-							ctx.managedContent.value
+							hasManagedContent
 								? formatMessage(messages.emptyModpackHint)
 								: formatMessage(messages.emptyHint, {
 										contentType: formatContentTypeSentence(
@@ -1421,7 +1430,7 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
 			v-if="ctx.unlinkModpack"
 			ref="confirmUnlinkModal"
 			:server="ctx.deletionContext === 'server'"
-			:backup-tip="ctx.managedContent.value?.card.manager.name"
+			:backup-tip="managedContents[0]?.card.manager.name"
 			:action-disabled="ctx.isBusy.value"
 			:action-disabled-tooltip="ctx.busyMessage?.value ?? undefined"
 			@unlink="ctx.unlinkModpack!()"

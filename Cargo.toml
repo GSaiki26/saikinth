@@ -159,6 +159,7 @@ lz4_flex = { version = "0.14.0", default-features = false, features = [
   "safe-encode",
   "std",
 ] }
+md-5 = { version = "0.11.0", default-features = false }
 minecraft-meta-manifest = { path = "packages/minecraft-meta-manifest" }
 minecraft-meta-model = { path = "packages/minecraft-meta-model" }
 modrinth-app-analytics-sdk = { path = "packages/modrinth-app-analytics-sdk" }

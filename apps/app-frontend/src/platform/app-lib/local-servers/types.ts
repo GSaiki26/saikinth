@@ -54,3 +54,68 @@ export interface LocalServerDuplicate {
 	/** Kinds of client data that are never copied. */
 	skipped_categories: string[]
 }
+
+/** Access lists a local server keeps next to `server.properties`. */
+export type AccessListKind = 'whitelist' | 'ops' | 'banned_players' | 'banned_ips'
+
+/** A player on the whitelist. */
+export interface AccessPlayer {
+	uuid: string
+	name: string
+}
+
+/** A server operator. `level` is Minecraft's permission level, 1 to 4. */
+export interface AccessOp {
+	uuid: string
+	name: string
+	level: number
+	bypasses_player_limit: boolean
+}
+
+/** A banned player. Dates are the strings Minecraft stores in `banned-players.json`. */
+export interface AccessBannedPlayer {
+	uuid: string
+	name: string
+	created: string
+	source: string
+	expires: string
+	reason: string
+}
+
+/** A banned IP address. Dates are the strings Minecraft stores in `banned-ips.json`. */
+export interface AccessBannedIp {
+	ip: string
+	created: string
+	source: string
+	expires: string
+	reason: string
+}
+
+export interface LocalServerAccessLists {
+	whitelist: AccessPlayer[]
+	ops: AccessOp[]
+	banned_players: AccessBannedPlayer[]
+	banned_ips: AccessBannedIp[]
+	/**
+	 * The change was sent to the running server as a console command, which has not written its
+	 * files yet. The lists may not include it until they are read again.
+	 */
+	pending: boolean
+}
+
+/** Entry for `local_server_access_add`. `ip` is for `banned_ips`; `name` for every other list. */
+export interface AccessListAdd {
+	kind: AccessListKind
+	name?: string | null
+	ip?: string | null
+	/** Operator permission level, 1 to 4. Only for `ops`. */
+	level?: number | null
+	/** Only for `banned_players` and `banned_ips`. */
+	reason?: string | null
+}
+
+/** Entry for `local_server_access_remove`. `key` is the player name, or the IP for `banned_ips`. */
+export interface AccessListRemove {
+	kind: AccessListKind
+	key: string
+}

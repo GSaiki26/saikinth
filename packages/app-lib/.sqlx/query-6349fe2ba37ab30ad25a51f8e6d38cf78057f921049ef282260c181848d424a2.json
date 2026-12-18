@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET\n\t\t\tfollow_updates = ?1,\n\t\t\tsync_status = CASE\n\t\t\t\tWHEN ?1 = 0 AND sync_status = 'update_available'\n\t\t\t\t\tTHEN 'up_to_date'\n\t\t\t\tELSE sync_status\n\t\t\tEND,\n\t\t\tlatest_available = CASE\n\t\t\t\tWHEN ?1 = 0 THEN NULL\n\t\t\t\tELSE latest_available\n\t\t\tEND\n\t\tWHERE instance_id = ?2 AND id = ?3\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "6349fe2ba37ab30ad25a51f8e6d38cf78057f921049ef282260c181848d424a2"
+}

@@ -17,7 +17,23 @@ export const LOCAL_SERVER_ERROR_CODES = {
 	eulaNotAccepted: 'local_server_eula_not_accepted',
 	notRunning: 'local_server_not_running',
 	invalidServerProperty: 'invalid_server_property',
+	invalidImage: 'invalid_image',
+	invalidPlayerName: 'invalid_player_name',
+	invalidIp: 'invalid_ip',
+	playerNotFound: 'player_not_found',
+	playerLookupFailed: 'player_lookup_failed',
 } as const
+
+/** Image types `local_server_set_icon` converts to `server-icon.png`. */
+export const SERVER_ICON_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico'] as const
+
+/** Operator permission levels, lowest first. Minecraft gives new operators level 4. */
+export const OPERATOR_LEVELS = [1, 2, 3, 4] as const
+
+/** Whether `name` is a valid Minecraft Java player name: 1 to 16 letters, digits or underscores. */
+export function isValidPlayerName(name: string): boolean {
+	return /^[A-Za-z0-9_]{1,16}$/.test(name)
+}
 
 /**
  * Whether an instance is a local server rather than a client. Not the same as a "server instance",

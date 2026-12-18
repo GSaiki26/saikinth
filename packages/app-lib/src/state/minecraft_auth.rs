@@ -1873,3 +1873,17 @@ fn generate_oauth_challenge() -> String {
     let bytes: Vec<u8> = (0..64).map(|_| rng.random::<u8>()).collect();
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn minecraft_services_user_agent_identifies_saikinth() {
+        assert_eq!(
+            super::MINECRAFT_SERVICES_USER_AGENT,
+            format!(
+                "Saikinth/{} (https://github.com/GSaiki26/saikinth)",
+                env!("CARGO_PKG_VERSION")
+            )
+        );
+    }
+}

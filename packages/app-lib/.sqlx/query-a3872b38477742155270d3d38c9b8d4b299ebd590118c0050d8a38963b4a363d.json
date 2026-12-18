@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET\n\t\t\tdeclarations_attempts = declarations_attempts + 1,\n\t\t\tdeclarations_failed_at = ?\n\t\tWHERE id = ?\n\t\t\tAND modrinth_version_id = ?\n\t\t\tAND declarations_complete = 0\n\t\tRETURNING declarations_attempts\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "declarations_attempts",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "declarations_attempts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a3872b38477742155270d3d38c9b8d4b299ebd590118c0050d8a38963b4a363d"
+}

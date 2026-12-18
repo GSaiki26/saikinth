@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "输入整合包描述……"
   },
-  "app.export-modal.export-button": {
-    "message": "导出"
-  },
   "app.export-modal.export-complete": {
     "message": "导出成功"
   },

@@ -23,6 +23,19 @@ impl ContentStore {
         Ok(())
     }
 
+    /// Retains a stored file for `owner` within the caller's transaction,
+    /// so the reference commits with the row that owns it. The caller holds
+    /// the file's handle, which keeps the store from collecting it first.
+    pub(crate) async fn retain_in_transaction(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+        kind: &str,
+        owner: &str,
+        stored_file: &str,
+    ) -> crate::Result<()> {
+        catalog::retain(tx, kind, owner, stored_file).await
+    }
+
     pub(crate) async fn replace_retained(
         &self,
         kind: &str,

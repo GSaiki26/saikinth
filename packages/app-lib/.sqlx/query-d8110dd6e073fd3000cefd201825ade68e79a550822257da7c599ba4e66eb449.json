@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT OR REPLACE INTO instance_modpack_layer_files (\n\t\t\tlayer_id,\n\t\t\trelative_path,\n\t\t\tkind,\n\t\t\tsha1,\n\t\t\tsha512,\n\t\t\tproject_id,\n\t\t\tversion_id,\n\t\t\tside_unsupported\n\t\t)\n\t\tSELECT\n\t\t\t?,\n\t\t\tjson_extract(value, '$.relative_path'),\n\t\t\tjson_extract(value, '$.kind'),\n\t\t\tjson_extract(value, '$.sha1'),\n\t\t\tjson_extract(value, '$.sha512'),\n\t\t\tjson_extract(value, '$.project_id'),\n\t\t\tjson_extract(value, '$.version_id'),\n\t\t\tjson_extract(value, '$.side_unsupported')\n\t\tFROM json_each(?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "d8110dd6e073fd3000cefd201825ade68e79a550822257da7c599ba4e66eb449"
+}

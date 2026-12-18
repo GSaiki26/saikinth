@@ -3,7 +3,7 @@ use crate::jre::check_jre;
 use crate::prelude::ModLoader;
 use crate::state;
 use crate::state::instances::{
-    InstanceLaunchOverrides, InstanceLaunchOverridesData,
+    InstanceLaunchOverrides, InstanceLaunchOverridesData, InstanceLink,
     InstanceTabVisibility, playtime_to_storage,
 };
 use crate::state::{
@@ -28,7 +28,9 @@ use super::MinecraftProfile;
 
 pub async fn migrate_legacy_data<'a, E>(exec: E) -> crate::Result<()>
 where
-    E: sqlx::Executor<'a, Database = sqlx::Sqlite> + Copy,
+    E: sqlx::Executor<'a, Database = sqlx::Sqlite>
+        + sqlx::Acquire<'a, Database = sqlx::Sqlite>
+        + Copy,
 {
     let mut settings = state::Settings::get(exec).await?;
 
@@ -430,7 +432,9 @@ async fn upsert_legacy_instance<'a, E>(
     input: LegacyInstanceUpsert,
 ) -> crate::Result<()>
 where
-    E: sqlx::Executor<'a, Database = sqlx::Sqlite> + Copy,
+    E: sqlx::Executor<'a, Database = sqlx::Sqlite>
+        + sqlx::Acquire<'a, Database = sqlx::Sqlite>
+        + Copy,
 {
     let instance_id = format!("local:{}", Uuid::new_v4());
     let content_set_id = format!("content-set:{}", Uuid::new_v4());
@@ -523,6 +527,25 @@ where
         }
         None => ("local", "unmanaged", None, None, None),
     };
+    let link = match (
+        link_kind,
+        modrinth_project_id.as_ref(),
+        modrinth_version_id.as_ref(),
+        server_project_id.as_ref(),
+    ) {
+        ("modrinth_modpack", Some(project_id), Some(version_id), _) => {
+            InstanceLink::ModrinthModpack {
+                project_id: project_id.clone(),
+                version_id: version_id.clone(),
+            }
+        }
+        ("server_project", _, _, Some(project_id)) => {
+            InstanceLink::ServerProject {
+                project_id: project_id.clone(),
+            }
+        }
+        _ => InstanceLink::Unmanaged,
+    };
 
     sqlx::query!(
         "
@@ -556,6 +579,7 @@ where
     .execute(exec)
     .await?;
 
+    let mut tx = exec.begin().await?;
     sqlx::query!(
         "
         INSERT OR REPLACE INTO instance_links (
@@ -585,8 +609,15 @@ where
         None::<&str>,
         None::<&str>,
     )
-    .execute(exec)
+    .execute(&mut *tx)
     .await?;
+    crate::api::instance::modpack_layers::mirror_link_to_layer_zero(
+        instance_id_str,
+        &link,
+        &mut tx,
+    )
+    .await?;
+    tx.commit().await?;
 
     for group in input.groups {
         let group_id = match sqlx::query_scalar::<_, String>(
@@ -1075,4 +1106,128 @@ enum LegacyInstanceInstallStage {
     PackInstalling,
     #[default]
     NotInstalled,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn there_is_no_legacy_data_to_import() {
+        assert_eq!(default_settings_dir(), None);
+    }
+
+    #[tokio::test]
+    async fn migrating_leaves_fresh_settings_untouched() {
+        let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!().run(&pool).await.unwrap();
+        let before =
+            serde_json::to_value(state::Settings::get(&pool).await.unwrap())
+                .unwrap();
+
+        migrate_legacy_data(&pool).await.unwrap();
+
+        let after =
+            serde_json::to_value(state::Settings::get(&pool).await.unwrap())
+                .unwrap();
+        assert_eq!(before, after);
+        let instances =
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM instances")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(instances, 0);
+    }
+
+    fn legacy_instance(
+        path: &str,
+        linked_data: Option<LegacyLinkedData>,
+    ) -> LegacyInstanceUpsert {
+        LegacyInstanceUpsert {
+            path: path.to_string(),
+            install_stage: InstanceInstallStage::Installed,
+            launcher_feature_version: LauncherFeatureVersion::MOST_RECENT,
+            name: format!("Legacy {path}"),
+            icon_path: None,
+            game_version: "1.21.1".to_string(),
+            loader: ModLoader::Fabric,
+            loader_version: None,
+            groups: Vec::new(),
+            linked_data,
+            created: Utc::now(),
+            modified: Utc::now(),
+            last_played: None,
+            submitted_time_played: 0,
+            recent_time_played: 0,
+            java_path: None,
+            extra_launch_args: None,
+            custom_env_vars: None,
+            memory: None,
+            force_fullscreen: None,
+            game_resolution: None,
+            hooks: Hooks::default(),
+        }
+    }
+
+    #[tokio::test]
+    async fn converted_modpack_instances_get_layer_zero() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::migrate!().run(&pool).await.unwrap();
+        let linked = |project_id: &str, version_id: &str| {
+            Some(LegacyLinkedData {
+                project_id: Some(project_id.to_string()),
+                version_id: Some(version_id.to_string()),
+            })
+        };
+        for (path, linked_data) in [
+            ("pack", linked("pack-project", "pack-version")),
+            ("server", linked("server-project", "")),
+            ("plain", None),
+        ] {
+            upsert_legacy_instance(&pool, legacy_instance(path, linked_data))
+                .await
+                .unwrap();
+        }
+
+        let layers: Vec<(String, i64, String, Option<String>, Option<String>, String)> =
+            sqlx::query_as(
+                "SELECT instances.path, layer.position, layer.source_type, layer.modrinth_project_id, layer.modrinth_version_id, layer.name
+                FROM instance_modpack_layers layer
+                INNER JOIN instances ON instances.id = layer.instance_id",
+            )
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            layers,
+            [(
+                "pack".to_string(),
+                0,
+                "modrinth".to_string(),
+                Some("pack-project".to_string()),
+                Some("pack-version".to_string()),
+                "Legacy pack".to_string(),
+            )]
+        );
+        let links: Vec<(String, String)> = sqlx::query_as(
+            "SELECT instances.path, instance_links.link_kind FROM instance_links
+            INNER JOIN instances ON instances.id = instance_links.instance_id
+            ORDER BY instances.path",
+        )
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            links,
+            [
+                ("pack".to_string(), "modrinth_modpack".to_string()),
+                ("plain".to_string(), "unmanaged".to_string()),
+                ("server".to_string(), "server_project".to_string()),
+            ]
+        );
+    }
 }

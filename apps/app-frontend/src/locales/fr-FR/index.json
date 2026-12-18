@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Saisir la description du modpack..."
   },
-  "app.export-modal.export-button": {
-    "message": "Exporter"
-  },
   "app.export-modal.export-complete": {
     "message": "Exportation terminée"
   },

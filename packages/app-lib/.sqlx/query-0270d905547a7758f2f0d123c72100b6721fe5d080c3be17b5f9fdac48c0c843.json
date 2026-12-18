@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\t\t\tUPDATE instance_modpack_layers\n\t\t\t\tSET\n\t\t\t\t\tsource_type = ?,\n\t\t\t\t\tmodrinth_project_id = ?,\n\t\t\t\t\tmodrinth_version_id = ?,\n\t\t\t\t\tlocal_modpack_id = NULL,\n\t\t\t\t\tlocal_revision = NULL,\n\t\t\t\t\tname = COALESCE(\n\t\t\t\t\t\t?,\n\t\t\t\t\t\t(SELECT name FROM instances WHERE id = instance_modpack_layers.instance_id)\n\t\t\t\t\t),\n\t\t\t\t\tversion_number = ?,\n\t\t\t\t\tfilename = ?,\n\t\t\t\t\tsync_status = 'up_to_date',\n\t\t\t\t\tlatest_available = NULL,\n\t\t\t\t\tdeclarations_complete = 0,\n\t\t\t\t\tdeclarations_attempts = 0,\n\t\t\t\t\tdeclarations_failed_at = NULL,\n\t\t\t\t\tchecked_at = NULL,\n\t\t\t\t\tapplied_at = ?\n\t\t\t\tWHERE id = ?\n\t\t\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "0270d905547a7758f2f0d123c72100b6721fe5d080c3be17b5f9fdac48c0c843"
+}

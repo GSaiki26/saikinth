@@ -181,7 +181,45 @@ pub async fn export_mrpack(
     name: Option<String>,
 ) -> crate::Result<()> {
     let state = State::get().await?;
-    let destination = Path::new(&export_path);
+    validate_export_destination(&export_path, &state).await?;
+    write_instance_mrpack(
+        instance_id,
+        export_path,
+        MrpackSelection {
+            included: included_export_candidates,
+            excluded: excluded_export_candidates,
+        },
+        version_id.unwrap_or("1.0.0".to_string()),
+        description,
+        name,
+        MrpackExtras::default(),
+    )
+    .await
+}
+
+/// Which instance files an export includes, as export candidate paths.
+pub(crate) struct MrpackSelection {
+    pub included: Vec<String>,
+    pub excluded: Vec<String>,
+}
+
+/// What an instance export writes besides the instance's files.
+#[derive(Default)]
+pub(crate) struct MrpackExtras {
+    /// Files written at the archive root, next to `modrinth.index.json`.
+    pub root_files: Vec<(String, Vec<u8>)>,
+    /// Marks enabled content as required on servers, for packs exported
+    /// from a local server.
+    pub server_required: bool,
+}
+
+/// Refuses export destinations inside the store or instance directories
+/// and symlinked destinations.
+pub(crate) async fn validate_export_destination(
+    export_path: &Path,
+    state: &State,
+) -> crate::Result<()> {
+    let destination = export_path;
     let parent = destination.parent().ok_or(ErrorKind::InputError(
         "invalid export destination".to_string(),
     ))?;
@@ -200,22 +238,42 @@ pub async fn export_mrpack(
                 .to_string(),
         ));
     }
+    Ok(())
+}
+
+/// Writes an instance as a `.mrpack` archive at `export_path`.
+pub(crate) async fn write_instance_mrpack(
+    instance_id: &str,
+    export_path: PathBuf,
+    selection: MrpackSelection,
+    version_id: String,
+    description: Option<String>,
+    name: Option<String>,
+    extras: MrpackExtras,
+) -> crate::Result<()> {
+    let state = State::get().await?;
     let _permit: tokio::sync::SemaphorePermit =
         state.io_semaphore.0.acquire().await?;
     let metadata = get(instance_id).await?.context(format!(
         "tried to export a nonexistent instance {instance_id}"
     ))?;
-    let export_selection = ExportSelection::new(
-        included_export_candidates,
-        excluded_export_candidates,
-    );
+    let export_selection =
+        ExportSelection::new(selection.included, selection.excluded);
 
     let instance_base_path = get_full_path(instance_id).await?;
-    let version_id = version_id.unwrap_or("1.0.0".to_string());
     let mut packfile =
         create_mrpack_json(&metadata, version_id, description).await?;
     if let Some(name) = name.filter(|name| !name.trim().is_empty()) {
         packfile.name = name;
+    }
+    if extras.server_required {
+        for file in &mut packfile.files {
+            if !file.path.as_str().ends_with(".disabled") {
+                file.env
+                    .get_or_insert_with(HashMap::new)
+                    .insert(EnvType::Server, SideType::Required);
+            }
+        }
     }
     packfile.files.retain(|f| {
         let logical = SafeRelativeUtf8UnixPathBuf::try_from(
@@ -301,9 +359,15 @@ pub async fn export_mrpack(
     tokio::task::spawn_blocking(move || {
         let file = std::fs::File::create(&export_path)
             .map_err(|error| IOError::with_path(error, &export_path))?;
-        write_mrpack_archive(file, override_files, &data, |bytes_written| {
-            emit_loading(&loading_bar, bytes_written as f64, None)
-        })
+        write_mrpack_archive(
+            file,
+            override_files,
+            &data,
+            &extras.root_files,
+            |bytes_written| {
+                emit_loading(&loading_bar, bytes_written as f64, None)
+            },
+        )
     })
     .await??;
 
@@ -322,6 +386,7 @@ fn write_mrpack_archive<W, F>(
     writer: W,
     override_files: Vec<(ReadableContent, SafeRelativeUtf8UnixPathBuf, u64)>,
     packfile_data: &[u8],
+    root_files: &[(String, Vec<u8>)],
     mut emit_progress: F,
 ) -> crate::Result<()>
 where
@@ -356,6 +421,12 @@ where
         .start_file("modrinth.index.json", options)
         .map_err(std::io::Error::from)?;
     writer.write_all(packfile_data)?;
+    for (name, data) in root_files {
+        writer
+            .start_file(name.as_str(), options)
+            .map_err(std::io::Error::from)?;
+        writer.write_all(data)?;
+    }
     writer.finish().map_err(std::io::Error::from)?;
     emit_progress(1)?;
 
@@ -721,4 +792,40 @@ pub async fn create_mrpack_json(
         files,
         dependencies,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+
+    #[test]
+    fn root_files_are_written_next_to_the_index() {
+        let mut archive = std::io::Cursor::new(Vec::new());
+        write_mrpack_archive(
+            &mut archive,
+            Vec::new(),
+            b"{\"index\": true}",
+            &[(
+                "saikinth-pack.json".to_string(),
+                b"{\"id\": \"pack\"}".to_vec(),
+            )],
+            |_| Ok(()),
+        )
+        .unwrap();
+
+        let mut zip = zip::ZipArchive::new(archive).unwrap();
+        let mut names = zip
+            .file_names()
+            .map(|name| name.unwrap().into_owned())
+            .collect::<Vec<_>>();
+        names.sort_unstable();
+        assert_eq!(names, ["modrinth.index.json", "saikinth-pack.json"]);
+        let mut manifest = String::new();
+        zip.by_name("saikinth-pack.json")
+            .unwrap()
+            .read_to_string(&mut manifest)
+            .unwrap();
+        assert_eq!(manifest, "{\"id\": \"pack\"}");
+    }
 }

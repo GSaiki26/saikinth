@@ -383,9 +383,6 @@
   "app.export-modal.description-placeholder": {
     "message": "أدخل وصف المودباك..."
   },
-  "app.export-modal.export-button": {
-    "message": "تصدير"
-  },
   "app.export-modal.export-complete": {
     "message": "اكتمل التصدير"
   },

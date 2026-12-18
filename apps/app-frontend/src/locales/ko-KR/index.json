@@ -410,9 +410,6 @@
   "app.export-modal.description-placeholder": {
     "message": "모드팩 설명 입력..."
   },
-  "app.export-modal.export-button": {
-    "message": "내보내기"
-  },
   "app.export-modal.export-complete": {
     "message": "내보내기 완료"
   },

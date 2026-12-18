@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\tlayer.id AS \"layer_id!\",\n\t\t\tlayer.instance_id,\n\t\t\tinstances.kind AS \"instance_kind!: String\",\n\t\t\tlayer.modrinth_version_id AS \"version_id!\",\n\t\t\tlayer.declarations_attempts\n\t\tFROM instance_modpack_layers layer\n\t\tINNER JOIN instances ON instances.id = layer.instance_id\n\t\tWHERE layer.declarations_complete = 0\n\t\t\tAND layer.source_type = 'modrinth'\n\t\t\tAND layer.modrinth_version_id IS NOT NULL\n\t\t\tAND layer.declarations_attempts < ?\n\t\t\tAND (\n\t\t\t\tlayer.declarations_failed_at IS NULL\n\t\t\t\tOR layer.declarations_failed_at\n\t\t\t\t\t+ (? << (layer.declarations_attempts - 1)) <= ?\n\t\t\t)\n\t\tORDER BY random()\n\t\tLIMIT ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "layer_id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "instance_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "instance_kind!: String",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instances",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "version_id!",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "modrinth_version_id"
+          }
+        }
+      },
+      {
+        "name": "declarations_attempts",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "declarations_attempts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "474e982ada72baed4a3265b02cd33f71a3fef2e635418471573b2affb3552640"
+}

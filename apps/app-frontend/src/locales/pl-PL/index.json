@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Wprowadź opis paczki modów..."
   },
-  "app.export-modal.export-button": {
-    "message": "Eksportuj"
-  },
   "app.export-modal.export-complete": {
     "message": "Eksport ukończony"
   },

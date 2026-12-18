@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_content_entries\n\t\tSET source_kind = 'local', modified_at = ?\n\t\tWHERE content_set_id = ?\n\t\t\tAND source_kind IN ('modrinth_modpack', 'imported_modpack')\n\t\t\tAND file_id IN (\n\t\t\t\tSELECT id\n\t\t\t\tFROM instance_files\n\t\t\t\tWHERE instance_id = ?\n\t\t\t\t\tAND (\n\t\t\t\t\t\tCASE\n\t\t\t\t\t\t\tWHEN relative_path LIKE '%.disabled'\n\t\t\t\t\t\t\t\tTHEN substr(relative_path, 1, length(relative_path) - 9)\n\t\t\t\t\t\t\tELSE relative_path\n\t\t\t\t\t\tEND\n\t\t\t\t\t) IN (SELECT value FROM json_each(?))\n\t\t\t)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "2be84d0667bcbaf72ebff6c1455cea7a7bfc138213df34d2337d22ea49236a8d"
+}

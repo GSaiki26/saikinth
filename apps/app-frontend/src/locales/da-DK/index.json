@@ -368,9 +368,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Indtast modpack beskrivelse..."
   },
-  "app.export-modal.export-button": {
-    "message": "Eksporter"
-  },
   "app.export-modal.header": {
     "message": "Eksporter modpack"
   },

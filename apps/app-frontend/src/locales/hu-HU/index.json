@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Írd be a modcsomag leírását..."
   },
-  "app.export-modal.export-button": {
-    "message": "Exportálás"
-  },
   "app.export-modal.export-complete": {
     "message": "Exportálás befejezve"
   },

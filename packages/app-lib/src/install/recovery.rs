@@ -218,6 +218,9 @@ async fn recover_unrecorded_instance_update_backup(
                 InstallRequest::BulkUpdateContent { .. }
                     | InstallRequest::UpdateSharedInstance { .. }
                     | InstallRequest::InstallPackToExistingInstance { .. }
+                    | InstallRequest::ImportModpackLayer { .. }
+                    | InstallRequest::RemoveModpackLayer { .. }
+                    | InstallRequest::UpdateModpackLayer { .. }
             )
         )
     {
@@ -829,7 +832,10 @@ fn display_from_request(
         | InstallRequest::InstallExistingInstance { .. }
         | InstallRequest::InstallPackToExistingInstance { .. }
 		| InstallRequest::BulkUpdateContent { .. }
-        | InstallRequest::UpdateSharedInstance { .. } => {
+        | InstallRequest::UpdateSharedInstance { .. }
+        | InstallRequest::ImportModpackLayer { .. }
+        | InstallRequest::RemoveModpackLayer { .. }
+        | InstallRequest::UpdateModpackLayer { .. } => {
             state.rollback.as_ref().map(|rollback| InstallJobDisplay {
                 title: rollback.instance.instance.name.clone(),
                 icon: rollback.instance.instance.icon_path.clone(),

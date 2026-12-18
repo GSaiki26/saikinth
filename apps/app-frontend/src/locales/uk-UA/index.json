@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Уведіть опис збірки…"
   },
-  "app.export-modal.export-button": {
-    "message": "Експортувати"
-  },
   "app.export-modal.export-complete": {
     "message": "Експорт завершено"
   },

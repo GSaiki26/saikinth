@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\tpack.id,\n\t\t\tpack.name,\n\t\t\tpack.latest_revision,\n\t\t\tpack.source_instance_id,\n\t\t\trevision.game_version,\n\t\t\trevision.loader\n\t\tFROM local_modpacks pack\n\t\tINNER JOIN local_modpack_revisions revision\n\t\t\tON revision.local_modpack_id = pack.id\n\t\t\tAND revision.revision = pack.latest_revision\n\t\tORDER BY pack.name COLLATE NOCASE, pack.id\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpacks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpacks",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "latest_revision",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "local_modpacks",
+            "name": "latest_revision"
+          }
+        }
+      },
+      {
+        "name": "source_instance_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpacks",
+            "name": "source_instance_id"
+          }
+        }
+      },
+      {
+        "name": "game_version",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "game_version"
+          }
+        }
+      },
+      {
+        "name": "loader",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "loader"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "fa5155f500080b89b354a6d751cf4384df13d207ecd3845d3bb30f3471367813"
+}

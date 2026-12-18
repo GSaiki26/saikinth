@@ -203,3 +203,236 @@ pub(crate) fn download_step<F: std::future::Future>(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    /// How long a future that must stay pending is polled.
+    const PENDING_FOR: Duration = Duration::from_millis(100);
+    /// How long a future that must resolve may take.
+    const RESOLVES_WITHIN: Duration = Duration::from_secs(5);
+
+    fn is_canceled_error(error: &crate::Error) -> bool {
+        matches!(
+            error.downcast_ref::<crate::ErrorKind>(),
+            Some(crate::ErrorKind::InputError(message))
+                if message == "install was canceled"
+        )
+    }
+
+    fn is_unavailable_error(error: &crate::Error) -> bool {
+        matches!(
+            error.downcast_ref::<crate::ErrorKind>(),
+            Some(crate::ErrorKind::InputError(message))
+                if message == "install job is no longer controllable"
+        )
+    }
+
+    #[test]
+    fn canceled_error_is_an_input_error_naming_the_cancel() {
+        let error = canceled_error();
+        assert!(is_canceled_error(&error), "{error:?}");
+    }
+
+    #[tokio::test]
+    async fn current_job_canceled_resolves_once_the_job_is_canceled() {
+        let registration = register(Uuid::new_v4());
+        let control = registration.control.clone();
+        CURRENT_INSTALL
+            .scope(control.clone(), async move {
+                let mut canceled = std::pin::pin!(current_job_canceled());
+                assert!(
+                    tokio::time::timeout(PENDING_FOR, canceled.as_mut())
+                        .await
+                        .is_err()
+                );
+                control.cancel().unwrap();
+                tokio::time::timeout(RESOLVES_WITHIN, canceled)
+                    .await
+                    .unwrap();
+            })
+            .await;
+    }
+
+    #[tokio::test]
+    async fn current_job_canceled_resolves_when_already_canceled() {
+        let registration = register(Uuid::new_v4());
+        registration.control.cancel().unwrap();
+        CURRENT_INSTALL
+            .scope(registration.control.clone(), async {
+                tokio::time::timeout(RESOLVES_WITHIN, current_job_canceled())
+                    .await
+                    .unwrap();
+            })
+            .await;
+    }
+
+    #[tokio::test]
+    async fn current_job_canceled_never_resolves_outside_a_job() {
+        assert!(
+            tokio::time::timeout(PENDING_FOR, current_job_canceled())
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn pausing_and_finishing_are_not_cancellation() {
+        let registration = register(Uuid::new_v4());
+        let control = registration.control.clone();
+        CURRENT_INSTALL
+            .scope(control.clone(), async move {
+                let mut canceled = std::pin::pin!(current_job_canceled());
+                control.set_paused(true).unwrap();
+                assert!(
+                    tokio::time::timeout(PENDING_FOR, canceled.as_mut())
+                        .await
+                        .is_err()
+                );
+                control.set_paused(false).unwrap();
+                control.finish_work().await.unwrap();
+                assert!(
+                    tokio::time::timeout(PENDING_FOR, canceled.as_mut())
+                        .await
+                        .is_err()
+                );
+                assert!(is_unavailable_error(&control.cancel().unwrap_err()));
+            })
+            .await;
+    }
+
+    #[tokio::test]
+    async fn checkpoint_waits_while_paused_and_fails_once_canceled() {
+        let registration = register(Uuid::new_v4());
+        let control = registration.control.clone();
+        control.checkpoint().await.unwrap();
+
+        control.set_paused(true).unwrap();
+        let mut paused = std::pin::pin!(control.checkpoint());
+        assert!(
+            tokio::time::timeout(PENDING_FOR, paused.as_mut())
+                .await
+                .is_err()
+        );
+        control.set_paused(false).unwrap();
+        tokio::time::timeout(RESOLVES_WITHIN, paused)
+            .await
+            .unwrap()
+            .unwrap();
+
+        control.set_paused(true).unwrap();
+        let mut paused = std::pin::pin!(control.checkpoint());
+        assert!(
+            tokio::time::timeout(PENDING_FOR, paused.as_mut())
+                .await
+                .is_err()
+        );
+        control.cancel().unwrap();
+        let error = tokio::time::timeout(RESOLVES_WITHIN, paused)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert!(is_canceled_error(&error), "{error:?}");
+        assert!(is_unavailable_error(
+            &control.set_paused(false).unwrap_err()
+        ));
+    }
+
+    #[tokio::test]
+    async fn checkpoint_of_an_unknown_job_passes() {
+        checkpoint(Uuid::new_v4()).await.unwrap();
+    }
+
+    #[test]
+    fn failing_a_canceled_job_keeps_it_canceled() {
+        let registration = register(Uuid::new_v4());
+        registration.control.cancel().unwrap();
+        registration.control.finish_failed();
+        assert!(registration.control.is_canceling());
+
+        let registration = register(Uuid::new_v4());
+        registration.control.finish_failed();
+        assert!(!registration.control.is_canceling());
+        assert!(is_unavailable_error(
+            &registration.control.set_paused(true).unwrap_err()
+        ));
+    }
+
+    #[test]
+    fn snapshot_follows_the_mode_until_the_registration_is_dropped() {
+        let job_id = Uuid::new_v4();
+        assert_eq!(snapshot(job_id), (false, false, false));
+
+        let registration = register(job_id);
+        assert_eq!(snapshot(job_id), (false, false, true));
+        registration.control.set_paused(true).unwrap();
+        assert_eq!(snapshot(job_id), (true, false, true));
+        registration.control.cancel().unwrap();
+        assert_eq!(snapshot(job_id), (false, true, false));
+
+        drop(registration);
+        assert!(get(job_id).is_none());
+        assert_eq!(snapshot(job_id), (false, false, false));
+    }
+
+    #[test]
+    fn dropping_a_replaced_registration_keeps_the_new_one() {
+        let job_id = Uuid::new_v4();
+        let old = register(job_id);
+        let new = register(job_id);
+        drop(old);
+        let current = get(job_id).unwrap();
+        assert!(Arc::ptr_eq(&current, &new.control));
+        drop(new);
+        assert!(get(job_id).is_none());
+    }
+
+    #[tokio::test]
+    async fn download_step_runs_the_download_outside_a_job() {
+        assert_eq!(download_step(async { 7 }).await.unwrap(), 7);
+    }
+
+    #[tokio::test]
+    async fn download_step_skips_the_download_of_a_canceled_job() {
+        let registration = register(Uuid::new_v4());
+        registration.control.cancel().unwrap();
+        let polled = AtomicBool::new(false);
+        let error = CURRENT_INSTALL
+            .scope(
+                registration.control.clone(),
+                download_step(async {
+                    polled.store(true, Ordering::Release);
+                }),
+            )
+            .await
+            .unwrap_err();
+        assert!(is_canceled_error(&error), "{error:?}");
+        assert!(!polled.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn canceling_interrupts_a_running_download_step() {
+        let registration = register(Uuid::new_v4());
+        let control = registration.control.clone();
+        let canceler = tokio::spawn({
+            let control = control.clone();
+            async move {
+                tokio::time::sleep(PENDING_FOR).await;
+                control.cancel().unwrap();
+            }
+        });
+        let error = tokio::time::timeout(
+            RESOLVES_WITHIN,
+            CURRENT_INSTALL
+                .scope(control, download_step(std::future::pending::<()>())),
+        )
+        .await
+        .unwrap()
+        .unwrap_err();
+        assert!(is_canceled_error(&error), "{error:?}");
+        canceler.await.unwrap();
+    }
+}

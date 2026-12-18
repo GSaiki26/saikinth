@@ -21,8 +21,8 @@
 				<ManagedContentModal
 					ref="managedContentModal"
 					:header="managedContentModalHeader"
-					:source-name="managedContent?.card.manager.name"
-					:source-icon-url="managedContent?.card.manager.iconUrl"
+					:source-name="managedContentModalSource.name"
+					:source-icon-url="managedContentModalSource.iconUrl"
 					:enable-toggle="!isServerInstance && !isSharedMember && !isContentLocked"
 					:action-disabled="isBulkOperating || isInstanceBusy"
 					override-files
@@ -109,11 +109,8 @@ import {
 	type ManagedContentData,
 	ManagedContentModal,
 	type ManagedContentModalState,
-	type ManagedContentProject,
-	type ManagedContentVersion,
 	provideContentManager,
 	ReadyTransition,
-	summarizeManagedContentCounts,
 	UnknownFileWarningModal,
 	type UpdateAllSelection,
 	useDebugLogger,
@@ -133,7 +130,11 @@ import { useManagedContentPolicy } from '@/composables/instances/use-managed-con
 import { useSyncedPackActions } from '@/composables/instances/use-synced-pack-actions'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
+import {
+	modpackLayerContentQueryOptions,
+	modpackLayerKeys,
+} from '@/features/instances/modpack-layers/queries'
+import { useManagedContentCards } from '@/features/instances/modpack-layers/use-managed-content-cards'
 import { enableInstanceSandbox } from '@/features/sandbox/enable-instance-sandbox'
 import { useOfferSandbox } from '@/features/sandbox/use-offer-sandbox'
 import { get_project_versions, get_version, get_version_many } from '@/helpers/cache.js'
@@ -143,7 +144,6 @@ import {
 	edit,
 	get_linked_modpack_content,
 	get_shared_instance_publish_preview,
-	getInstanceIconUrl,
 	is_file_on_modrinth,
 	remove_project,
 	set_project_locked,
@@ -157,6 +157,7 @@ import { get as getSettings, set as setSettings } from '@/helpers/settings'
 import { set_synced_pack_enabled, syncedPackKeys } from '@/helpers/synced-packs'
 import type { CacheBehaviour } from '@/helpers/types'
 import { highlightModInInstance } from '@/helpers/utils.js'
+import type { PackLayer } from '@/platform/app-lib/modpack-layers/types'
 import { injectContentInstall } from '@/providers/content-install'
 
 import { injectInstancePage } from '../instance-context'
@@ -211,6 +212,7 @@ const messages = defineMessages({
 })
 
 let savedModalState: ManagedContentModalState | null = null
+let savedModalLayer: PackLayer | null = null
 
 function contentOwnerLink(owner: ContentOwner): NonNullable<ContentOwner['link']> {
 	if (owner.type === 'user') return `/user/${encodeURIComponent(owner.id)}`
@@ -276,7 +278,11 @@ watch(projects, (newProjects) => {
 })
 
 const mergedProjects = computed<ContentItem[]>(() => {
-	const managedFiles = new Set(managedContentItems.value.map((item) => item.file_name))
+	const managedFiles = new Set(
+		managedContentItems.value
+			.filter((item) => item.provenance !== 'override')
+			.map((item) => item.file_name),
+	)
 	const additionalProjects = projects.value.filter((item) => !managedFiles.has(item.file_name))
 	const active = installingItems.value.get(instance.value.id)
 	const pending = (active ?? installingBuffer.value).filter(
@@ -315,34 +321,7 @@ watch(
 	},
 )
 
-const linkedModpackProject = ref<ManagedContentProject | null>(null)
-const linkedModpackVersion = ref<ManagedContentVersion | null>(null)
 const linkedModpackUpdateVersionId = ref<string | null>(null)
-const localImportedModpackUnlinked = ref(false)
-
-const localImportedModpackProject = computed<ManagedContentProject | null>(() => {
-	const link = instance.value.link
-	if (localImportedModpackUnlinked.value || link?.type !== 'imported_modpack') return null
-
-	return {
-		id: link.filename ?? instance.value.id,
-		slug: link.filename ?? instance.value.id,
-		title: link.name ?? instance.value.name,
-		icon_url: getInstanceIconUrl(instance.value.icon_path) ?? undefined,
-		filename: link.filename ?? undefined,
-	}
-})
-
-const displayedModpackProject = computed(
-	() => linkedModpackProject.value ?? localImportedModpackProject.value,
-)
-
-watch(
-	() => instance.value.link,
-	() => {
-		localImportedModpackUnlinked.value = false
-	},
-)
 
 const isModpackUpdating = ref(false)
 const isBulkOperating = ref(false)
@@ -367,24 +346,6 @@ const unknownFileName = ref('')
 let resolveUnknownFileConfirmation: ((confirmed: boolean) => void) | null = null
 let isInstallingFiles = false
 
-const modpackContentEnabled = computed(
-	() =>
-		!!instance.value?.id && !!instance.value?.link && instance.value.install_stage === 'installed',
-)
-const modpackContentQueryKey = computed(() => instanceKeys.linkedContent(instance.value.id))
-const modpackContentQuery = useQuery({
-	queryKey: modpackContentQueryKey,
-	networkMode: 'always',
-	queryFn: () => get_linked_modpack_content(instance.value.id),
-	enabled: modpackContentEnabled,
-})
-const modpackContentCountsQuery = useQuery(
-	computed(() => ({
-		...linkedModpackContentCountsQueryOptions(instance.value.id),
-		enabled: modpackContentEnabled.value,
-	})),
-)
-
 const hasSharedManagedContent = computed(() => {
 	if (instance.value.shared_instance?.role === 'owner') return false
 
@@ -404,6 +365,32 @@ const sourcedManagedContentItems = computed(() =>
 		: [],
 )
 
+const managedCards = useManagedContentCards({
+	instancePage,
+	sharedInstance: sharedInstanceState,
+	sourcedItems: sourcedManagedContentItems,
+	isModpackUpdating,
+	isInstanceBusy,
+})
+const {
+	linkedModpackProject,
+	linkedModpackVersion,
+	displayedModpackProject,
+	managedContent,
+	managedContents,
+} = managedCards
+
+const modpackContentQueryKey = computed(() => instanceKeys.linkedContent(instance.value.id))
+const modpackContentQuery = useQuery({
+	queryKey: modpackContentQueryKey,
+	networkMode: 'always',
+	queryFn: () => get_linked_modpack_content(instance.value.id),
+	enabled: managedCards.linkedContentEnabled,
+})
+
+/** Additional modpack layer whose content the managed content modal shows, if any. */
+const activeModpackLayer = ref<PackLayer | null>(null)
+
 const managedContentItems = computed(() => {
 	const linkedContent = instance.value.link ? (modpackContentQuery.data.value ?? []) : []
 
@@ -419,125 +406,27 @@ const highlightedManagedItemId = computed(() =>
 watch(
 	[highlightedManagedItemId, managedContentModal],
 	([id, modal]) => {
-		if (id && modal) modal.show(managedContentItems.value, id)
+		if (!id || !modal) return
+		activeModpackLayer.value = null
+		modal.show(managedContentItems.value, id)
 	},
 	{ flush: 'post' },
 )
 
-const managedContentSummary = computed(() =>
-	modpackContentCountsQuery.isLoading.value
-		? undefined
-		: summarizeManagedContentCounts(
-				instance.value.link ? (modpackContentCountsQuery.data.value ?? {}) : {},
-				sourcedManagedContentItems.value,
-			),
-)
-
-const managedContent = computed<ManagedContentData | null>(() => {
-	const attachment = instance.value.shared_instance
-	const sharedManager = sharedInstanceState.manager.value
-	const linkedProject = instancePage.linkedProject.value
-	const linkType = instance.value.link?.type
-	const isSharedOwner = attachment?.role === 'owner'
-
-	if (
-		(linkType === 'server_project' || linkType === 'server_project_modpack') &&
-		!managedContentSummary.value?.length
-	) {
-		return null
-	}
-
-	if (
-		!isSharedOwner &&
-		(attachment || linkType === 'server_project' || linkType === 'server_project_modpack')
-	) {
-		const serverManaged =
-			sharedManager?.type === 'server' ||
-			!!attachment?.server_manager_name ||
-			linkType === 'server_project' ||
-			linkType === 'server_project_modpack' ||
-			(!attachment && isServerInstance.value)
-		const managerName = serverManaged
-			? (sharedManager?.name ??
-				attachment?.server_manager_name ??
-				linkedProject?.name ??
-				instance.value.name)
-			: (sharedManager?.name ?? instance.value.name)
-		const managerIcon = serverManaged
-			? (sharedManager?.avatarUrl ??
-				getInstanceIconUrl(attachment?.server_manager_icon_url) ??
-				linkedProject?.icon_url ??
-				undefined)
-			: (sharedManager?.avatarUrl ?? getInstanceIconUrl(instance.value.icon_path) ?? undefined)
-		const managerLink = serverManaged
-			? linkedProject
-				? {
-						path: `/project/${linkedProject.slug ?? linkedProject.id}`,
-						query: { i: instancePage.instanceId.value },
-					}
-				: undefined
-			: sharedManager?.type === 'user'
-				? `/user/${encodeURIComponent(sharedManager.name)}`
-				: undefined
-
-		return {
-			card: {
-				kind: serverManaged ? 'server' : 'shared-instance',
-				installing: isInstanceBusy.value,
-				manager: {
-					name: managerName,
-					iconUrl: managerIcon,
-					link: managerLink,
-				},
-				summary: managedContentSummary.value,
-				syncedAt: sharedInstanceState.lastUpdateCheckAt.value,
-				updateAvailable: instancePage.sharedInstanceUpdateAvailable.value,
-			},
-			disabled: attachment?.status === 'applying' || isInstanceBusy.value,
-			disabledText: formatMessage(commonMessages.updatingLabel),
-		}
-	}
-
-	const project = displayedModpackProject.value
-	if (!project) return null
-
-	return {
-		card: {
-			kind: 'modpack',
-			installing: isInstanceBusy.value,
-			manager: {
-				name: project.title,
-				iconUrl: project.icon_url ?? undefined,
-				link: linkedModpackProject.value
-					? {
-							path: `/project/${project.slug ?? project.id}`,
-							query: { i: instancePage.instanceId.value },
-						}
-					: undefined,
-			},
-			summary: managedContentSummary.value,
-			versionNumber: linkedModpackVersion.value?.version_number,
-			versionLink:
-				linkedModpackProject.value && linkedModpackVersion.value
-					? {
-							path: `/project/${linkedModpackProject.value.slug ?? linkedModpackProject.value.id}/version/${linkedModpackVersion.value.id}`,
-							query: { i: instancePage.instanceId.value },
-						}
-					: undefined,
-			updatedAt: linkedModpackVersion.value?.date_published,
-		},
-		disabled: isModpackUpdating.value || isInstanceBusy.value,
-		disabledText: formatMessage(commonMessages.updatingLabel),
-	}
-})
-
 const managedContentModalHeader = computed(() =>
 	formatMessage(
-		managedContent.value?.card.kind === 'modpack'
+		activeModpackLayer.value || managedContent.value?.card.kind === 'modpack'
 			? messages.modpackContentHeader
 			: messages.sharedContentHeader,
 	),
 )
+
+const managedContentModalSource = computed(() => {
+	const layer = activeModpackLayer.value
+	if (layer) return { name: layer.name, iconUrl: layer.iconUrl ?? undefined }
+	const manager = managedContent.value?.card.manager
+	return { name: manager?.name, iconUrl: manager?.iconUrl }
+})
 
 // TODO: Extract content operation and updater modal state into composables; this page currently owns file mutations, dependency installs, busy flags, and version selection flow.
 const updatingProject = ref<ContentItem | null>(null)
@@ -587,6 +476,31 @@ function updateLinkedModpackContentCache(
 				: item,
 		)
 	})
+	updateModpackLayerContentCaches(
+		instance.value.id,
+		target,
+		originalFileName,
+		originalFilePath,
+		updates,
+	)
+}
+
+function updateModpackLayerContentCaches(
+	instanceId: string,
+	target: ContentItem,
+	originalFileName: string,
+	originalFilePath: string | undefined,
+	updates: Partial<ContentItem>,
+) {
+	queryClient.setQueriesData<ContentItem[]>(
+		{ queryKey: modpackLayerKeys.contents(instanceId) },
+		(items) =>
+			items?.map((item) =>
+				matchesContentItem(item, target, originalFileName, originalFilePath)
+					? { ...item, ...updates }
+					: item,
+			),
+	)
 }
 
 function getContentItemId(item: ContentItem | null | undefined) {
@@ -889,6 +803,7 @@ function updateToggledContent(
 				: item,
 		),
 	)
+	updateModpackLayerContentCaches(instanceId, mod, originalFileName, originalFilePath, updates)
 	queryClient.setQueryData<InstanceContentData>(instanceKeys.content(instanceId), (data) => {
 		if (!data) return data
 		return {
@@ -910,6 +825,7 @@ const toggleContentMutation = useMutation({
 		await Promise.all([
 			queryClient.cancelQueries({ queryKey: instanceKeys.content(variables.instanceId) }),
 			queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(variables.instanceId) }),
+			queryClient.cancelQueries({ queryKey: modpackLayerKeys.contents(variables.instanceId) }),
 		])
 		updateToggledContent(variables, { enabled: variables.enabled })
 		return { previousEnabled: variables.previousEnabled }
@@ -951,6 +867,10 @@ const toggleContentMutation = useMutation({
 			}),
 			queryClient.invalidateQueries({
 				queryKey: instanceKeys.linkedContent(instanceId),
+				refetchType: 'none',
+			}),
+			queryClient.invalidateQueries({
+				queryKey: modpackLayerKeys.contents(instanceId),
 				refetchType: 'none',
 			}),
 		])
@@ -1307,8 +1227,15 @@ async function setManagedContentEnabled(items: ContentItem[], enabled: boolean) 
 	await reconcileSharedInstancePublishState()
 }
 
-async function handleManagedContent() {
+async function handleManagedContent(managed?: ManagedContentData) {
 	if (!instance.value?.id) return
+
+	const layer = managedCards.layerOfCard(managed)
+	if (layer) {
+		await showModpackLayerContent(layer)
+		return
+	}
+	activeModpackLayer.value = null
 
 	if (modpackContentQuery.data.value !== undefined) {
 		managedContentModal.value?.show(managedContentItems.value)
@@ -1327,16 +1254,47 @@ async function handleManagedContent() {
 	}
 }
 
+async function showModpackLayerContent(layer: PackLayer) {
+	activeModpackLayer.value = layer
+	const options = modpackLayerContentQueryOptions(instance.value.id, layer.id)
+	if (queryClient.getQueryData(options.queryKey) === undefined) {
+		managedContentModal.value?.showLoading()
+	}
+
+	try {
+		const items = await queryClient.fetchQuery(options)
+		if (activeModpackLayer.value?.id === layer.id) managedContentModal.value?.show(items)
+	} catch (error) {
+		handleError(error as Error)
+		if (activeModpackLayer.value?.id === layer.id) managedContentModal.value?.hide()
+	}
+}
+
 async function refreshManagedContentItems(cacheBehaviour?: CacheBehaviour) {
 	if (!instance.value?.id) return
+	const instanceId = instance.value.id
 
-	const contentItems = await queryClient
-		.fetchQuery({
-			queryKey: modpackContentQueryKey.value,
-			networkMode: 'always',
-			queryFn: () => get_linked_modpack_content(instance.value.id, cacheBehaviour),
-		})
-		.catch(handleError)
+	const [contentItems] = await Promise.all([
+		queryClient
+			.fetchQuery({
+				queryKey: modpackContentQueryKey.value,
+				networkMode: 'always',
+				queryFn: () => get_linked_modpack_content(instanceId, cacheBehaviour),
+			})
+			.catch(handleError),
+		queryClient.invalidateQueries({ queryKey: modpackLayerKeys.instance(instanceId) }),
+	])
+
+	const layer = activeModpackLayer.value
+	if (layer) {
+		const layerItems = await queryClient
+			.fetchQuery(modpackLayerContentQueryOptions(instanceId, layer.id, cacheBehaviour))
+			.catch(handleError)
+		if (layerItems && activeModpackLayer.value?.id === layer.id) {
+			managedContentModal.value?.setItems(layerItems)
+		}
+		return
+	}
 
 	if (contentItems) {
 		managedContentModal.value?.setItems(managedContentItems.value)
@@ -1550,11 +1508,12 @@ async function unpairInstance() {
 	await edit(instance.value.id, {
 		link: null as unknown as undefined,
 	})
-	linkedModpackProject.value = null
-	linkedModpackVersion.value = null
+	managedCards.clearLinkedModpack()
 	linkedModpackUpdateVersionId.value = null
-	localImportedModpackUnlinked.value = true
-	await initProjects()
+	await Promise.all([
+		initProjects(),
+		queryClient.invalidateQueries({ queryKey: modpackLayerKeys.instance(instance.value.id) }),
+	])
 }
 
 async function handleShareItems(
@@ -1680,15 +1639,8 @@ function applyContentData(contentData: InstanceContentData) {
 		has_update: canUpdateProject(item),
 	}))
 
-	if (contentData.modpack) {
-		linkedModpackProject.value = contentData.modpack.project
-		linkedModpackVersion.value = contentData.modpack.version
-		linkedModpackUpdateVersionId.value = contentData.modpack.updateVersionId
-	} else {
-		linkedModpackProject.value = null
-		linkedModpackVersion.value = null
-		linkedModpackUpdateVersionId.value = null
-	}
+	managedCards.setLinkedModpack(contentData.modpack)
+	linkedModpackUpdateVersionId.value = contentData.modpack?.updateVersionId ?? null
 
 	loading.value = false
 	return true
@@ -1699,11 +1651,18 @@ function contentVersionLabel(item: ContentItem): string {
 	return formatMessage(commonMessages.unknownLabel)
 }
 
+const linkCardPrimaryAction: ((event?: MouseEvent) => void) | undefined =
+	instance.value.shared_instance?.role === 'member'
+		? instancePage.reviewSharedInstanceUpdate
+		: instance.value.link?.type === 'modrinth_modpack' && !isContentLocked.value
+			? handleModpackUpdate
+			: undefined
+
 provideContentManager({
 	items: mergedProjects,
 	loading,
 	error: ref(null),
-	managedContent,
+	managedContents,
 	isPackLocked,
 	isBusy: computed(() => isInstanceBusy.value || packActions.isPending.value),
 	disableAddContent: isContentLocked,
@@ -1747,12 +1706,11 @@ provideContentManager({
 	bulkUpdatesInBackground: true,
 	currentGameVersion: computed(() => instance.value.game_version),
 	currentLoader: computed(() => instance.value.loader),
-	runManagedContentPrimaryAction:
-		instance.value.shared_instance?.role === 'member'
-			? instancePage.reviewSharedInstanceUpdate
-			: instance.value.link?.type === 'modrinth_modpack' && !isContentLocked.value
-				? handleModpackUpdate
-				: undefined,
+	runManagedContentPrimaryAction: linkCardPrimaryAction
+		? (event?: MouseEvent, managed?: ManagedContentData) => {
+				if (!managedCards.layerOfCard(managed)) linkCardPrimaryAction(event)
+			}
+		: undefined,
 	viewManagedContent: handleManagedContent,
 	unlinkModpack: unpairInstance,
 	openManagedContentSettings: openSettings,
@@ -1842,6 +1800,8 @@ async function restoreManagedContentModalState() {
 
 	const stateToRestore = savedModalState
 	savedModalState = null
+	activeModpackLayer.value = savedModalLayer
+	savedModalLayer = null
 	await nextTick()
 	managedContentModal.value?.restore(stateToRestore)
 }
@@ -1850,6 +1810,7 @@ async function restoreManagedContentModalState() {
 const removeBeforeEach = router.beforeEach(() => {
 	const state = managedContentModal.value?.getState()
 	savedModalState = state ?? null
+	savedModalLayer = state ? activeModpackLayer.value : null
 })
 
 let isUnmounted = false

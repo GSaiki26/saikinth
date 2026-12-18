@@ -386,9 +386,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Introduceți descrierea modpack-ului..."
   },
-  "app.export-modal.export-button": {
-    "message": "Exportă"
-  },
   "app.export-modal.export-complete": {
     "message": "Exportare completă"
   },

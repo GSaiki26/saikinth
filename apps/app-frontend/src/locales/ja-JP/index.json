@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Modパックの説明を入力…"
   },
-  "app.export-modal.export-button": {
-    "message": "書き出し"
-  },
   "app.export-modal.export-complete": {
     "message": "エクスポートが完了しました"
   },

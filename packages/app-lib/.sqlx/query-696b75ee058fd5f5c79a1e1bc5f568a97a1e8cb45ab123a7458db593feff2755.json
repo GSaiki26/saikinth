@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT INTO local_modpack_revisions (\n\t\t\tlocal_modpack_id,\n\t\t\trevision,\n\t\t\tversion_number,\n\t\t\tblob_sha512,\n\t\t\tgame_version,\n\t\t\tloader,\n\t\t\tloader_version,\n\t\t\tcreated\n\t\t)\n\t\tVALUES (?, ?, ?, ?, ?, ?, ?, ?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "696b75ee058fd5f5c79a1e1bc5f568a97a1e8cb45ab123a7458db593feff2755"
+}

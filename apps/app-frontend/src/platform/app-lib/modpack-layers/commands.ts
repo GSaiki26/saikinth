@@ -1,0 +1,140 @@
+import { invoke } from '@tauri-apps/api/core'
+
+import type { InstallJobSnapshot } from '@/helpers/install'
+import { adaptContentItems } from '@/helpers/instance'
+import type { CacheBehaviour } from '@/helpers/types'
+
+import type {
+	ConflictChoice,
+	LocalModpackPublishRequest,
+	LocalModpackRevision,
+	LocalModpackSummary,
+	PackLayer,
+	PackLayerContentItem,
+	PackLayerPlan,
+	PackLayerSource,
+} from './types'
+
+/** Lists the modpack layers applied to an instance, ordered by position. */
+export function listModpackLayers(instanceId: string): Promise<PackLayer[]> {
+	return invoke('plugin:instance|instance_modpack_layers_list', { instanceId })
+}
+
+/** Lists the files a modpack layer declares, with how each installed file relates to it. */
+export async function getModpackLayerContent(
+	instanceId: string,
+	layerId: string,
+	cacheBehaviour?: CacheBehaviour,
+): Promise<PackLayerContentItem[]> {
+	const items = await invoke<PackLayerContentItem[]>(
+		'plugin:instance|instance_modpack_layer_content',
+		{ instanceId, layerId, cacheBehaviour },
+	)
+	return adaptContentItems(items)
+}
+
+/**
+ * Plans importing a modpack as a new layer without changing any file. Rejects with
+ * `modpack_layer_not_allowed` or `modpack_layer_self_import` when the import is refused.
+ */
+export function planModpackLayerImport(
+	instanceId: string,
+	source: PackLayerSource,
+): Promise<PackLayerPlan> {
+	return invoke('plugin:instance|instance_modpack_layer_plan_import', { instanceId, source })
+}
+
+/**
+ * Starts an install job that applies a planned import. Rejects with `modpack_plan_expired` when the
+ * plan is gone or its inputs changed, and `modpack_layer_conflict_unresolved` when a conflict has
+ * no choice.
+ */
+export function importModpackLayer(
+	instanceId: string,
+	planId: string,
+	choices: ConflictChoice[],
+): Promise<InstallJobSnapshot> {
+	return invoke('plugin:instance|instance_modpack_layer_import', { instanceId, planId, choices })
+}
+
+/**
+ * Starts an install job that removes a layer. With `keepFiles` its files stay as local content,
+ * otherwise files no other layer provides are deleted.
+ */
+export function removeModpackLayer(
+	instanceId: string,
+	layerId: string,
+	keepFiles: boolean,
+): Promise<InstallJobSnapshot> {
+	return invoke('plugin:instance|instance_modpack_layer_remove', { instanceId, layerId, keepFiles })
+}
+
+/** Lists the modpacks kept by the app. */
+export function listLocalModpacks(): Promise<LocalModpackSummary[]> {
+	return invoke('plugin:instance|local_modpack_list')
+}
+
+/**
+ * Publishes an instance's selected files as a followable modpack: a new pack, or a new revision
+ * of `localModpackId`. Instances following the pack then see an update.
+ */
+export function publishLocalModpack(
+	request: LocalModpackPublishRequest,
+): Promise<LocalModpackRevision> {
+	return invoke('plugin:instance|local_modpack_publish', { ...request })
+}
+
+/** Writes a revision of a kept modpack (the latest when omitted) to a `.mrpack` file. */
+export function exportLocalModpackFile(
+	localModpackId: string,
+	exportPath: string,
+	revision?: number,
+): Promise<void> {
+	return invoke('plugin:instance|local_modpack_export_file', {
+		localModpackId,
+		revision,
+		exportPath,
+	})
+}
+
+/**
+ * Plans updating a layer to its latest available version without changing any file. Rejects with
+ * `modpack_layer_not_allowed` when the instance's content is managed elsewhere.
+ */
+export function planModpackLayerUpdate(
+	instanceId: string,
+	layerId: string,
+): Promise<PackLayerPlan> {
+	return invoke('plugin:instance|instance_modpack_layer_plan_update', { instanceId, layerId })
+}
+
+/**
+ * Starts an install job that applies a planned layer update. Rejects with `modpack_plan_expired`
+ * when the plan is gone or its inputs changed. The job fails while the instance is running.
+ */
+export function updateModpackLayer(
+	instanceId: string,
+	layerId: string,
+	planId: string,
+	choices: ConflictChoice[],
+): Promise<InstallJobSnapshot> {
+	return invoke('plugin:instance|instance_modpack_layer_update', {
+		instanceId,
+		layerId,
+		planId,
+		choices,
+	})
+}
+
+/** Turns following a layer's new versions on or off. */
+export function setModpackLayerFollow(
+	instanceId: string,
+	layerId: string,
+	follow: boolean,
+): Promise<void> {
+	return invoke('plugin:instance|instance_modpack_layer_set_follow', {
+		instanceId,
+		layerId,
+		follow,
+	})
+}

@@ -202,3 +202,53 @@ export const EveryContentType: Story = {
 		},
 	},
 }
+
+export const AdditionalModpackLayer: Story = {
+	args: {
+		data: {
+			...modpackCard,
+			canSwitchVersion: false,
+		},
+		showSettings: false,
+		showPrimaryAction: false,
+		overflowOptions: [
+			{ id: 'detach', label: 'Detach', action: fn() },
+			{ id: 'remove', label: 'Remove', tone: 'red', action: fn() },
+		],
+	},
+}
+
+export const LayerUpdateAvailable: Story = {
+	args: {
+		data: {
+			...modpackCard,
+			canSwitchVersion: false,
+		},
+		showSettings: false,
+		showPrimaryAction: false,
+		status: { label: 'Update available', tone: 'brand' },
+		action: { label: 'Update', run: fn() },
+	},
+}
+
+export const LayerNeedsAttention: Story = {
+	args: {
+		data: {
+			...modpackCard,
+			canSwitchVersion: false,
+		},
+		showSettings: false,
+		showPrimaryAction: false,
+		status: {
+			label: 'Needs attention',
+			tone: 'orange',
+			tooltip: 'A version clash kept the current version of some files.',
+		},
+		action: {
+			label: 'Update',
+			disabled: true,
+			tooltip: 'Stop the instance to update',
+			run: fn(),
+		},
+	},
+}

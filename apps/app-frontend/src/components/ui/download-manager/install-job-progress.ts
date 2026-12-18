@@ -37,6 +37,13 @@ const copyStages: readonly Stage[] = [
 	['finalizing', 1],
 ]
 
+const modpackLayerStages: readonly Stage[] = [
+	['preparing_instance', 2],
+	['downloading_content', 80],
+	['extracting_overrides', 15],
+	['finalizing', 3],
+]
+
 const stagesByKind: Record<InstallJobSnapshot['kind'], readonly Stage[]> = {
 	create_instance: instanceStages,
 	create_modpack_instance: packStages,
@@ -46,6 +53,9 @@ const stagesByKind: Record<InstallJobSnapshot['kind'], readonly Stage[]> = {
 	install_existing_instance: instanceStages,
 	install_pack_to_existing_instance: packStages,
 	update_shared_instance: packStages,
+	import_modpack_layer: modpackLayerStages,
+	remove_modpack_layer: modpackLayerStages,
+	update_modpack_layer: modpackLayerStages,
 	bulk_update_content: [
 		['preparing_instance', 2],
 		['resolving_pack', 3],

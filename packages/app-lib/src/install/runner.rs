@@ -273,6 +273,44 @@ pub async fn install_pack_to_existing_instance(
     .await
 }
 
+/// Starts the job applying a reviewed modpack layer import.
+pub(crate) async fn import_modpack_layer(
+    instance_id: String,
+    import: Box<crate::api::instance::ModpackLayerImport>,
+) -> crate::Result<InstallJobSnapshot> {
+    start(InstallRequest::ImportModpackLayer {
+        instance_id,
+        import,
+    })
+    .await
+}
+
+/// Starts the job applying a reviewed modpack layer update.
+pub(crate) async fn update_modpack_layer(
+    instance_id: String,
+    update: Box<crate::api::instance::ModpackLayerImport>,
+) -> crate::Result<InstallJobSnapshot> {
+    start(InstallRequest::UpdateModpackLayer {
+        instance_id,
+        update,
+    })
+    .await
+}
+
+/// Starts the job detaching or removing a modpack layer.
+pub(crate) async fn remove_modpack_layer(
+    instance_id: String,
+    layer_id: String,
+    keep_files: bool,
+) -> crate::Result<InstallJobSnapshot> {
+    start(InstallRequest::RemoveModpackLayer {
+        instance_id,
+        layer_id,
+        keep_files,
+    })
+    .await
+}
+
 pub async fn list_jobs(
     include_finished: bool,
 ) -> crate::Result<Vec<InstallJobSnapshot>> {
@@ -947,7 +985,10 @@ async fn prepare_initial_instance(
             instance_id, ..
         }
         | InstallRequest::BulkUpdateContent { instance_id, .. }
-        | InstallRequest::UpdateSharedInstance { instance_id, .. } => {
+        | InstallRequest::UpdateSharedInstance { instance_id, .. }
+        | InstallRequest::ImportModpackLayer { instance_id, .. }
+        | InstallRequest::RemoveModpackLayer { instance_id, .. }
+        | InstallRequest::UpdateModpackLayer { instance_id, .. } => {
             diagnostics::install_step(
                 job_id,
                 "prepare_existing_instance",
@@ -986,7 +1027,10 @@ async fn track_instance_created(
         InstallRequest::InstallExistingInstance { .. }
         | InstallRequest::InstallPackToExistingInstance { .. }
         | InstallRequest::BulkUpdateContent { .. }
-        | InstallRequest::UpdateSharedInstance { .. } => return,
+        | InstallRequest::UpdateSharedInstance { .. }
+        | InstallRequest::ImportModpackLayer { .. }
+        | InstallRequest::RemoveModpackLayer { .. }
+        | InstallRequest::UpdateModpackLayer { .. } => return,
     };
 
     match crate::state::get_instance(instance_id, &state.pool).await {
@@ -1650,13 +1694,23 @@ async fn run_request(
                     let preserve_icon =
                         !instance_icon_is_replaceable(&instance_id, state)
                             .await?;
-                    let disabled_project_ids = remove_existing_pack_content(
-                        job_id,
-                        job_state,
-                        state,
-                        &instance_id,
-                    )
-                    .await?;
+                    let disabled_project_ids =
+                        if crate::api::instance::modpack_layers::uses_layer_engine(
+                            &instance_id,
+                            &state.pool,
+                        )
+                        .await?
+                        {
+                            HashSet::new()
+                        } else {
+                            remove_existing_pack_content(
+                                job_id,
+                                job_state,
+                                state,
+                                &instance_id,
+                            )
+                            .await?
+                        };
                     let disabled_client_only = install_pack(
                         job_id,
                         job_state,
@@ -1730,6 +1784,203 @@ async fn run_request(
                             state.pool.clone(),
                         ),
                         state,
+                    )
+                    .await?;
+                    Ok(Some(instance_id))
+                },
+            )
+            .await
+        }
+        InstallRequest::ImportModpackLayer {
+            instance_id,
+            import,
+        } => {
+            diagnostics::install_step(
+                job_id,
+                "import_modpack_layer",
+                || async move {
+                    prepare_existing_rollback(
+                        job_id,
+                        request,
+                        job_state,
+                        &state.pool,
+                        &instance_id,
+                    )
+                    .await?;
+                    lock_instance(&instance_id, state).await?;
+                    crate::api::instance::modpack_layers::verify_import(
+                        &instance_id,
+                        &import,
+                        state,
+                    )
+                    .await?;
+                    prepare_update_backup(
+                        job_id, request, None, job_state, state,
+                    )
+                    .await?;
+                    let reporter = InstallProgressReporter::new(
+                        job_id,
+                        job_state.clone(),
+                        state.pool.clone(),
+                    );
+                    let disabled_client_only = Box::pin(
+                        crate::api::instance::modpack_layers::apply_import(
+                            &instance_id,
+                            &import,
+                            &reporter,
+                            state,
+                        ),
+                    )
+                    .await?;
+                    crate::launcher::install_minecraft_for_instance_id_with_reporter(
+                        &instance_id,
+                        false,
+                        Some(reporter),
+                        state,
+                    )
+                    .await?;
+                    crate::api::instance::modpack_layers::finish_import(
+                        &instance_id,
+                        &import,
+                        state,
+                    )
+                    .await?;
+                    record_disabled_client_only(
+                        job_id,
+                        crate::api::pack::install_mrpack::name_disabled_content(
+                            disabled_client_only,
+                        )
+                        .await,
+                        &state.pool,
+                    )
+                    .await?;
+                    Ok(Some(instance_id))
+                },
+            )
+            .await
+        }
+        InstallRequest::UpdateModpackLayer {
+            instance_id,
+            update,
+        } => {
+            diagnostics::install_step(
+                job_id,
+                "update_modpack_layer",
+                || async move {
+                    prepare_existing_rollback(
+                        job_id,
+                        request,
+                        job_state,
+                        &state.pool,
+                        &instance_id,
+                    )
+                    .await?;
+                    lock_instance(&instance_id, state).await?;
+                    crate::api::instance::modpack_layers::verify_import(
+                        &instance_id,
+                        &update,
+                        state,
+                    )
+                    .await?;
+                    prepare_update_backup(
+                        job_id, request, None, job_state, state,
+                    )
+                    .await?;
+                    let reporter = InstallProgressReporter::new(
+                        job_id,
+                        job_state.clone(),
+                        state.pool.clone(),
+                    );
+                    let disabled_client_only = Box::pin(
+                        crate::api::instance::modpack_layers::apply_import(
+                            &instance_id,
+                            &update,
+                            &reporter,
+                            state,
+                        ),
+                    )
+                    .await?;
+                    crate::launcher::install_minecraft_for_instance_id_with_reporter(
+                        &instance_id,
+                        false,
+                        Some(reporter),
+                        state,
+                    )
+                    .await?;
+                    crate::api::instance::modpack_layers::finish_update(
+                        &instance_id,
+                        &update,
+                        state,
+                    )
+                    .await?;
+                    record_disabled_client_only(
+                        job_id,
+                        crate::api::pack::install_mrpack::name_disabled_content(
+                            disabled_client_only,
+                        )
+                        .await,
+                        &state.pool,
+                    )
+                    .await?;
+                    Ok(Some(instance_id))
+                },
+            )
+            .await
+        }
+        InstallRequest::RemoveModpackLayer {
+            instance_id,
+            layer_id,
+            keep_files,
+        } => {
+            diagnostics::install_step(
+                job_id,
+                "remove_modpack_layer",
+                || async move {
+                    prepare_existing_rollback(
+                        job_id,
+                        request,
+                        job_state,
+                        &state.pool,
+                        &instance_id,
+                    )
+                    .await?;
+                    lock_instance(&instance_id, state).await?;
+                    let removal =
+                        crate::api::instance::modpack_layers::LayerRemoval::plan(
+                            &instance_id,
+                            &layer_id,
+                            state,
+                        )
+                        .await?;
+                    prepare_update_backup(
+                        job_id, request, None, job_state, state,
+                    )
+                    .await?;
+                    let reporter = InstallProgressReporter::new(
+                        job_id,
+                        job_state.clone(),
+                        state.pool.clone(),
+                    );
+                    let disabled_client_only = Box::pin(removal.apply(
+                        &instance_id,
+                        keep_files,
+                        &reporter,
+                        state,
+                    ))
+                    .await?;
+                    crate::state::instances::commands::set_instance_install_stage(
+                        &instance_id,
+                        InstanceInstallStage::Installed,
+                        &state.pool,
+                    )
+                    .await?;
+                    record_disabled_client_only(
+                        job_id,
+                        crate::api::pack::install_mrpack::name_disabled_content(
+                            disabled_client_only,
+                        )
+                        .await,
+                        &state.pool,
                     )
                     .await?;
                     Ok(Some(instance_id))
@@ -2276,6 +2527,30 @@ async fn update_backup_scope(
                 }
             }
             (instance_id, vec![location.clone()])
+        }
+        InstallRequest::ImportModpackLayer { import, .. }
+        | InstallRequest::UpdateModpackLayer { update: import, .. } => {
+            paths.extend(import.paths());
+            paths.sort_unstable();
+            paths.dedup();
+            return Ok(Some(paths));
+        }
+        InstallRequest::RemoveModpackLayer {
+            instance_id,
+            layer_id,
+            ..
+        } => {
+            paths.extend(
+                crate::api::instance::modpack_layers::LayerRemoval::declared_paths(
+                    instance_id,
+                    layer_id,
+                    &state.pool,
+                )
+                .await?,
+            );
+            paths.sort_unstable();
+            paths.dedup();
+            return Ok(Some(paths));
         }
         InstallRequest::UpdateSharedInstance { instance_id } => {
             let data = shared_update

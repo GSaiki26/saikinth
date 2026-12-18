@@ -50,3 +50,18 @@ pub fn launcher_user_agent() -> String {
         std::env::consts::OS
     )
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn launcher_user_agent_identifies_saikinth() {
+        assert_eq!(
+            super::launcher_user_agent(),
+            format!(
+                "Saikinth/{} ({}; https://github.com/GSaiki26/saikinth)",
+                env!("CARGO_PKG_VERSION"),
+                std::env::consts::OS
+            )
+        );
+    }
+}

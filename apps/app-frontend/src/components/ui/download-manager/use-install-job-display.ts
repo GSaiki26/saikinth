@@ -47,6 +47,18 @@ const kindMessages = defineMessages({
 		id: 'app.download-manager.shared-instance-update',
 		defaultMessage: 'Shared instance update',
 	},
+	import_modpack_layer: {
+		id: 'app.download-manager.import-modpack-layer',
+		defaultMessage: 'Importing modpack',
+	},
+	remove_modpack_layer: {
+		id: 'app.download-manager.remove-modpack-layer',
+		defaultMessage: 'Removing modpack',
+	},
+	update_modpack_layer: {
+		id: 'app.download-manager.update-modpack-layer',
+		defaultMessage: 'Updating modpack',
+	},
 })
 
 const phaseMessages = defineMessages({

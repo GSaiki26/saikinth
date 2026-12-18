@@ -287,9 +287,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Ukucaj opis modpacka..."
   },
-  "app.export-modal.export-button": {
-    "message": "Izvoz"
-  },
   "app.export-modal.header": {
     "message": "Izvezi modpack"
   },

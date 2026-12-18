@@ -330,6 +330,7 @@ const tableItems = computed<ContentCardTableItem[]>(() =>
 				item.source_kind === 'modrinth_modpack' ||
 				item.source_kind === 'imported_modpack'),
 		overrideFile: props.overrideFiles && isExternalItem(item) && !item.external_url,
+		modified: item.provenance === 'override',
 		...(props.enableToggle || props.enableEnabledFor ? { enabled: item.enabled } : {}),
 		...(props.enableEnabledFor ? { enabledFor: item.enabledFor } : {}),
 		synced: !!item.synced_pack,

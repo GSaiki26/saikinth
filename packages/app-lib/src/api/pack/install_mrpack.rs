@@ -1,6 +1,7 @@
 use crate::State;
 use crate::api::instance::CONFIG_FILE_EXTENSIONS;
 use crate::api::instance::GameOptionsPackSource;
+use crate::api::instance::modpack_layers::{DeclaredFile, DeclaredFileKind};
 use crate::api::instance::synced_servers::MODPACK_SERVER_PATHS;
 use crate::event::emit::loading_try_for_each_concurrent;
 use crate::install::DisabledClientOnlyContent;
@@ -74,7 +75,7 @@ impl PackSide {
         }
     }
 
-    fn overrides_dir(self) -> &'static str {
+    pub(crate) fn overrides_dir(self) -> &'static str {
         match self {
             Self::Client => "client-overrides",
             Self::Server => "server-overrides",
@@ -83,26 +84,26 @@ impl PackSide {
 
     /// Path of an archive entry below `overrides/` or this side's overrides
     /// folder.
-    fn override_relative(self, name: &str) -> Option<&str> {
+    pub(crate) fn override_relative(self, name: &str) -> Option<&str> {
         name.strip_prefix("overrides/").or_else(|| {
             name.strip_prefix(self.overrides_dir())?.strip_prefix('/')
         })
     }
 
-    fn is_unsupported(self, file: &PackFile) -> bool {
+    pub(crate) fn is_unsupported(self, file: &PackFile) -> bool {
         file.env.as_ref().is_some_and(|env| {
             env.get(&self.env()) == Some(&SideType::Unsupported)
         })
     }
 
     /// Client instances leave out files the client does not support.
-    fn skips(self, file: &PackFile) -> bool {
+    pub(crate) fn skips(self, file: &PackFile) -> bool {
         self == Self::Client && self.is_unsupported(file)
     }
 
     /// Local servers install every file, disabling those the server does
     /// not support.
-    fn installs_disabled(self, file: &PackFile) -> bool {
+    pub(crate) fn installs_disabled(self, file: &PackFile) -> bool {
         self == Self::Server && self.is_unsupported(file)
     }
 }
@@ -199,18 +200,18 @@ impl<T: Read + Seek + Send> ZipReadSeek for T {}
 type MrpackZipArchive = zip::ZipArchive<Box<dyn ZipReadSeek>>;
 
 #[derive(Clone)]
-struct MrpackZipEntry {
-    name: String,
-    size: u64,
+pub(crate) struct MrpackZipEntry {
+    pub(crate) name: String,
+    pub(crate) size: u64,
 }
 
-struct MrpackZipReader {
+pub(crate) struct MrpackZipReader {
     archive: Arc<std::sync::Mutex<MrpackZipArchive>>,
     entries: Vec<MrpackZipEntry>,
 }
 
 impl MrpackZipReader {
-    async fn new(file: &CreatePackFile) -> crate::Result<Self> {
+    pub(crate) async fn new(file: &CreatePackFile) -> crate::Result<Self> {
         let source = match file {
             CreatePackFile::Bytes(bytes) => either::Either::Left(bytes.clone()),
             CreatePackFile::Downloaded(file) => {
@@ -247,11 +248,11 @@ impl MrpackZipReader {
         .await?
     }
 
-    fn entries(&self) -> &[MrpackZipEntry] {
+    pub(crate) fn entries(&self) -> &[MrpackZipEntry] {
         &self.entries
     }
 
-    async fn read_entry_to_string(
+    pub(crate) async fn read_entry_to_string(
         &mut self,
         index: usize,
     ) -> crate::Result<String> {
@@ -268,7 +269,51 @@ impl MrpackZipReader {
         .await?
     }
 
-    async fn hash_entry(
+    /// Reads an entry as UTF-8 text, or `None` when it is larger than
+    /// `limit` bytes or not UTF-8. Reading stops past the limit whatever size
+    /// the archive declares, so an untrusted entry cannot exhaust memory.
+    pub(crate) async fn read_bounded_entry_to_string(
+        &mut self,
+        index: usize,
+        limit: u64,
+    ) -> crate::Result<Option<String>> {
+        let archive = Arc::clone(&self.archive);
+        tokio::task::spawn_blocking(move || -> crate::Result<Option<String>> {
+            let mut archive = archive
+                .lock()
+                .map_err(|_| anyhow!("modpack ZIP reader lock poisoned"))?;
+            let entry = archive.by_index(index)?;
+            if entry.size() > limit {
+                return Ok(None);
+            }
+            let mut value = Vec::new();
+            entry.take(limit + 1).read_to_end(&mut value)?;
+            if value.len() as u64 > limit {
+                return Ok(None);
+            }
+            Ok(String::from_utf8(value).ok())
+        })
+        .await?
+    }
+
+    pub(crate) async fn read_entry_to_bytes(
+        &mut self,
+        index: usize,
+    ) -> crate::Result<Vec<u8>> {
+        let archive = Arc::clone(&self.archive);
+        tokio::task::spawn_blocking(move || -> crate::Result<Vec<u8>> {
+            let mut archive = archive
+                .lock()
+                .map_err(|_| anyhow!("modpack ZIP reader lock poisoned"))?;
+            let mut entry = archive.by_index(index)?;
+            let mut value = Vec::new();
+            entry.read_to_end(&mut value)?;
+            Ok(value)
+        })
+        .await?
+    }
+
+    pub(crate) async fn hash_entry(
         &mut self,
         index: usize,
         mut progress: Option<&mut HashProgressFn<'_>>,
@@ -293,7 +338,7 @@ impl MrpackZipReader {
         task.await?
     }
 
-    async fn extract_entry(
+    pub(crate) async fn extract_entry(
         &mut self,
         index: usize,
         path: &Path,
@@ -346,6 +391,168 @@ fn hash_zip_entry(
         progress(bytes_read as u64)?;
     }
     Ok((size, hasher.digest().to_string()))
+}
+
+/// A modpack archive with its parsed index, read for one side.
+pub(crate) struct ParsedPack {
+    pub(crate) reader: MrpackZipReader,
+    pub(crate) pack: PackFormat,
+    pub(crate) side: PackSide,
+}
+
+/// Opens a modpack archive and parses its index.
+pub(crate) async fn read_pack(
+    file: &CreatePackFile,
+    side: PackSide,
+) -> crate::Result<ParsedPack> {
+    let mut reader = MrpackZipReader::new(file).await?;
+    let pack = parse_manifest(&mut reader).await?;
+    Ok(ParsedPack { reader, pack, side })
+}
+
+/// Reads `modrinth.index.json` and checks the pack targets Minecraft.
+async fn parse_manifest(
+    zip_reader: &mut MrpackZipReader,
+) -> crate::Result<PackFormat> {
+    let Some(manifest_idx) = zip_reader
+        .entries()
+        .iter()
+        .position(|f| matches!(f.name.as_str(), "modrinth.index.json"))
+    else {
+        bail!(crate::ErrorKind::InputError(
+            "no pack manifest found in mrpack".to_string(),
+        ));
+    };
+
+    let manifest = zip_reader.read_entry_to_string(manifest_idx).await?;
+    let pack: PackFormat = serde_json::from_str(&manifest)?;
+    if &*pack.game != "minecraft" {
+        bail!(crate::ErrorKind::InputError(
+            "pack does not support Minecraft".to_string(),
+        ));
+    }
+    Ok(pack)
+}
+
+/// An override entry of a pack archive installed on one side.
+pub(crate) struct PackOverrideEntry {
+    pub(crate) index: usize,
+    pub(crate) relative_path: String,
+}
+
+impl ParsedPack {
+    /// Files the pack installs on its side: its index entries plus every
+    /// override, hashed.
+    pub(crate) async fn declarations(
+        &mut self,
+    ) -> crate::Result<Vec<DeclaredFile>> {
+        pack_declarations(&mut self.reader, &self.pack, self.side).await
+    }
+}
+
+/// Override entries `side` installs from an archive, shared ones first so a
+/// side override at the same path replaces them.
+pub(crate) fn side_override_entries(
+    reader: &MrpackZipReader,
+    side: PackSide,
+) -> Vec<PackOverrideEntry> {
+    let mut shared = Vec::new();
+    let mut own = Vec::new();
+    for (index, entry) in reader.entries().iter().enumerate() {
+        let name = entry.name.as_str();
+        if name.ends_with('/') || !is_supported_override_path(name) {
+            continue;
+        }
+        let Some(relative_path) = side.override_relative(name) else {
+            continue;
+        };
+        let override_entry = PackOverrideEntry {
+            index,
+            relative_path: relative_path.to_string(),
+        };
+        if name.starts_with("overrides/") {
+            shared.push(override_entry);
+        } else {
+            own.push(override_entry);
+        }
+    }
+    shared.extend(own);
+    shared
+}
+
+/// Files a pack installs on `side`: its index entries plus every override,
+/// hashed.
+async fn pack_declarations(
+    reader: &mut MrpackZipReader,
+    pack: &PackFormat,
+    side: PackSide,
+) -> crate::Result<Vec<DeclaredFile>> {
+    let mut files = std::collections::BTreeMap::new();
+    for file in &pack.files {
+        if side.skips(file) {
+            continue;
+        }
+        let Some(sha1) = file.hashes.get(&PackFileHash::Sha1) else {
+            continue;
+        };
+        let (project_id, version_id) = file
+            .downloads
+            .iter()
+            .find_map(|url| modrinth_ids_from_url(url))
+            .map_or((None, None), |(project, version)| {
+                (Some(project), version)
+            });
+        let relative_path = file.path.to_string();
+        files.insert(
+            relative_path.clone(),
+            DeclaredFile {
+                relative_path,
+                kind: DeclaredFileKind::Content,
+                sha1: sha1.to_ascii_lowercase(),
+                sha512: file
+                    .hashes
+                    .get(&PackFileHash::Sha512)
+                    .map(|hash| hash.to_ascii_lowercase()),
+                project_id,
+                version_id,
+                side_unsupported: side.is_unsupported(file),
+            },
+        );
+    }
+    for entry in side_override_entries(reader, side) {
+        let (_, sha1) = reader.hash_entry(entry.index, None).await?;
+        files.insert(
+            entry.relative_path.clone(),
+            DeclaredFile {
+                relative_path: entry.relative_path,
+                kind: DeclaredFileKind::Override,
+                sha1,
+                sha512: None,
+                project_id: None,
+                version_id: None,
+                side_unsupported: false,
+            },
+        );
+    }
+    Ok(files.into_values().collect())
+}
+
+/// Project and version ids from a Modrinth CDN URL
+/// (`.../data/<project>/versions/<version>/<file>`).
+pub(crate) fn modrinth_ids_from_url(
+    url: &str,
+) -> Option<(String, Option<String>)> {
+    let mut parts = url.split('/').skip_while(|part| *part != "data");
+    parts.next()?;
+    let project_id = parts.next().filter(|part| !part.is_empty())?;
+    let version_id = match parts.next() {
+        Some("versions") => parts
+            .next()
+            .filter(|part| !part.is_empty())
+            .map(ToString::to_string),
+        _ => None,
+    };
+    Some((project_id.to_string(), version_id))
 }
 
 pub(crate) async fn get_external_files_from_mrpack(
@@ -521,7 +728,7 @@ fn external_override_relative_path(path: &str) -> Option<&str> {
     .then_some(relative_path)
 }
 
-fn is_supported_override_path(path: &str) -> bool {
+pub(crate) fn is_supported_override_path(path: &str) -> bool {
     SafeRelativeUtf8UnixPathBuf::try_from(path.to_string()).is_ok()
         && path
             .strip_prefix("overrides/")
@@ -655,29 +862,21 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         )
         .await?;
 
-    // Extract index of modrinth.index.json
-    let Some(manifest_idx) = zip_reader
-        .entries()
-        .iter()
-        .position(|f| matches!(f.name.as_str(), "modrinth.index.json"))
-    else {
-        bail!(crate::ErrorKind::InputError(
-            "no pack manifest found in mrpack".to_string(),
-        ));
-    };
-
-    let mut manifest = String::new();
-    manifest.push_str(&zip_reader.read_entry_to_string(manifest_idx).await?);
-
-    let pack: PackFormat = serde_json::from_str(&manifest)?;
-    if &*pack.game != "minecraft" {
-        bail!(crate::ErrorKind::InputError(
-            "pack does not support Minecraft".to_string(),
-        ));
-    }
+    let pack = parse_manifest(&mut zip_reader).await?;
 
     reporter
         .update(InstallPhaseId::ResolvingPack, None, modpack_details.clone())
+        .await?;
+    let declarations = pack_declarations(&mut zip_reader, &pack, side).await?;
+    let layered_update =
+        crate::api::instance::modpack_layers::plan_layer_zero_update(
+            &instance_id,
+            &declarations,
+            &pack.dependencies,
+            modpack_source_kind(version_id.as_deref()),
+            !ignore_modpack_servers,
+            state,
+        )
         .await?;
 
     if !icon_exists {
@@ -779,6 +978,11 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         &state.directories,
     )
     .await?;
+    if let Some(update) = &layered_update {
+        update
+            .keep_highest_loader_version(&instance_id, state)
+            .await?;
+    }
 
     let metadata = crate::api::instance::get(&instance_id).await?.ok_or(
         crate::ErrorKind::InputError(format!("unknown instance {instance_id}")),
@@ -858,238 +1062,272 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         side,
         disabled_client_only: Arc::new(Mutex::new(Vec::new())),
     };
-    loading_try_for_each_concurrent(
-        futures::stream::iter(pack.files).map(Ok::<PackFile, crate::Error>),
-        Some(MODPACK_CONTENT_DOWNLOAD_CONCURRENCY),
-        None,
-        70.0,
-        num_files,
-        None,
-        |project| {
-            let content_context = content_context.clone();
-            async move {
-                let project_size = project.file_size as u64;
-                let project_path = project.path.as_str().to_string();
-                let target_path = content_context
-                    .instance_full_path
-                    .join(project.path.as_str());
+    if let Some(update) = &layered_update {
+        let disabled =
+            crate::api::instance::modpack_layers::apply_layer_zero_update(
+                &instance_id,
+                update,
+                &mut zip_reader,
+                &pack,
+                version_id.as_deref(),
+                &reporter,
+                &modpack_details,
+                state,
+            )
+            .await?;
+        content_context
+            .disabled_client_only
+            .lock()
+            .await
+            .extend(disabled);
+    } else {
+        loading_try_for_each_concurrent(
+            futures::stream::iter(pack.files).map(Ok::<PackFile, crate::Error>),
+            Some(MODPACK_CONTENT_DOWNLOAD_CONCURRENCY),
+            None,
+            70.0,
+            num_files,
+            None,
+            |project| {
+                let content_context = content_context.clone();
+                async move {
+                    let project_size = project.file_size as u64;
+                    let project_path = project.path.as_str().to_string();
+                    let target_path = content_context
+                        .instance_full_path
+                        .join(project.path.as_str());
 
-                //TODO: Future update: prompt user for optional files in a modpack
-                let disabled = content_context.side.installs_disabled(&project);
-                if content_context.side.skips(&project) {
+                    //TODO: Future update: prompt user for optional files in a modpack
+                    let disabled =
+                        content_context.side.installs_disabled(&project);
+                    if content_context.side.skips(&project) {
+                        content_context
+                            .mark_downloaded(
+                                project_size,
+                                InstallJobEventKind::ContentFileSkipped {
+                                    path: project_path,
+                                    reason: "unsupported on client".to_string(),
+                                },
+                            )
+                            .await?;
+                        return Ok(());
+                    }
+
+                    let context = InstallErrorContext::new(
+                        "download modpack content file",
+                    )
+                    .maybe_project_id(content_context.pack_project_id.clone())
+                    .maybe_version_id(content_context.pack_version_id.clone())
+                    .file_path(project_path.clone())
+                    .target_path(target_path.display().to_string())
+                    .urls(project.downloads.clone())
+                    .maybe_expected_hash(
+                        project.hashes.get(&PackFileHash::Sha1).cloned(),
+                    )
+                    .expected_size(project_size)
+                    .build();
+                    content_context
+                        .reporter
+                        .set_transient_context(context.clone())
+                        .await?;
+
+                    let progress_key = project_path.clone();
+                    let progress_context = content_context.clone();
+                    let min_download_progress_delta =
+                        (project_size / 200).max(256 * 1024);
+                    let mut last_reported_downloaded = 0_u64;
+                    let mut report_download_progress =
+                        move |downloaded: u64,
+                              _total_size: u64|
+                              -> Pin<
+                            Box<dyn Future<Output = crate::Result<()>> + Send>,
+                        > {
+                            if downloaded < project_size
+                                && downloaded
+                                    .saturating_sub(last_reported_downloaded)
+                                    < min_download_progress_delta
+                            {
+                                return Box::pin(async { Ok(()) });
+                            }
+
+                            last_reported_downloaded = downloaded;
+                            let progress_context = progress_context.clone();
+                            let progress_key = progress_key.clone();
+                            Box::pin(async move {
+                                let active_bytes = progress_context
+                                    .update_active_download(
+                                        progress_key,
+                                        downloaded,
+                                    )
+                                    .await;
+                                let current_bytes = progress_context
+                                    .content_bytes_progress
+                                    .load(Ordering::Relaxed)
+                                    .saturating_add(active_bytes)
+                                    .min(progress_context.content_total_bytes);
+                                progress_context
+                                    .reporter
+                                    .update(
+                                        InstallPhaseId::DownloadingContent,
+                                        Some(InstallProgress {
+                                            current: progress_context
+                                                .content_progress
+                                                .load(Ordering::Relaxed),
+                                            total: progress_context.num_files
+                                                as u64,
+                                            secondary: (progress_context
+                                                .content_total_bytes
+                                                > 0)
+                                            .then_some(
+                                                InstallProgressSecondary {
+                                                    current: current_bytes,
+                                                    total: progress_context
+                                                        .content_total_bytes,
+                                                },
+                                            ),
+                                        }),
+                                        progress_context
+                                            .modpack_details
+                                            .clone(),
+                                    )
+                                    .await?;
+                                Ok(())
+                            })
+                        };
+                    let progress = &mut report_download_progress
+                        as &mut FetchProgressFn<'_>;
+                    let file = match fetch_content_file(
+                        state,
+                        &project
+                            .downloads
+                            .iter()
+                            .map(|x| &**x)
+                            .collect::<Vec<&str>>(),
+                        project
+                            .hashes
+                            .get(&PackFileHash::Sha512)
+                            .map(String::as_str),
+                        Some(project_size),
+                        Some(&content_context.download_meta),
+                        Some(progress),
+                    )
+                    .await
+                    {
+                        Ok(file) => {
+                            content_context
+                                .remove_active_download(&project_path)
+                                .await;
+                            file
+                        }
+                        Err(error) => {
+                            content_context
+                                .remove_active_download(&project_path)
+                                .await;
+                            content_context
+                                .reporter
+                                .persist_failure_context(context)
+                                .await;
+                            return Err(error);
+                        }
+                    };
+                    let downloaded_bytes =
+                        if file.reused { 0 } else { file.size };
+
+                    if crate::state::content_store::is_managed_content_path(
+                        &project_path,
+                    ) {
+                        let project_type =
+                            ProjectType::get_from_parent_folder(&project_path)
+                                .ok_or(crate::ErrorKind::InputError(
+                                    "unsupported content path".to_string(),
+                                ))?;
+                        let file_info = project
+                            .hashes
+                            .get(&PackFileHash::Sha1)
+                            .and_then(|hash| {
+                                content_context.file_infos_by_hash.get(hash)
+                            });
+                        let stored_file =
+                            file.store_file(&state.content_store).await?;
+                        content_context
+                            .reporter
+                            .preserve_failure_context(
+                                context.clone(),
+                                install_stored_file(
+                                    &content_context.instance_id,
+                                    InstallContent {
+                                        requested_path: &project_path,
+                                        stored_file: &stored_file,
+                                        project_type,
+                                        source_kind: modpack_source_kind(
+                                            content_context
+                                                .pack_version_id
+                                                .as_deref(),
+                                        ),
+                                        origin: file_info.map(|file| {
+                                            ContentOrigin {
+                                                project_id: &file.project_id,
+                                                version_id: &file.version_id,
+                                            }
+                                        }),
+                                        enabled_override: disabled
+                                            .then_some(false),
+                                        previous_path: None,
+                                    },
+                                    state,
+                                )
+                                .await,
+                            )
+                            .await?;
+                        if disabled {
+                            content_context
+                                .disabled_client_only
+                                .lock()
+                                .await
+                                .push(DisabledClientOnlyContent {
+                                    path: project_path
+                                        .strip_suffix(".disabled")
+                                        .unwrap_or(&project_path)
+                                        .to_string(),
+                                    project_id: file_info
+                                        .map(|file| file.project_id.clone()),
+                                    name: None,
+                                });
+                        }
+                    } else {
+                        let destination = state
+                            .content_store
+                            .instance_path(
+                                &content_context.instance_path,
+                                &project_path,
+                            )
+                            .await?;
+                        content_context
+                            .reporter
+                            .preserve_failure_context(
+                                context.clone(),
+                                file.copy_to(&destination, &state.io_semaphore)
+                                    .await,
+                            )
+                            .await?;
+                    }
+
                     content_context
                         .mark_downloaded(
                             project_size,
-                            InstallJobEventKind::ContentFileSkipped {
+                            InstallJobEventKind::ContentFileCompleted {
                                 path: project_path,
-                                reason: "unsupported on client".to_string(),
+                                bytes: downloaded_bytes,
+                                reused: file.reused,
                             },
                         )
                         .await?;
-                    return Ok(());
+                    Ok(())
                 }
-
-                let context =
-                    InstallErrorContext::new("download modpack content file")
-                        .maybe_project_id(
-                            content_context.pack_project_id.clone(),
-                        )
-                        .maybe_version_id(
-                            content_context.pack_version_id.clone(),
-                        )
-                        .file_path(project_path.clone())
-                        .target_path(target_path.display().to_string())
-                        .urls(project.downloads.clone())
-                        .maybe_expected_hash(
-                            project.hashes.get(&PackFileHash::Sha1).cloned(),
-                        )
-                        .expected_size(project_size)
-                        .build();
-                content_context
-                    .reporter
-                    .set_transient_context(context.clone())
-                    .await?;
-
-                let progress_key = project_path.clone();
-                let progress_context = content_context.clone();
-                let min_download_progress_delta =
-                    (project_size / 200).max(256 * 1024);
-                let mut last_reported_downloaded = 0_u64;
-                let mut report_download_progress = move |downloaded: u64,
-                                                         _total_size: u64|
-                      -> Pin<
-                    Box<dyn Future<Output = crate::Result<()>> + Send>,
-                > {
-                    if downloaded < project_size
-                        && downloaded.saturating_sub(last_reported_downloaded)
-                            < min_download_progress_delta
-                    {
-                        return Box::pin(async { Ok(()) });
-                    }
-
-                    last_reported_downloaded = downloaded;
-                    let progress_context = progress_context.clone();
-                    let progress_key = progress_key.clone();
-                    Box::pin(async move {
-                        let active_bytes = progress_context
-                            .update_active_download(progress_key, downloaded)
-                            .await;
-                        let current_bytes = progress_context
-                            .content_bytes_progress
-                            .load(Ordering::Relaxed)
-                            .saturating_add(active_bytes)
-                            .min(progress_context.content_total_bytes);
-                        progress_context
-                            .reporter
-                            .update(
-                                InstallPhaseId::DownloadingContent,
-                                Some(InstallProgress {
-                                    current: progress_context
-                                        .content_progress
-                                        .load(Ordering::Relaxed),
-                                    total: progress_context.num_files as u64,
-                                    secondary: (progress_context
-                                        .content_total_bytes
-                                        > 0)
-                                    .then_some(InstallProgressSecondary {
-                                        current: current_bytes,
-                                        total: progress_context
-                                            .content_total_bytes,
-                                    }),
-                                }),
-                                progress_context.modpack_details.clone(),
-                            )
-                            .await?;
-                        Ok(())
-                    })
-                };
-                let progress =
-                    &mut report_download_progress as &mut FetchProgressFn<'_>;
-                let file = match fetch_content_file(
-                    state,
-                    &project
-                        .downloads
-                        .iter()
-                        .map(|x| &**x)
-                        .collect::<Vec<&str>>(),
-                    project
-                        .hashes
-                        .get(&PackFileHash::Sha512)
-                        .map(String::as_str),
-                    Some(project_size),
-                    Some(&content_context.download_meta),
-                    Some(progress),
-                )
-                .await
-                {
-                    Ok(file) => {
-                        content_context
-                            .remove_active_download(&project_path)
-                            .await;
-                        file
-                    }
-                    Err(error) => {
-                        content_context
-                            .remove_active_download(&project_path)
-                            .await;
-                        content_context
-                            .reporter
-                            .persist_failure_context(context)
-                            .await;
-                        return Err(error);
-                    }
-                };
-                let downloaded_bytes = if file.reused { 0 } else { file.size };
-
-                if crate::state::content_store::is_managed_content_path(
-                    &project_path,
-                ) {
-                    let project_type =
-                        ProjectType::get_from_parent_folder(&project_path)
-                            .ok_or(crate::ErrorKind::InputError(
-                                "unsupported content path".to_string(),
-                            ))?;
-                    let file_info =
-                        project.hashes.get(&PackFileHash::Sha1).and_then(
-                            |hash| content_context.file_infos_by_hash.get(hash),
-                        );
-                    let stored_file =
-                        file.store_file(&state.content_store).await?;
-                    content_context
-                        .reporter
-                        .preserve_failure_context(
-                            context.clone(),
-                            install_stored_file(
-                                &content_context.instance_id,
-                                InstallContent {
-                                    requested_path: &project_path,
-                                    stored_file: &stored_file,
-                                    project_type,
-                                    source_kind: modpack_source_kind(
-                                        content_context
-                                            .pack_version_id
-                                            .as_deref(),
-                                    ),
-                                    origin: file_info.map(|file| {
-                                        ContentOrigin {
-                                            project_id: &file.project_id,
-                                            version_id: &file.version_id,
-                                        }
-                                    }),
-                                    enabled_override: disabled.then_some(false),
-                                    previous_path: None,
-                                },
-                                state,
-                            )
-                            .await,
-                        )
-                        .await?;
-                    if disabled {
-                        content_context.disabled_client_only.lock().await.push(
-                            DisabledClientOnlyContent {
-                                path: project_path
-                                    .strip_suffix(".disabled")
-                                    .unwrap_or(&project_path)
-                                    .to_string(),
-                                project_id: file_info
-                                    .map(|file| file.project_id.clone()),
-                                name: None,
-                            },
-                        );
-                    }
-                } else {
-                    let destination = state
-                        .content_store
-                        .instance_path(
-                            &content_context.instance_path,
-                            &project_path,
-                        )
-                        .await?;
-                    content_context
-                        .reporter
-                        .preserve_failure_context(
-                            context.clone(),
-                            file.copy_to(&destination, &state.io_semaphore)
-                                .await,
-                        )
-                        .await?;
-                }
-
-                content_context
-                    .mark_downloaded(
-                        project_size,
-                        InstallJobEventKind::ContentFileCompleted {
-                            path: project_path,
-                            bytes: downloaded_bytes,
-                            reused: file.reused,
-                        },
-                    )
-                    .await?;
-                Ok(())
-            }
-        },
-    )
-    .await?;
+            },
+        )
+        .await?;
+    }
 
     let has_override = |path: &str| {
         zip_reader
@@ -1118,6 +1356,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         .entries()
         .iter()
         .enumerate()
+        .filter(|_| layered_update.is_none())
         .filter_map(|(index, file)| {
             let filename = file.name.as_str();
             let is_override = side.override_relative(filename).is_some()
@@ -1349,7 +1588,11 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     }
 
     if side == PackSide::Client {
-        if ignore_modpack_servers {
+        if layered_update.is_some() {
+            tracing::debug!(
+                "modpack servers merged with the other layers' servers."
+            );
+        } else if ignore_modpack_servers {
             crate::api::instance::synced_servers::discard_modpack_servers(
                 &instance_id,
                 state,
@@ -1377,6 +1620,16 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
     crate::api::instance::reconcile_instance_after_pack_update(&instance_id)
         .await?;
 
+    crate::api::instance::modpack_layers::record_layer_zero_declarations(
+        &instance_id,
+        &declarations,
+        &state.pool,
+    )
+    .await?;
+    if let Some(update) = &layered_update {
+        update.finish(&instance_id, state).await?;
+    }
+
     // If the icon doesn't exist, we expect icon.png to be a potential icon.
     // If it doesn't exist, and an override to icon.png exists, cache and use that
     let potential_icon = instance_full_path.join("icon.png");
@@ -1403,7 +1656,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
 
 /// Adds project names to disabled content, leaving them out when the
 /// projects cannot be looked up.
-async fn name_disabled_content(
+pub(crate) async fn name_disabled_content(
     mut content: Vec<DisabledClientOnlyContent>,
 ) -> Vec<DisabledClientOnlyContent> {
     content.sort_by(|a, b| a.path.cmp(&b.path));
@@ -1449,7 +1702,9 @@ fn pack_source_path(file: &CreatePackFile) -> String {
     }
 }
 
-fn modpack_source_kind(version_id: Option<&str>) -> ContentSourceKind {
+pub(crate) fn modpack_source_kind(
+    version_id: Option<&str>,
+) -> ContentSourceKind {
     if version_id.is_some() {
         ContentSourceKind::ModrinthModpack
     } else {
@@ -1504,27 +1759,7 @@ pub async fn remove_all_related_files(
 ) -> crate::Result<()> {
     // Updates can remove files from a locally imported or downloaded pack, so share the same reader path.
     let mut zip_reader = MrpackZipReader::new(&mrpack_file).await?;
-
-    // Extract index of modrinth.index.json
-    let Some(manifest_idx) = zip_reader
-        .entries()
-        .iter()
-        .position(|f| matches!(f.name.as_str(), "modrinth.index.json"))
-    else {
-        bail!(crate::ErrorKind::InputError(
-            "no pack manifest found in mrpack".to_string(),
-        ));
-    };
-
-    let manifest = zip_reader.read_entry_to_string(manifest_idx).await?;
-
-    let pack: PackFormat = serde_json::from_str(&manifest)?;
-
-    if &*pack.game != "minecraft" {
-        bail!(crate::ErrorKind::InputError(
-            "pack does not support Minecraft".to_string(),
-        ));
-    }
+    let pack = parse_manifest(&mut zip_reader).await?;
 
     crate::api::instance::edit(
         &instance_id,
@@ -1994,6 +2229,299 @@ mod pack_side_tests {
                 "config/shared.toml",
                 "server.properties"
             ]
+        );
+    }
+}
+
+#[cfg(test)]
+mod pack_reading_tests {
+    use super::*;
+
+    fn archive(
+        entries: &[(&str, &[u8], zip::CompressionMethod)],
+    ) -> bytes::Bytes {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, contents, method) in entries {
+            writer
+                .start_file(
+                    *name,
+                    zip::write::SimpleFileOptions::default()
+                        .compression_method(*method),
+                )
+                .unwrap();
+            writer.write_all(contents).unwrap();
+        }
+        writer.finish().unwrap().into_inner().into()
+    }
+
+    async fn bounded(
+        bytes: bytes::Bytes,
+        limit: u64,
+    ) -> crate::Result<Option<String>> {
+        let mut reader = MrpackZipReader::new(&CreatePackFile::Bytes(bytes))
+            .await
+            .unwrap();
+        reader.read_bounded_entry_to_string(0, limit).await
+    }
+
+    #[tokio::test]
+    async fn bounded_reads_return_text_within_the_limit() {
+        for method in [
+            zip::CompressionMethod::Stored,
+            zip::CompressionMethod::Deflated,
+        ] {
+            let bytes = archive(&[("a.json", b"0123456789", method)]);
+            assert_eq!(
+                bounded(bytes.clone(), 10).await.unwrap().as_deref(),
+                Some("0123456789")
+            );
+            assert_eq!(bounded(bytes, 9).await.unwrap(), None, "{method:?}");
+        }
+        let empty = archive(&[("a.json", b"", zip::CompressionMethod::Stored)]);
+        assert_eq!(bounded(empty, 0).await.unwrap().as_deref(), Some(""));
+    }
+
+    #[tokio::test]
+    async fn bounded_reads_reject_invalid_utf8() {
+        let bytes = archive(&[(
+            "a.json",
+            b"{\"ok\": \xff\xfe}",
+            zip::CompressionMethod::Deflated,
+        )]);
+        assert_eq!(bounded(bytes, 1024).await.unwrap(), None);
+    }
+
+    /// Rewrites the uncompressed size of the only entry in both headers.
+    fn declare_size(bytes: &[u8], size: u32) -> bytes::Bytes {
+        let mut bytes = bytes.to_vec();
+        let mut patch = |signature: &[u8; 4], offset: usize| {
+            let start = bytes
+                .windows(4)
+                .position(|window| window == signature)
+                .unwrap();
+            bytes[start + offset..start + offset + 4]
+                .copy_from_slice(&size.to_le_bytes());
+        };
+        patch(b"PK\x03\x04", 22);
+        patch(b"PK\x01\x02", 24);
+        bytes.into()
+    }
+
+    #[tokio::test]
+    async fn a_lying_size_header_cannot_exceed_the_limit() {
+        let contents = vec![b'a'; 200_000];
+        let honest =
+            archive(&[("a.json", &contents, zip::CompressionMethod::Deflated)]);
+        let lying = declare_size(&honest, 10);
+        let reader =
+            MrpackZipReader::new(&CreatePackFile::Bytes(lying.clone()))
+                .await
+                .unwrap();
+        assert_eq!(reader.entries()[0].size, 10);
+        let result = bounded(lying, 1024).await;
+        assert!(
+            !matches!(&result, Ok(Some(_))),
+            "read past the limit: {:?}",
+            result.map(|value| value.map(|text| text.len()))
+        );
+    }
+
+    #[test]
+    fn modrinth_ids_come_from_cdn_urls() {
+        assert_eq!(
+            modrinth_ids_from_url(
+                "https://cdn.modrinth.com/data/AAAA/versions/BBBB/a.jar"
+            ),
+            Some(("AAAA".to_string(), Some("BBBB".to_string())))
+        );
+        assert_eq!(
+            modrinth_ids_from_url("https://cdn.modrinth.com/data/AAAA/a.jar"),
+            Some(("AAAA".to_string(), None))
+        );
+        assert_eq!(
+            modrinth_ids_from_url(
+                "https://cdn.modrinth.com/data/AAAA/versions//a.jar"
+            ),
+            Some(("AAAA".to_string(), None))
+        );
+        assert_eq!(
+            modrinth_ids_from_url("https://cdn.modrinth.com/data//x"),
+            None
+        );
+        assert_eq!(
+            modrinth_ids_from_url("https://example.com/files/a.jar"),
+            None
+        );
+        assert_eq!(modrinth_ids_from_url("https://example.com/data"), None);
+    }
+
+    fn pack_with_files() -> bytes::Bytes {
+        let index = serde_json::json!({
+            "game": "minecraft",
+            "formatVersion": 1,
+            "versionId": "1.0.0",
+            "name": "Example",
+            "files": [
+                {
+                    "path": "mods/a.jar",
+                    "hashes": {"sha1": "ABC", "sha512": "DEF"},
+                    "downloads": ["https://cdn.modrinth.com/data/AAAA/versions/BBBB/a.jar"],
+                    "fileSize": 1,
+                },
+                {
+                    "path": "mods/client.jar",
+                    "hashes": {"sha1": "c"},
+                    "env": {"client": "required", "server": "unsupported"},
+                    "downloads": ["https://example.com/client.jar"],
+                    "fileSize": 1,
+                },
+                {
+                    "path": "mods/server.jar",
+                    "hashes": {"sha1": "s"},
+                    "env": {"client": "unsupported", "server": "required"},
+                    "downloads": [],
+                    "fileSize": 1,
+                },
+                {
+                    "path": "mods/unhashed.jar",
+                    "hashes": {},
+                    "downloads": [],
+                    "fileSize": 1,
+                },
+            ],
+            "dependencies": {"minecraft": "1.21.1"},
+        })
+        .to_string();
+        let stored = zip::CompressionMethod::Stored;
+        archive(&[
+            ("modrinth.index.json", index.as_bytes(), stored),
+            ("overrides/config/x.toml", b"shared x", stored),
+            ("client-overrides/config/x.toml", b"client x", stored),
+            ("client-overrides/options.txt", b"options", stored),
+            ("server-overrides/server.properties", b"motd=x", stored),
+        ])
+    }
+
+    fn sha1(contents: &str) -> String {
+        sha1_smol::Sha1::from(contents).digest().to_string()
+    }
+
+    #[tokio::test]
+    async fn declarations_list_each_side_with_hashes_and_ids() {
+        let file = CreatePackFile::Bytes(pack_with_files());
+        let mut client = read_pack(&file, PackSide::Client).await.unwrap();
+        assert_eq!(client.pack.name, "Example");
+        let declared = client.declarations().await.unwrap();
+        let summary = |declared: &[DeclaredFile]| {
+            declared
+                .iter()
+                .map(|file| {
+                    (
+                        file.relative_path.clone(),
+                        file.kind,
+                        file.sha1.clone(),
+                        file.side_unsupported,
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            summary(&declared),
+            [
+                (
+                    "config/x.toml".to_string(),
+                    DeclaredFileKind::Override,
+                    sha1("client x"),
+                    false
+                ),
+                (
+                    "mods/a.jar".to_string(),
+                    DeclaredFileKind::Content,
+                    "abc".to_string(),
+                    false
+                ),
+                (
+                    "mods/client.jar".to_string(),
+                    DeclaredFileKind::Content,
+                    "c".to_string(),
+                    false
+                ),
+                (
+                    "options.txt".to_string(),
+                    DeclaredFileKind::Override,
+                    sha1("options"),
+                    false
+                ),
+            ]
+        );
+        let modrinth = &declared[1];
+        assert_eq!(modrinth.sha512.as_deref(), Some("def"));
+        assert_eq!(modrinth.project_id.as_deref(), Some("AAAA"));
+        assert_eq!(modrinth.version_id.as_deref(), Some("BBBB"));
+        assert_eq!(declared[2].project_id, None);
+
+        let mut server = read_pack(&file, PackSide::Server).await.unwrap();
+        assert_eq!(
+            summary(&server.declarations().await.unwrap()),
+            [
+                (
+                    "config/x.toml".to_string(),
+                    DeclaredFileKind::Override,
+                    sha1("shared x"),
+                    false
+                ),
+                (
+                    "mods/a.jar".to_string(),
+                    DeclaredFileKind::Content,
+                    "abc".to_string(),
+                    false
+                ),
+                (
+                    "mods/client.jar".to_string(),
+                    DeclaredFileKind::Content,
+                    "c".to_string(),
+                    true
+                ),
+                (
+                    "mods/server.jar".to_string(),
+                    DeclaredFileKind::Content,
+                    "s".to_string(),
+                    false
+                ),
+                (
+                    "server.properties".to_string(),
+                    DeclaredFileKind::Override,
+                    sha1("motd=x"),
+                    false
+                ),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn packs_without_a_minecraft_index_are_refused() {
+        let stored = zip::CompressionMethod::Stored;
+        let no_index = archive(&[("overrides/a.txt", b"a", stored)]);
+        assert!(
+            read_pack(&CreatePackFile::Bytes(no_index), PackSide::Client)
+                .await
+                .is_err()
+        );
+        let other_game = serde_json::json!({
+            "game": "terraria",
+            "formatVersion": 1,
+            "versionId": "1",
+            "name": "x",
+            "files": [],
+            "dependencies": {},
+        })
+        .to_string();
+        let other_game =
+            archive(&[("modrinth.index.json", other_game.as_bytes(), stored)]);
+        assert!(
+            read_pack(&CreatePackFile::Bytes(other_game), PackSide::Client)
+                .await
+                .is_err()
         );
     }
 }

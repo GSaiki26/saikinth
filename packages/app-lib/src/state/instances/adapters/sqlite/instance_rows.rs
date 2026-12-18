@@ -1454,6 +1454,13 @@ pub(crate) async fn upsert_instance_link(
     .execute(&mut **tx)
     .await?;
 
+    crate::api::instance::modpack_layers::mirror_link_to_layer_zero(
+        instance_id,
+        link,
+        tx,
+    )
+    .await?;
+
     Ok(())
 }
 

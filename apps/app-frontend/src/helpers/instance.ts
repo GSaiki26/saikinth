@@ -149,7 +149,7 @@ export async function get_dependencies_as_content_items(
 	return adaptContentItems(items)
 }
 
-export function adaptContentItems(items: ContentItem[]): ContentItem[] {
+export function adaptContentItems<T extends ContentItem>(items: T[]): T[] {
 	return items.map((item) => {
 		const embeddedMetadata = item.embedded_metadata
 		if (!embeddedMetadata?.icon_path) return item

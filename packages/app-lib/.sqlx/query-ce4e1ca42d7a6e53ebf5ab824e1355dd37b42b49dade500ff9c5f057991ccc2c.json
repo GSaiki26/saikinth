@@ -1,0 +1,182 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\tid,\n\t\t\tposition,\n\t\t\tsource_type,\n\t\t\tmodrinth_project_id,\n\t\t\tmodrinth_version_id,\n\t\t\tlocal_modpack_id,\n\t\t\tlocal_revision,\n\t\t\tname,\n\t\t\tversion_number,\n\t\t\tfilename,\n\t\t\tfollow_updates,\n\t\t\tsync_status,\n\t\t\tlatest_available,\n\t\t\tdeclarations_complete\n\t\tFROM instance_modpack_layers\n\t\tWHERE instance_id = ? AND position = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "position",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "name": "source_type",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "source_type"
+          }
+        }
+      },
+      {
+        "name": "modrinth_project_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "modrinth_project_id"
+          }
+        }
+      },
+      {
+        "name": "modrinth_version_id",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "modrinth_version_id"
+          }
+        }
+      },
+      {
+        "name": "local_modpack_id",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "local_modpack_id"
+          }
+        }
+      },
+      {
+        "name": "local_revision",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "local_revision"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "version_number",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "version_number"
+          }
+        }
+      },
+      {
+        "name": "filename",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "filename"
+          }
+        }
+      },
+      {
+        "name": "follow_updates",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "follow_updates"
+          }
+        }
+      },
+      {
+        "name": "sync_status",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "sync_status"
+          }
+        }
+      },
+      {
+        "name": "latest_available",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "latest_available"
+          }
+        }
+      },
+      {
+        "name": "declarations_complete",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "declarations_complete"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "ce4e1ca42d7a6e53ebf5ab824e1355dd37b42b49dade500ff9c5f057991ccc2c"
+}

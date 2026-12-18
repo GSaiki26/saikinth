@@ -302,3 +302,23 @@ pub(crate) async fn create_sqlite_snapshot(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn backups_live_in_the_saikinth_data_folder() {
+        if std::env::var_os("THESEUS_DB_BACKUP_DIR").is_some() {
+            return;
+        }
+        let dir = super::app_db_backup_dir().unwrap();
+        assert!(
+            dir.ends_with(
+                std::path::Path::new("Saikinth")
+                    .join("Backups")
+                    .join("app-db")
+            ),
+            "{}",
+            dir.display()
+        );
+    }
+}

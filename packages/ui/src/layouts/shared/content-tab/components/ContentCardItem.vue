@@ -60,6 +60,14 @@ const messages = defineMessages({
 		id: 'content.card.override-file',
 		defaultMessage: 'Override file',
 	},
+	modified: {
+		id: 'content.card.modified',
+		defaultMessage: 'Modified',
+	},
+	modifiedTooltip: {
+		id: 'content.card.modified-tooltip',
+		defaultMessage: 'This file differs from the version its modpack provides.',
+	},
 	frozen: {
 		id: 'content.card.frozen',
 		defaultMessage: 'This project is locked to its current version until unfrozen.',
@@ -87,6 +95,7 @@ interface Props {
 	external?: boolean
 	externalFile?: boolean
 	overrideFile?: boolean
+	modified?: boolean
 	enabled?: boolean
 	locked?: boolean
 	installing?: boolean
@@ -124,6 +133,7 @@ const props = withDefaults(defineProps<Props>(), {
 	external: false,
 	externalFile: false,
 	overrideFile: false,
+	modified: false,
 	enabled: undefined,
 	locked: false,
 	installing: false,
@@ -291,6 +301,14 @@ const installTooltip = computed(() => {
 							<span class="min-w-0 truncate">{{ projectTitle }}</span>
 						</AutoLink>
 						<slot name="title-badges" />
+						<span
+							v-if="modified"
+							v-tooltip="formatMessage(messages.modifiedTooltip)"
+							class="inline-flex shrink-0 cursor-help items-center rounded-full bg-highlight-orange px-2 py-0.5 text-xs font-semibold text-orange"
+							tabindex="0"
+						>
+							{{ formatMessage(messages.modified) }}
+						</span>
 						<span
 							v-if="synced && hideActions"
 							v-tooltip="syncStatusLabel"

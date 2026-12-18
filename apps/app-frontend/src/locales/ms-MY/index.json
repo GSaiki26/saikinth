@@ -176,9 +176,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Masukkan keterangan pek mod..."
   },
-  "app.export-modal.export-button": {
-    "message": "Eksport"
-  },
   "app.export-modal.header": {
     "message": "Eksport pek mod"
   },

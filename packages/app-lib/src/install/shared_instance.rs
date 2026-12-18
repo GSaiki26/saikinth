@@ -472,25 +472,19 @@ async fn apply_shared_instance_changes(
         .await?;
     }
 
-    for project in plan.project_removals {
-        crate::state::instances::commands::remove_project(
-            instance_id,
-            &project.relative_path,
-            state,
+    let layer_paths = modpack_layer_paths(instance_id, state).await?;
+    let removals = plan
+        .project_removals
+        .into_iter()
+        .map(|project| project.relative_path)
+        .chain(
+            plan.external_removals
+                .into_iter()
+                .map(|file| file.relative_path),
         )
-        .await?;
-    }
-
-    for file in plan.external_removals {
-        crate::state::instances::commands::remove_project(
-            instance_id,
-            &file.relative_path,
-            state,
-        )
-        .await?;
-    }
-
-    for path in plan.modpack_removals {
+        .chain(plan.modpack_removals)
+        .filter(|path| !is_layer_path(&layer_paths, path));
+    for path in removals {
         crate::state::instances::commands::remove_project(
             instance_id,
             &path,
@@ -1131,10 +1125,13 @@ pub(super) async fn remove_existing_shared_instance_content(
         })
         .filter_map(|entry| entry.file_id)
         .collect::<HashSet<_>>();
+    let layer_paths = modpack_layer_paths(instance_id, state).await?;
     for file in
         content_rows::get_instance_files(instance_id, &state.pool).await?
     {
-        if managed_ids.contains(&file.id) {
+        if managed_ids.contains(&file.id)
+            && !is_layer_path(&layer_paths, &file.relative_path)
+        {
             crate::state::instances::commands::remove_project(
                 instance_id,
                 &file.relative_path,
@@ -1144,6 +1141,39 @@ pub(super) async fn remove_existing_shared_instance_content(
         }
     }
     Ok(())
+}
+
+/// Paths the instance's modpack layers above position 0 declare. A shared
+/// instance update leaves them to those layers instead of removing them;
+/// layer 0 is the instance's own pack, which the update replaces.
+async fn modpack_layer_paths(
+    instance_id: &str,
+    state: &State,
+) -> crate::Result<HashSet<String>> {
+    let (layers, declared) = tokio::try_join!(
+        crate::api::instance::modpack_layers::list_layers(
+            instance_id,
+            &state.pool
+        ),
+        crate::api::instance::modpack_layers::list_declared_files(
+            instance_id,
+            &state.pool
+        ),
+    )?;
+    let upper_layers = layers
+        .into_iter()
+        .filter(|layer| layer.position > 0)
+        .map(|layer| layer.id)
+        .collect::<HashSet<_>>();
+    Ok(declared
+        .into_iter()
+        .filter(|(layer_id, _)| upper_layers.contains(layer_id))
+        .map(|(_, file)| file.relative_path)
+        .collect())
+}
+
+fn is_layer_path(layer_paths: &HashSet<String>, path: &str) -> bool {
+    layer_paths.contains(path.strip_suffix(".disabled").unwrap_or(path))
 }
 
 /// Top-level instance entries removed when a shared instance starts over.
@@ -1773,4 +1803,94 @@ fn read_config_bundle(bytes: &[u8]) -> crate::Result<Vec<(PathBuf, Vec<u8>)>> {
     }
 
     Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::instance::modpack_layers::test_support::{
+        insert_instance, modrinth_link, override_file,
+    };
+    use crate::state::InstanceKind;
+
+    const INSTANCE: &str = "local:shared";
+
+    async fn add_layer(state: &State, id: &str, position: i64, paths: &[&str]) {
+        sqlx::query(
+            "INSERT INTO instance_modpack_layers (id, instance_id, position, source_type, name, applied_at)
+			VALUES (?, ?, ?, 'file', 'Layer', 0)",
+        )
+        .bind(id)
+        .bind(INSTANCE)
+        .bind(position)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+        for path in paths {
+            sqlx::query(
+                "INSERT INTO instance_modpack_layer_files (layer_id, relative_path, kind, sha1)
+				VALUES (?, ?, 'override', 'x')",
+            )
+            .bind(id)
+            .bind(path)
+            .execute(&state.pool)
+            .await
+            .unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn only_layers_above_zero_protect_their_files() {
+        let store = tempfile::tempdir().unwrap();
+        let state = State::for_tests(store.path()).await;
+        insert_instance(
+            &state.pool,
+            INSTANCE,
+            InstanceKind::Client,
+            &modrinth_link("v1"),
+        )
+        .await;
+        assert!(
+            modpack_layer_paths(INSTANCE, &state)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+
+        crate::api::instance::modpack_layers::record_layer_zero_declarations(
+            INSTANCE,
+            &[override_file("mods/base.jar", "b")],
+            &state.pool,
+        )
+        .await
+        .unwrap();
+        add_layer(
+            &state,
+            "modpack-layer:one",
+            1,
+            &["mods/upper.jar", "config/u.toml"],
+        )
+        .await;
+        add_layer(&state, "modpack-layer:two", 2, &["mods/top.jar"]).await;
+
+        let paths = modpack_layer_paths(INSTANCE, &state).await.unwrap();
+        assert_eq!(
+            paths,
+            HashSet::from([
+                "mods/upper.jar".to_string(),
+                "config/u.toml".to_string(),
+                "mods/top.jar".to_string(),
+            ])
+        );
+        assert!(is_layer_path(&paths, "mods/upper.jar"));
+        assert!(is_layer_path(&paths, "mods/upper.jar.disabled"));
+        assert!(!is_layer_path(&paths, "mods/base.jar"));
+        assert!(!is_layer_path(&paths, "mods/upper.jar.disabled.disabled"));
+        assert!(
+            modpack_layer_paths("local:other", &state)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
 }

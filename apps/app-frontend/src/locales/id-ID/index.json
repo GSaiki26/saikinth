@@ -308,9 +308,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Masukkan deskripsi paket mod..."
   },
-  "app.export-modal.export-button": {
-    "message": "Ekspor"
-  },
   "app.export-modal.header": {
     "message": "Ekspor paket mod"
   },

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT DISTINCT instance_id\n\t\tFROM instance_modpack_layers\n\t\tWHERE follow_updates = 1 AND source_type IN ('modrinth', 'local')\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "instance_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "instance_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d0ed099349f8ac753dd195c2fdd8d3f4a4628a0cb645303cddeddbeda997b80f"
+}

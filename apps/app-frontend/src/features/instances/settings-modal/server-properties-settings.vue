@@ -20,21 +20,19 @@ import {
 	Toggle,
 	useVIntl,
 } from '@modrinth/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
 import { injectLocalServerActions } from '@/features/local-servers/actions-context'
 import { getAppLibErrorCode, LOCAL_SERVER_ERROR_CODES } from '@/features/local-servers/local-server'
-import {
-	localServerKeys,
-	localServerPropertiesQueryOptions,
-} from '@/features/local-servers/queries'
+import { localServerPropertiesQueryOptions } from '@/features/local-servers/queries'
 import { useLocalServerStatus } from '@/features/local-servers/use-local-server-status'
+import { useSaveLocalServerProperties } from '@/features/local-servers/use-save-local-server-properties'
 import { toError } from '@/helpers/errors'
-import { setLocalServerProperties } from '@/platform/app-lib/local-servers/commands'
-import type { ServerProperties, ServerProperty } from '@/platform/app-lib/local-servers/types'
+import type { ServerProperty } from '@/platform/app-lib/local-servers/types'
 
 import { injectInstanceSettings } from './instance-settings-context'
+import ServerIconSection from './server-icon-section.vue'
 
 interface PropertyRow {
 	id: number
@@ -44,7 +42,6 @@ interface PropertyRow {
 
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
-const queryClient = useQueryClient()
 const { instance } = injectInstanceSettings()
 const localServerActions = injectLocalServerActions()
 const instanceId = computed(() => instance.value.id)
@@ -351,32 +348,7 @@ function invalidPropertyKey(error: unknown) {
 	return toError(error).message.match(/server property (.*?): /)?.[1] ?? null
 }
 
-const saveMutation = useMutation({
-	mutationFn: (properties: ServerProperty[]) =>
-		setLocalServerProperties(instanceId.value, properties),
-	onMutate: () => {
-		fieldErrors.value = {}
-		formError.value = null
-	},
-	onSuccess: (result) => {
-		queryClient.setQueryData<ServerProperties>(localServerKeys.properties(instanceId.value), {
-			exists: true,
-			properties: result.properties,
-		})
-		resetRows(result.properties)
-		restartRequired.value = result.restart_required
-	},
-	onError: (error) => {
-		if (getAppLibErrorCode(error) !== LOCAL_SERVER_ERROR_CODES.invalidServerProperty) {
-			handleError(toError(error))
-			return
-		}
-		const message = toError(error).message
-		const key = invalidPropertyKey(error)
-		if (key !== null && isKeyShown(key)) fieldErrors.value = { [key]: message }
-		else formError.value = message
-	},
-})
+const saveMutation = useSaveLocalServerProperties()
 
 /** Whether a field or advanced row displays errors for this key. */
 function isKeyShown(key: string) {
@@ -392,7 +364,27 @@ const canSave = computed(
 
 function save() {
 	if (!canSave.value) return
-	saveMutation.mutate(currentProperties.value)
+	fieldErrors.value = {}
+	formError.value = null
+	saveMutation.mutate(
+		{ instanceId: instanceId.value, properties: currentProperties.value },
+		{
+			onSuccess: (result) => {
+				resetRows(result.properties)
+				restartRequired.value = result.restart_required
+			},
+			onError: (error) => {
+				if (getAppLibErrorCode(error) !== LOCAL_SERVER_ERROR_CODES.invalidServerProperty) {
+					handleError(toError(error))
+					return
+				}
+				const message = toError(error).message
+				const key = invalidPropertyKey(error)
+				if (key !== null && isKeyShown(key)) fieldErrors.value = { [key]: message }
+				else formError.value = message
+			},
+		},
+	)
 }
 
 async function restart() {
@@ -413,6 +405,8 @@ function fieldLabel(descriptor: MessageDescriptor) {
 			</h2>
 			<p class="m-0 text-secondary">{{ formatMessage(messages.description) }}</p>
 		</div>
+
+		<ServerIconSection :instance-id="instanceId" />
 
 		<Admonition
 			v-if="restartRequired && status.active.value"

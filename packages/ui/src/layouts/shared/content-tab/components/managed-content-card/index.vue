@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import { EyeIcon, WrenchIcon } from '@modrinth/assets'
+import { EyeIcon, MoreVerticalIcon, SpinnerIcon, WrenchIcon } from '@modrinth/assets'
 import { computed } from 'vue'
 
 import AutoLink from '#ui/components/base/AutoLink.vue'
 import Avatar from '#ui/components/base/Avatar.vue'
-import { Button, IconButton } from '#ui/components/base/buttons'
+import {
+	Button,
+	type ButtonMenuOption,
+	IconButton,
+	TeleportOverflowMenu,
+} from '#ui/components/base/buttons'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
+import { commonMessages } from '#ui/utils/common-messages'
 
-import type { ManagedContentCardData } from '../../types'
+import type {
+	ManagedContentAction,
+	ManagedContentCardData,
+	ManagedContentStatus,
+} from '../../types'
 import ManagedContentCardFooter from './managed-content-card-footer.vue'
 import ManagedContentCardSummary from './managed-content-card-summary.vue'
 
@@ -19,6 +29,9 @@ const props = withDefaults(
 		showViewContent?: boolean
 		showSettings?: boolean
 		showPrimaryAction?: boolean
+		overflowOptions?: ButtonMenuOption[]
+		status?: ManagedContentStatus
+		action?: ManagedContentAction
 	}>(),
 	{
 		disabled: false,
@@ -26,6 +39,9 @@ const props = withDefaults(
 		showViewContent: false,
 		showSettings: false,
 		showPrimaryAction: false,
+		overflowOptions: undefined,
+		status: undefined,
+		action: undefined,
 	},
 )
 
@@ -60,6 +76,13 @@ const isExternalManagerLink = computed(
 	() => typeof props.data.manager.link === 'string' && props.data.manager.link.startsWith('http'),
 )
 
+const STATUS_TONE_CLASSES: Record<ManagedContentStatus['tone'], string> = {
+	brand: 'bg-brand-highlight text-brand',
+	orange: 'bg-highlight-orange text-orange',
+	red: 'bg-highlight-red text-red',
+	blue: 'bg-highlight-blue text-brand-blue',
+}
+
 const title = computed(() =>
 	formatMessage(props.data.kind === 'modpack' ? messages.modpackContent : messages.sharedContent),
 )
@@ -90,12 +113,27 @@ const title = computed(() =>
 					/>
 				</AutoLink>
 				<div class="flex min-w-0 flex-1 flex-col gap-1.5">
-					<h2 class="m-0 text-xl font-semibold text-contrast">{{ title }}</h2>
+					<div class="flex min-w-0 flex-wrap items-center gap-2">
+						<h2 class="m-0 text-xl font-semibold text-contrast">{{ title }}</h2>
+						<span
+							v-if="status"
+							v-tooltip="status.tooltip"
+							class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+							:class="[STATUS_TONE_CLASSES[status.tone], { 'cursor-help': status.tooltip }]"
+							:tabindex="status.tooltip ? 0 : undefined"
+						>
+							<SpinnerIcon v-if="status.busy" class="size-3 animate-spin" aria-hidden="true" />
+							{{ status.label }}
+						</span>
+					</div>
 					<ManagedContentCardSummary :summary="data.summary" :installing="data.installing" />
 				</div>
 			</div>
 
-			<div v-if="showViewContent || showSettings" class="flex grow items-center gap-2">
+			<div
+				v-if="showViewContent || showSettings || overflowOptions?.length"
+				class="flex grow items-center gap-2"
+			>
 				<Button
 					v-if="showViewContent"
 					type="base"
@@ -117,6 +155,16 @@ const title = computed(() =>
 				>
 					<WrenchIcon aria-hidden="true" />
 				</IconButton>
+				<TeleportOverflowMenu
+					v-if="overflowOptions?.length"
+					type="outlined"
+					size="lg"
+					:label="formatMessage(commonMessages.moreOptionsButton)"
+					:options="overflowOptions"
+					:disabled="disabled"
+				>
+					<MoreVerticalIcon aria-hidden="true" />
+				</TeleportOverflowMenu>
 			</div>
 		</div>
 
@@ -127,6 +175,7 @@ const title = computed(() =>
 			:disabled="disabled"
 			:disabled-text="disabledText"
 			:show-primary-action="showPrimaryAction"
+			:action="action"
 			@primary-action="emit('primary-action', $event)"
 		/>
 	</section>

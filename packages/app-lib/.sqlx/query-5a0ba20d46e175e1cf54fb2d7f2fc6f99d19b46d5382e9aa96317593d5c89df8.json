@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT revision, version_number, blob_sha512\n\t\tFROM local_modpack_revisions\n\t\tWHERE local_modpack_id = ? AND revision = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "revision",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "name": "version_number",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "version_number"
+          }
+        }
+      },
+      {
+        "name": "blob_sha512",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "blob_sha512"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5a0ba20d46e175e1cf54fb2d7f2fc6f99d19b46d5382e9aa96317593d5c89df8"
+}

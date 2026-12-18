@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT INTO instance_modpack_resolutions (\n\t\t\tinstance_id,\n\t\t\tproject_id,\n\t\t\tversion_id,\n\t\t\tdecided_by,\n\t\t\tinputs_key\n\t\t)\n\t\tVALUES (?, ?, ?, ?, ?)\n\t\tON CONFLICT (instance_id, project_id) DO UPDATE SET\n\t\t\tversion_id = excluded.version_id,\n\t\t\tdecided_by = excluded.decided_by,\n\t\t\tinputs_key = excluded.inputs_key\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "61aa1e8723adaed870bd1a1ff17bf6b07f94260d8fcebbd1367a9f231931a0dd"
+}

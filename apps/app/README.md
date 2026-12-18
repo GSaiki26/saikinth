@@ -4,7 +4,8 @@ Saikinth is a fork of the [Modrinth App](https://modrinth.com/app), a desktop ap
 
 <!-- ai-disclaimer:start -->
 > **AI disclaimer** — This repository used AI for:
-> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, server icon and whitelist/operator/ban management, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Modpack layers (e.g. multiple modpacks per instance with version-conflict resolution, followable local modpacks with revisions, per-pack updates)
 > - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
 > - Unit tests
 > - Writing documentation
@@ -31,6 +32,55 @@ pnpm app:dev
 ```
 
 You should now have a development build of the app running with hot-reloading enabled. Any changes you make to the code will automatically refresh the app.
+
+### Linux: libseccomp
+
+On Linux, the client sandbox (`packages/modrinth-sandbox`) links against `libseccomp`. Every binary that includes `theseus` needs the linker name `libseccomp.so`, not only the runtime library `libseccomp.so.2`. This covers `pnpm app:dev`, the app-event binding generator and `cargo test -p theseus`. Install the development package:
+
+```bash
+sudo apt install libseccomp-dev   # Debian/Ubuntu
+```
+
+Without it, linking fails with `cannot find -lseccomp`. If you can't install the package, point the linker at a symlink instead. Nothing gets installed this way:
+
+```bash
+mkdir -p /tmp/seccomp-link
+ln -sf /usr/lib/x86_64-linux-gnu/libseccomp.so.2 /tmp/seccomp-link/libseccomp.so
+export LIBRARY_PATH=/tmp/seccomp-link${LIBRARY_PATH:+:$LIBRARY_PATH}
+```
+
+### App event bindings
+
+Push events from Rust to the frontend (`AppEvent` in `packages/app-lib/src/event/mod.rs`) are the only Rust types with generated TypeScript bindings. The bindings live in `apps/app-frontend/src/generated/app-events/` and are generated with ts-rs and postcard-bindgen. After changing `AppEvent` or a type it contains (for example a new `InstallJobKind`), regenerate them using either of these commands:
+
+```bash
+# Writes the bindings when the dev app starts (feature export-app-events)
+pnpm app:dev
+
+# Writes the bindings without starting the app
+cargo run -p theseus --bin export_app_events --features export-ts
+```
+
+Both commands link `theseus`, so on Linux they need `libseccomp.so` (see above). Commit the generated files together with the Rust change.
+
+> [!NOTE]
+> The `import_modpack_layer`, `remove_modpack_layer` and `update_modpack_layer` values in `InstallJobKind.ts` and `postcard/index.{d.ts,js}` were added by hand, because the generator couldn't be linked at the time. Regenerate the bindings and check the diff against the hand edits.
+
+Command arguments and return values (`PackLayer`, `LocalServerAccessLists`, …) are not generated. The frontend mirrors them by hand in `apps/app-frontend/src/platform/app-lib/` (for example `modpack-layers/` and `local-servers/`).
+
+### Running the app-lib tests
+
+The unit tests of `packages/app-lib` (crate `theseus`) use in-memory SQLite and temporary folders. They don't need a database or network access:
+
+```bash
+SQLX_OFFLINE=true cargo test -p theseus
+```
+
+On Linux the test binary needs `libseccomp.so` like any other binary (see [Linux: libseccomp](#linux-libseccomp)), for example through the `LIBRARY_PATH` symlink:
+
+```bash
+LIBRARY_PATH=/tmp/seccomp-link SQLX_OFFLINE=true cargo test -p theseus
+```
 
 ## Local servers
 
@@ -196,6 +246,98 @@ Client instances install modpacks exactly as before.
 
 Local servers cannot be published, relinked or attached as shared instances. Those commands fail with `not_supported_for_local_server`.
 
+### Server icon
+
+The icon in the multiplayer server list is `server-icon.png` in the server folder. Minecraft only shows it if it is a 64x64 PNG, and it reads the file when the server starts, so a new icon appears after the next restart.
+
+- `local_server_get_icon` returns the icon as a `data:image/png;base64,…` URL, or `null` if the server has none. The file is read without following links and is limited to 1 MiB (`local_server_file_too_large`).
+- `local_server_set_icon` converts the picked image at `path` into the icon. It accepts PNG, JPEG, WebP, GIF and ICO files up to 10 MiB, with at most 8192 px per side. The image is cropped to a centered square, scaled to 64x64 and written as PNG, replacing any existing icon. The command returns the new icon as a data URL. An image that is too large or can't be decoded fails with `invalid_image`. The app decodes at most two images at once.
+- `local_server_remove_icon` deletes the icon. Removing an icon that doesn't exist succeeds.
+
+```ts
+const icon = await invoke('plugin:local-server|local_server_set_icon', {
+	instanceId,
+	path: '/home/me/Pictures/logo.webp',
+})
+// icon === 'data:image/png;base64,iVBORw0KGgo…'
+```
+
+### Access lists
+
+The whitelist, the operators and the bans are the server's own files: `whitelist.json`, `ops.json`, `banned-players.json` and `banned-ips.json` in the server folder. A missing or empty file counts as an empty list. `local_server_get_access_lists` returns all four lists:
+
+```ts
+// LocalServerAccessLists (snake_case, like the other local-server types)
+{
+	whitelist: [{ uuid: 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2', name: 'Notch' }],
+	ops: [{ uuid, name, level: 4, bypasses_player_limit: false }],
+	banned_players: [{ uuid, name, created: '2026-12-17 14:03:11 +0100', source: 'Saikinth', expires: 'forever', reason: 'Griefing' }],
+	banned_ips: [{ ip: '203.0.113.7', created, source, expires, reason }],
+	pending: false,
+}
+```
+
+`local_server_access_add` and `local_server_access_remove` change one entry and return the lists as they are afterwards. An entry that is already in the list, or already gone, leaves the lists unchanged. Player names are compared without regard to case.
+
+| `kind`           | Add (`entry`)                                                | Remove (`entry`)                |
+| ---------------- | ------------------------------------------------------------ | ------------------------------- |
+| `whitelist`      | `{ kind, name }`                                             | `{ kind, key: <player name> }`  |
+| `ops`            | `{ kind, name, level? }`; `level` 1–4, default 4             | `{ kind, key: <player name> }`  |
+| `banned_players` | `{ kind, name, reason? }`                                    | `{ kind, key: <player name> }`  |
+| `banned_ips`     | `{ kind, ip, reason? }`                                      | `{ kind, key: <IP address> }`   |
+
+The input is checked before it reaches the console or the files:
+
+- Player names are 1 to 16 ASCII letters, digits or underscores (`invalid_player_name`).
+- IP addresses are IPv4 or IPv6 addresses (`invalid_ip`).
+- Control characters and line breaks are removed from reasons, and reasons are cut to 256 characters. An empty reason becomes `Banned by an operator.`
+- A `level` outside 1–4 is rejected without a specific code (`internal_error`).
+
+How a change is applied depends on whether the server is running:
+
+- **Server running** (status `starting`, `running` or `stopping`). The server keeps the lists in memory and overwrites the files itself, so the change is sent as a vanilla console command. The app then watches the file for up to 3 seconds until the server has saved it. If it hasn't saved by then, the lists are returned from disk with `pending: true`. The change still takes effect once the server saves, so read the lists again later. If the console reports that the server isn't running, the change is applied to the files instead.
+
+  | Change                | Console command        |
+  | --------------------- | ---------------------- |
+  | Add to whitelist      | `whitelist add <name>` |
+  | Remove from whitelist | `whitelist remove <name>` |
+  | Add operator          | `op <name>`            |
+  | Remove operator       | `deop <name>`          |
+  | Ban player            | `ban <name> <reason>`  |
+  | Pardon player         | `pardon <name>`        |
+  | Ban IP                | `ban-ip <ip> <reason>` |
+  | Pardon IP             | `pardon-ip <ip>`       |
+
+  The console can't set an operator level, so `op` grants the server's `op-permission-level` and `level` is ignored. An operator who is already listed keeps their level.
+
+- **Server stopped.** The app edits the file directly. Edits are serialized across the app, and each file is read again right before it is written. Unknown fields in the files are preserved. Added players get the UUID the server would use:
+  - With `online-mode=true` (the default), the app looks up the account at `https://api.mojang.com/users/profiles/minecraft/<name>` and stores Mojang's UUID and spelling of the name. The lookup, including retries, may take up to 10 seconds. An unknown name fails with `player_not_found`, and any other failure with `player_lookup_failed`.
+  - With `online-mode=false`, the app uses the offline UUID, `UUID.nameUUIDFromBytes("OfflinePlayer:" + name)` (an MD5-based version 3 UUID), without a network request.
+
+  New bans are written with the current local time as `created`, `source: "Saikinth"` and `expires: "forever"`.
+
+Turning the whitelist on or enforcing it are not access-list changes. They are the `white-list` and `enforce-whitelist` properties, set with `local_server_set_properties`.
+
+```ts
+let lists = await invoke('plugin:local-server|local_server_access_add', {
+	instanceId,
+	entry: { kind: 'ops', name: 'Notch', level: 2 },
+})
+
+lists = await invoke('plugin:local-server|local_server_access_add', {
+	instanceId,
+	entry: { kind: 'banned_ips', ip: '203.0.113.7', reason: 'Spam' },
+})
+if (lists.pending) {
+	// running server hasn't saved yet: refresh with local_server_get_access_lists later
+}
+
+await invoke('plugin:local-server|local_server_access_remove', {
+	instanceId,
+	entry: { kind: 'whitelist', key: 'Notch' },
+})
+```
+
 ### Commands
 
 Commands are invoked as `plugin:local-server|<command>`. Arguments use camelCase in `invoke`. Failures reject with `{ message, code }`.
@@ -215,8 +357,16 @@ Commands are invoked as `plugin:local-server|<command>`. Arguments use camelCase
 | `local_server_get_properties`          | `instanceId`                                    | `ServerProperties`         |
 | `local_server_set_properties`          | `instanceId, properties: { key, value }[]`      | `ServerPropertiesWrite`    |
 | `local_server_enable_content`          | `instanceId, paths: string[]` (max 4096)        | `string[]` (new paths)     |
+| `local_server_get_icon`                | `instanceId`                                    | `string \| null` (data URL) |
+| `local_server_set_icon`                | `instanceId, path`                              | `string` (data URL)        |
+| `local_server_remove_icon`             | `instanceId`                                    | `null`                     |
+| `local_server_get_access_lists`        | `instanceId`                                    | `LocalServerAccessLists`   |
+| `local_server_access_add`              | `instanceId, entry: { kind, name?, ip?, level?, reason? }` | `LocalServerAccessLists` |
+| `local_server_access_remove`           | `instanceId, entry: { kind, key }`              | `LocalServerAccessLists`   |
 
 `LocalServerDuplicate` is `{ job, included_content, disabled_client_only, unknown_metadata, skipped_content, copied_folders, skipped_categories }`.
+
+`LocalServerAccessLists` is `{ whitelist, ops, banned_players, banned_ips, pending }` (see [Access lists](#access-lists)).
 
 Error codes specific to local servers:
 
@@ -229,8 +379,13 @@ Error codes specific to local servers:
 | `local_server_already_running`     | Starting a server that is running                                    |
 | `local_server_not_running`         | Stopping, killing or sending a command to a stopped server           |
 | `local_server_installer_failed`    | The Forge/NeoForge installer failed, timed out or left no server files |
-| `local_server_file_too_large`      | `eula.txt` or `server.properties` is larger than 1 MiB               |
+| `local_server_file_too_large`      | `eula.txt`, `server.properties`, `server-icon.png` or an access-list file is larger than 1 MiB |
 | `invalid_server_property`          | A property value was rejected                                        |
+| `invalid_image`                    | The picked icon image is too large or can't be read                  |
+| `invalid_player_name`              | A player name isn't 1–16 letters, digits or underscores              |
+| `invalid_ip`                       | An IP address can't be parsed                                        |
+| `player_not_found`                 | Mojang knows no account with that name (online mode)                 |
+| `player_lookup_failed`             | The Mojang lookup failed or timed out                                |
 | `launcher_error`                   | Rejected JVM argument, hook failure, missing server files or Java    |
 
 Example:
@@ -273,3 +428,266 @@ Statuses are kept in memory. After an app restart every server reports `stopped`
 - The port is not checked before starting; a port that is in use makes the server fail on its own.
 - The pre-launch hook has no time limit, as for client instances.
 - Data packs copied when duplicating are plain files in the world folder; they don't show up in the Content tab.
+
+## Modpack layers
+
+An instance can contain several modpacks. Each one is a **layer**. Layers have positions starting at 0, and lists show the lowest position first. Layers work on client instances and on local servers.
+
+- **Layer 0** mirrors the instance's modpack link (`InstanceLink::ModrinthModpack` / `ImportedModpack`), and both are written in the same transaction. Only layer 0 sets the instance's name and icon and provides the base `servers.dat` and `options.txt`. Layers above it never rename the instance or change its icon.
+- **Layers above 0** add their files to the instance. Their `servers.dat` entries are merged into the instance's server list by address.
+- A layer comes from a Modrinth version (`modrinth`), from a local modpack revision kept by the app (`local`, see [Local modpacks](#local-modpacks)), or from a `.mrpack` file (`file`).
+
+Layers are stored in SQLite (migration `20261217120000_instance-modpack-layers.sql`):
+
+| Table                                 | Contents                                                              |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `instance_modpack_layers`             | One row per layer: source, position, version, follow flag, sync status |
+| `instance_modpack_layer_files`        | The files each layer's pack declares, with hashes                     |
+| `instance_modpack_resolutions`        | The version picked for a project that several layers declare          |
+| `local_modpacks`, `local_modpack_revisions` | Published local modpacks and their numbered revisions           |
+
+The migration added every existing modpack link as layer 0. A pack imported before this change has an incomplete list of declared files (its overrides are unknown), and a background task reads them from the pack later (at most 4 layers every 10 minutes).
+
+The backend lives in `packages/app-lib/src/api/instance/`:
+
+| Path                                | Responsibility                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `modpack_layers/mod.rs`             | Public API: list, content, plan/import, remove; stored plans             |
+| `modpack_layers/plan.rs`            | The diff between layers: files to add, replace or remove, conflicts      |
+| `modpack_layers/resolve.rs`         | Picking one Modrinth version for a project several layers declare        |
+| `modpack_layers/apply.rs`           | Applying a plan inside an install job                                    |
+| `modpack_layers/update.rs`          | Update checks, update plans, follow setting                              |
+| `modpack_layers/declarations.rs`    | Reading the declared files of layers imported before layers existed      |
+| `modpack_layers/membership.rs`      | Which layer an installed file belongs to, and its provenance             |
+| `modpack_layers/storage.rs`         | SQLite rows and queries                                                  |
+| `local_modpacks/mod.rs`, `storage.rs` | Publishing, listing and exporting local modpacks                       |
+| `export_mrpack.rs`                  | The `.mrpack` builder shared by Export and publishing                    |
+
+The Tauri commands are in `apps/app/src/api/instance.rs` (plugin `instance`).
+
+### Instances with one modpack
+
+As long as an instance has no layer above position 0, installing, updating and repairing its modpack works exactly as before: the existing install path replaces the pack's files. The layer engine, which installs a pack without touching other layers' files, only takes over once a second layer exists. Layer 0 updates then still run as the instance's normal pack update (`install_pack_to_existing_instance` job), but the diff leaves the other layers' files alone.
+
+Importing a Modrinth or file pack into an instance with no modpack and no layers makes that pack layer 0 and links the instance to it. A local modpack never becomes layer 0. It is always added at position 1 or above, so it never renames the instance.
+
+### Where layers are not allowed
+
+Layer commands fail with `modpack_layer_not_allowed` for instances whose content belongs to another source: server-project instances, server-project modpacks, Modrinth Hosting instances, and members of a shared instance. Owners of a shared instance can add layers. Quarantined instances are refused with `internal_error`.
+
+### Plan, then apply
+
+Importing and updating are done in two steps, so that the user can review the result before any file changes:
+
+1. **Plan.** `instance_modpack_layer_plan_import` (or `instance_modpack_layer_plan_update`) reads the pack, computes what would change and returns a `PackLayerPlan`. Nothing on disk changes yet.
+2. **Apply.** `instance_modpack_layer_import` (or `instance_modpack_layer_update`) takes the `planId` and the user's conflict choices and starts an install job. Progress arrives as the usual `install_job` app events.
+
+```ts
+// PackLayerPlan (camelCase)
+{
+	planId: '5b7d…',
+	add: 12,          // files installed fresh
+	replace: 3,       // installed files replaced by another version
+	remove: 1,        // installed files removed
+	autoResolved: [{ projectId: 'P7dR8mSH', versionId: 'Xb3k…' }],
+	conflicts: [
+		{
+			projectId: 'AANobbMI',            // null for a path conflict
+			path: 'mods/sodium.jar',
+			title: 'Sodium',
+			options: [{ layerId: 'modpack-layer:…', versionId: 'aB1…', versionNumber: '0.6.0', sha1: '…' }],
+		},
+	],
+	incompatible: null, // or { reason: 'game_version' | 'loader', expected: '1.21.1', found: '1.20.1' }
+}
+```
+
+Plans are kept in memory for **15 minutes** and can be applied once. Applying an unknown, used or expired plan, a plan for another instance or another layer, or a plan whose instance changed since the review fails with `modpack_plan_expired`. Before writing anything, the job checks that the instance still matches the plan: the instance's state, the SHA-512 of the reviewed pack archive, and the hash of every file the plan touches. Plan again and let the user review the new plan.
+
+A plan with `incompatible` set can't be applied (`modpack_layer_incompatible`). A pack is incompatible when it needs a different Minecraft version or mod loader than the instance (a pack without a loader fits every instance, and a Fabric pack also fits a Quilt instance). If only the loader version differs, the higher version is used.
+
+Planning and applying an update are refused while the instance is running. Import and remove jobs are refused by the install job's instance lock, as for any other install.
+
+### Conflicts
+
+When two layers declare the same file differently, the plan handles it in one of these ways:
+
+- **Same Modrinth project, different versions.** The app picks the newest Modrinth version that fits the instance's game version, loader and update channel and any exact pins from other layers. Those picks are listed in `autoResolved`. The decision is stored in `instance_modpack_resolutions`, and the file then shows provenance `resolved`. If no version fits, the conflict goes to the user with one option per layer (`projectId` set). The choice is `{ projectId, path, versionId }`.
+- **Same path, not a Modrinth project.** The layer imported first keeps the file. The other layer's version is listed as a conflict (`projectId: null`), and the user can pick a layer instead with `{ path, layerId }`. A path conflict without a choice keeps the default.
+- **`servers.dat`.** It is never a conflict. Server lists are merged by address.
+
+On **import**, every project conflict needs a choice, or the command fails with `modpack_layer_conflict_unresolved`. On **update**, a project conflict without a choice keeps the currently installed version, and the layer's `syncStatus` becomes `needs_attention`.
+
+```ts
+// ConflictChoice
+{ projectId: 'AANobbMI', path: 'mods/sodium.jar', versionId: 'aB1…' } // project conflict
+{ projectId: null, path: 'config/foo.toml', layerId: 'modpack-layer:…' } // path conflict
+```
+
+### Removing a layer
+
+`instance_modpack_layer_remove` starts a `remove_modpack_layer` job:
+
+- `keepFiles: true` (**Detach**) removes the layer but keeps its files as the instance's own content.
+- `keepFiles: false` (**Remove**) deletes the files that no other layer declares, except files the user has changed. Files that another layer also declares switch to that layer's version. If no single version fits a project that the remaining layers still declare differently, the installed version stays and those layers get `needs_attention`.
+
+Removing layer 0 unlinks the instance from its modpack. The other layers keep their positions, and servers merged from the removed layer stay in `servers.dat`.
+
+### Following updates
+
+Layers from Modrinth and from local modpacks can follow updates (`followUpdates`, on by default, also for layers created by the migration). The app checks followed layers when it starts, every 10 minutes, and when the content list is refreshed by hand. At most 4 layers are checked at once, and each check may take up to 30 seconds. When a check finds a newer version, the layer gets `syncStatus: "update_available"` and `latestAvailable`: a Modrinth version id, or a local revision number as a string. Publishing a new local revision marks its followers right away. Updates are never applied automatically:
+
+1. `instance_modpack_layer_plan_update(instanceId, layerId, target?)` plans the update to `target`, by default `latestAvailable`.
+2. `instance_modpack_layer_update(instanceId, layerId, planId, choices)` applies it as an `update_modpack_layer` job. For layer 0 of a Modrinth pack, it runs the instance's normal pack update instead (`install_pack_to_existing_instance` job).
+
+`instance_modpack_layer_set_follow` turns checks on or off. Turning them on checks the instance right away. File layers can't be followed. A pack imported from a file before layers existed stays a file layer. To follow it, import it again as a Modrinth or local layer.
+
+Layer changes found by checks or made by `set_follow` are sent as the `instance` app event with `edited`. There is no separate layer event.
+
+`syncStatus` is `up_to_date`, `update_available` or `needs_attention`. The values `pending`, `applying` and `error` exist in the schema but are not set yet.
+
+### Content and provenance
+
+`instance_modpack_layer_content` returns the installed files a layer accounts for, as the usual `ContentItem`s. Each item has a `provenance`:
+
+| `provenance` | Meaning                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `pack`       | The file is exactly what the layer declares                                              |
+| `resolved`   | The file is the version picked for a project several layers declare                      |
+| `override`   | The file differs from what the layer declares (shown as "Modified"; can be bulk-updated) |
+
+Files that no layer declares have no `provenance` and appear in the instance's regular content list.
+
+### Local modpacks
+
+A local modpack is a pack published from an instance and kept by the app, so that other instances can import it as a layer and follow it. Each publish adds a numbered **revision** (1, 2, …).
+
+- `local_modpack_publish` exports the instance with the same file selection as Export (`included` / `excluded` export candidate paths). The `.mrpack` is stored in the app's content store and kept for as long as the revision exists. The command returns `{ id, revision }`.
+  - Without `localModpackId`, it creates a new pack. With it, it publishes the next revision of that pack.
+  - New revisions can only be published from the source instance, or from any instance once the source instance has been deleted.
+  - If another revision was published in the meantime, the command fails and asks to publish again.
+  - Followers on an older revision are marked `update_available`.
+  - A pack published from a local server marks its enabled files as required on servers (`env.server: "required"`).
+- `local_modpack_list` lists every local modpack with its latest revision's game version and loader: `{ id, name, latestRevision, sourceInstanceId, gameVersion, loader }[]`.
+- `local_modpack_export_file` copies a stored revision, the latest by default, to a `.mrpack` file. The copy is a one-off: importing it later gives a followable layer only if the file is byte-identical to the stored revision (see below).
+
+A local modpack can't be imported into its source instance (`modpack_layer_self_import`), and it can't be imported twice into the same instance. Packs and revisions can't be deleted yet.
+
+#### `saikinth-pack.json`
+
+Every published archive contains a `saikinth-pack.json` at its root, next to `modrinth.index.json`. The file names the pack, the revision and the layers of the instance it was published from:
+
+```json
+{
+	"id": "3f0c9a52-6f1e-4d0b-9a77-0f6c2b8e1d44",
+	"revision": 2,
+	"name": "Friends SMP",
+	"layers": [
+		{
+			"sourceType": "modrinth",
+			"name": "Fabulously Optimized",
+			"projectId": "1KVo5zza",
+			"versionId": "Wd8hT2xQ",
+			"versionNumber": "6.4.0",
+			"localModpackId": null,
+			"revision": null
+		}
+	]
+}
+```
+
+When a `.mrpack` file is imported, the app reads this file (at most 64 KiB). The import becomes a followable `local` layer only if the archive's SHA-512 matches the stored archive of the revision named in the file. Any other archive becomes a plain `file` layer, including edited copies, packs from other apps, and archives with an unreadable or oversized manifest. `layers` is informational, and a missing `layers` reads as an empty list.
+
+### Commands
+
+Commands are invoked as `plugin:instance|<command>`. Arguments use camelCase in `invoke`, and the returned layer types are camelCase too. Failures reject with `{ message, code }`.
+
+| Command                               | Arguments                                                                 | Returns                 |
+| ------------------------------------- | ------------------------------------------------------------------------- | ----------------------- |
+| `instance_modpack_layers_list`        | `instanceId`                                                              | `PackLayer[]`           |
+| `instance_modpack_layer_content`      | `instanceId, layerId, cacheBehaviour?`                                    | `ContentItem[]`         |
+| `instance_modpack_layer_plan_import`  | `instanceId, source: PackLayerSource`                                     | `PackLayerPlan`         |
+| `instance_modpack_layer_import`       | `instanceId, planId, choices: ConflictChoice[]`                           | `InstallJobSnapshot`    |
+| `instance_modpack_layer_remove`       | `instanceId, layerId, keepFiles: boolean`                                 | `InstallJobSnapshot`    |
+| `instance_modpack_layer_plan_update`  | `instanceId, layerId, target?: string` (version id or revision number)    | `PackLayerPlan`         |
+| `instance_modpack_layer_update`       | `instanceId, layerId, planId, choices: ConflictChoice[]`                  | `InstallJobSnapshot`    |
+| `instance_modpack_layer_set_follow`   | `instanceId, layerId, follow: boolean`                                    | `null`                  |
+| `local_modpack_publish`               | `instanceId, localModpackId?, name, versionNumber, included: string[], excluded: string[]` | `{ id, revision }` |
+| `local_modpack_list`                  | –                                                                         | `LocalModpackSummary[]` |
+| `local_modpack_export_file`           | `localModpackId, revision?: number, exportPath`                           | `null`                  |
+
+```ts
+// PackLayerSource
+{ type: 'modrinth', projectId: '1KVo5zza', versionId: 'Wd8hT2xQ' }
+{ type: 'local', localModpackId: '3f0c9a52-…', revision: 2 } // revision optional, latest by default
+{ type: 'file', path: '/home/me/Downloads/pack.mrpack' }
+
+// PackLayer
+{
+	id: 'modpack-layer:…', position: 1, sourceType: 'modrinth' | 'local' | 'file',
+	name, versionNumber, projectId, versionId, localModpackId, revision,
+	followUpdates: true, syncStatus: 'up_to_date', latestAvailable: null,
+	iconUrl, counts: { mod: 42, resourcepack: 2 }, overrideCount: 1,
+}
+```
+
+Install jobs started by these commands have these `kind` values (`InstallJobKind`):
+
+| `kind`                 | Started by                                                   |
+| ---------------------- | ------------------------------------------------------------ |
+| `import_modpack_layer` | `instance_modpack_layer_import`                              |
+| `remove_modpack_layer` | `instance_modpack_layer_remove`                              |
+| `update_modpack_layer` | `instance_modpack_layer_update` (layers above 0)             |
+
+Error codes specific to modpack layers:
+
+| Code                                 | When                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `modpack_layer_not_allowed`          | The instance's content belongs to another source, or a shared-instance member |
+| `modpack_layer_incompatible`         | Applying a plan whose pack needs another game version or loader               |
+| `modpack_layer_conflict_unresolved`  | Importing without a choice for every project conflict                         |
+| `modpack_layer_self_import`          | Importing a local modpack into the instance it was published from             |
+| `modpack_plan_expired`               | The plan is unknown, used, older than 15 minutes, or the instance changed     |
+
+The following failures don't have a specific code and reach the UI as `internal_error`: an unknown instance, layer, local modpack or revision, a pack that is already applied, planning or applying an update while the instance runs, following a file layer, publishing a new revision from another instance, and publishing while another revision was published.
+
+Example: import a Modrinth pack as a second layer, then publish the instance as a local modpack.
+
+```ts
+import { invoke } from '@tauri-apps/api/core'
+
+const plan = await invoke('plugin:instance|instance_modpack_layer_plan_import', {
+	instanceId,
+	source: { type: 'modrinth', projectId: '1KVo5zza', versionId: 'Wd8hT2xQ' },
+})
+if (plan.incompatible) throw new Error(`needs ${plan.incompatible.reason} ${plan.incompatible.found}`)
+
+const choices = plan.conflicts.map((conflict) =>
+	conflict.projectId
+		? { projectId: conflict.projectId, path: conflict.path, versionId: conflict.options[0].versionId }
+		: { projectId: null, path: conflict.path, layerId: conflict.options[0].layerId },
+)
+
+try {
+	const job = await invoke('plugin:instance|instance_modpack_layer_import', {
+		instanceId,
+		planId: plan.planId,
+		choices,
+	})
+	// job.kind === 'import_modpack_layer'; follow it through install_job events
+} catch (error) {
+	if (error.code === 'modpack_plan_expired') {
+		// plan again and let the user review the new plan
+	}
+}
+
+const published = await invoke('plugin:instance|local_modpack_publish', {
+	instanceId,
+	localModpackId: null,
+	name: 'Friends SMP',
+	versionNumber: '1.0.0',
+	included: ['mods', 'config'],
+	excluded: [],
+})
+// { id: '3f0c9a52-…', revision: 1 }
+```

@@ -204,7 +204,7 @@ const figmaDesignItems: ContentCardTableItem[] = [emfItem, etfItem, importedModI
 const allStatesItems: ContentCardTableItem[] = [
 	{ ...sodiumItem, enabled: true, hasUpdate: false },
 	{ ...modMenuItem, enabled: true, hasUpdate: true },
-	{ ...fabricApiItem, enabled: false },
+	{ ...fabricApiItem, enabled: false, modified: true },
 	longNameItem,
 	importedModItem,
 	noOwnerAvatarItem,
@@ -261,7 +261,7 @@ export const Default: Story = {
  * Comprehensive story showing all possible item states in one view:
  * - Normal enabled item
  * - Item with update available
- * - Disabled toggle (enabled: false)
+ * - Disabled toggle (enabled: false), modified from its modpack's version
  * - Long project name and version (truncation)
  * - No project icon
  * - No owner avatar
@@ -282,7 +282,7 @@ export const AllStates: Story = {
 					<ul class="list-disc list-inside ml-2">
 						<li>Sodium - Normal enabled item</li>
 						<li>Mod Menu - Has update available (green button)</li>
-						<li>Fabric API - Toggle off (enabled: false)</li>
+						<li>Fabric API - Toggle off (enabled: false), "Modified" badge (modified: true)</li>
 						<li>EMF - Long name/version (truncation)</li>
 						<li>Import mod - No project icon</li>
 						<li>No avatar - Owner without avatar</li>

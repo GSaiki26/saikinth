@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "輸入模組包描述..."
   },
-  "app.export-modal.export-button": {
-    "message": "匯出"
-  },
   "app.export-modal.export-complete": {
     "message": "匯出完成"
   },

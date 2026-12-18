@@ -1,6 +1,8 @@
 import { queryOptions } from '@tanstack/vue-query'
 
 import {
+	getLocalServerAccessLists,
+	getLocalServerIcon,
 	getLocalServerProperties,
 	getLocalServerStatus,
 } from '@/platform/app-lib/local-servers/commands'
@@ -10,6 +12,8 @@ export const localServerKeys = {
 	all: ['local-servers'] as const,
 	status: (instanceId: string) => ['local-servers', 'status', instanceId] as const,
 	properties: (instanceId: string) => ['local-servers', 'properties', instanceId] as const,
+	icon: (instanceId: string) => ['local-servers', 'icon', instanceId] as const,
+	accessLists: (instanceId: string) => ['local-servers', 'access-lists', instanceId] as const,
 }
 
 /** Kept current by `local_server` app events; see `setupLocalServerActionsProvider`. */
@@ -27,6 +31,25 @@ export function localServerPropertiesQueryOptions(instanceId: string) {
 		queryKey: localServerKeys.properties(instanceId),
 		networkMode: 'always',
 		queryFn: () => getLocalServerProperties(instanceId),
+		staleTime: 0,
+	})
+}
+
+/** The server's `server-icon.png` as a data URL, `null` when it has none. */
+export function localServerIconQueryOptions(instanceId: string) {
+	return queryOptions({
+		queryKey: localServerKeys.icon(instanceId),
+		networkMode: 'always',
+		queryFn: () => getLocalServerIcon(instanceId),
+	})
+}
+
+/** Refetched on mount: a running server changes its lists through in-game commands too. */
+export function localServerAccessListsQueryOptions(instanceId: string) {
+	return queryOptions({
+		queryKey: localServerKeys.accessLists(instanceId),
+		networkMode: 'always',
+		queryFn: () => getLocalServerAccessLists(instanceId),
 		staleTime: 0,
 	})
 }

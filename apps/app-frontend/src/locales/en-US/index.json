@@ -368,6 +368,9 @@
   "app.download-manager.hide-tasks": {
     "message": "Hide tasks"
   },
+  "app.download-manager.import-modpack-layer": {
+    "message": "Importing modpack"
+  },
   "app.download-manager.imported-instance": {
     "message": "Imported instance"
   },
@@ -395,6 +398,9 @@
   "app.download-manager.remove": {
     "message": "Remove from history"
   },
+  "app.download-manager.remove-modpack-layer": {
+    "message": "Removing modpack"
+  },
   "app.download-manager.resume": {
     "message": "Resume installation"
   },
@@ -413,6 +419,9 @@
   "app.download-manager.title": {
     "message": "Download manager"
   },
+  "app.download-manager.update-modpack-layer": {
+    "message": "Updating modpack"
+  },
   "app.error.copied-debug-info": {
     "message": "Copied"
   },
@@ -422,11 +431,14 @@
   "app.error.state-init.open-backups-folder": {
     "message": "Open backups folder"
   },
+  "app.export-modal.description-hint": {
+    "message": "Only included in exported files, not in published packs."
+  },
   "app.export-modal.description-placeholder": {
     "message": "Enter modpack description..."
   },
-  "app.export-modal.export-button": {
-    "message": "Export"
+  "app.export-modal.export-button-v2": {
+    "message": "Export file"
   },
   "app.export-modal.export-complete": {
     "message": "Export complete"
@@ -443,11 +455,35 @@
   "app.export-modal.modpack-name-placeholder": {
     "message": "Modpack name"
   },
+  "app.export-modal.publish-button": {
+    "message": "Publish as followable pack"
+  },
+  "app.export-modal.publish-complete": {
+    "message": "Published {name} revision {revision}"
+  },
+  "app.export-modal.publish-complete-description": {
+    "message": "Instances following this modpack will see an update available."
+  },
+  "app.export-modal.publish-hint": {
+    "message": "Publishing keeps the modpack in Saikinth, so instances that import it can follow its new revisions. An exported file is a one-off copy."
+  },
+  "app.export-modal.publish-target-label": {
+    "message": "Publish to"
+  },
+  "app.export-modal.publish-target-new": {
+    "message": "New pack"
+  },
+  "app.export-modal.publish-target-revision": {
+    "message": "Publish new revision of {name}"
+  },
   "app.export-modal.version-number-label": {
     "message": "Version number"
   },
   "app.export-modal.version-number-placeholder": {
     "message": "1.0.0"
+  },
+  "app.export-modal.your-modpacks": {
+    "message": "Your modpacks"
   },
   "app.features-settings.instance-pages.title": {
     "message": "Instances"
@@ -1271,8 +1307,14 @@
   "app.library.instance.action.duplicate-as-server": {
     "message": "Duplicate as server"
   },
+  "app.library.instance.action.export-modpack": {
+    "message": "Export to modpack…"
+  },
   "app.library.instance.action.hide-from-library": {
     "message": "Hide from library"
+  },
+  "app.library.instance.action.import-modpack": {
+    "message": "Import modpack…"
   },
   "app.library.instance.action.leave": {
     "message": "Leave"
@@ -1630,6 +1672,231 @@
   },
   "app.modal.update-to-play.update-required-description": {
     "message": "An update is required to play <name>{name}</name>. Please update to the latest version to launch the game."
+  },
+  "app.modpack-layers.card.detach": {
+    "message": "Detach"
+  },
+  "app.modpack-layers.card.follow": {
+    "message": "Follow updates"
+  },
+  "app.modpack-layers.card.local-revision": {
+    "message": "Revision {revision}"
+  },
+  "app.modpack-layers.card.remove": {
+    "message": "Remove"
+  },
+  "app.modpack-layers.card.status.applying": {
+    "message": "Updating…"
+  },
+  "app.modpack-layers.card.status.error": {
+    "message": "Update failed"
+  },
+  "app.modpack-layers.card.status.error.tooltip": {
+    "message": "The last update check or update of this modpack failed."
+  },
+  "app.modpack-layers.card.status.needs-attention": {
+    "message": "Needs attention"
+  },
+  "app.modpack-layers.card.status.needs-attention.tooltip": {
+    "message": "A version clash during the last update could not be resolved, so the current version was kept. Update to choose which version to use."
+  },
+  "app.modpack-layers.card.status.pending": {
+    "message": "Waiting to update"
+  },
+  "app.modpack-layers.card.status.pending.tooltip": {
+    "message": "The update can be applied once the instance stops."
+  },
+  "app.modpack-layers.card.status.update-available": {
+    "message": "Update available"
+  },
+  "app.modpack-layers.card.status.update-available.tooltip": {
+    "message": "Version {version} is available."
+  },
+  "app.modpack-layers.card.stop-following": {
+    "message": "Stop following updates"
+  },
+  "app.modpack-layers.card.stop-to-update": {
+    "message": "Stop the instance to update"
+  },
+  "app.modpack-layers.card.update": {
+    "message": "Update"
+  },
+  "app.modpack-layers.import-modal.continue": {
+    "message": "Continue"
+  },
+  "app.modpack-layers.import-modal.description": {
+    "message": "Adds a modpack to this instance next to the content it already has. Mods both provide use the newest version that fits."
+  },
+  "app.modpack-layers.import-modal.error.conflict-unresolved": {
+    "message": "Choose a version for every conflict before importing."
+  },
+  "app.modpack-layers.import-modal.error.header": {
+    "message": "Couldn’t import the modpack"
+  },
+  "app.modpack-layers.import-modal.error.incompatible": {
+    "message": "The modpack is for a different game version or loader than this instance."
+  },
+  "app.modpack-layers.import-modal.error.not-allowed": {
+    "message": "Modpacks can’t be added to this instance because its content is managed by a server or a shared instance."
+  },
+  "app.modpack-layers.import-modal.error.self-import": {
+    "message": "A modpack can’t be imported into the instance it was exported from."
+  },
+  "app.modpack-layers.import-modal.file-filter": {
+    "message": "Modrinth modpack"
+  },
+  "app.modpack-layers.import-modal.header": {
+    "message": "Import modpack"
+  },
+  "app.modpack-layers.import-modal.import": {
+    "message": "Import"
+  },
+  "app.modpack-layers.import-modal.local.manage": {
+    "message": "Manage your modpacks"
+  },
+  "app.modpack-layers.import-modal.local.revision": {
+    "message": "{gameVersion} {loader} · revision {revision}"
+  },
+  "app.modpack-layers.import-modal.plan.auto-resolved": {
+    "message": "{count, plural, one {# mod is} other {# mods are}} in more than one modpack and will use the newest version that fits:"
+  },
+  "app.modpack-layers.import-modal.plan.conflicts.body": {
+    "message": "{count, plural, one {# file is} other {# files are}} provided differently by more than one modpack, and no version fits all of them."
+  },
+  "app.modpack-layers.import-modal.plan.conflicts.header": {
+    "message": "Choose which version to keep"
+  },
+  "app.modpack-layers.import-modal.plan.conflicts.placeholder": {
+    "message": "Select which to keep"
+  },
+  "app.modpack-layers.import-modal.plan.expired": {
+    "message": "The instance changed since this check, so it was checked again. Review it before importing."
+  },
+  "app.modpack-layers.import-modal.plan.incompatible.game-version": {
+    "message": "The instance uses Minecraft {expected}, but the modpack is for {found}."
+  },
+  "app.modpack-layers.import-modal.plan.incompatible.header": {
+    "message": "This modpack can’t be added"
+  },
+  "app.modpack-layers.import-modal.plan.incompatible.loader": {
+    "message": "The instance uses {expected}, but the modpack is for {found}."
+  },
+  "app.modpack-layers.import-modal.plan.loading": {
+    "message": "Checking what changes…"
+  },
+  "app.modpack-layers.import-modal.plan.new-layer": {
+    "message": "Imported modpack"
+  },
+  "app.modpack-layers.import-modal.plan.summary": {
+    "message": "{add, plural, one {# file} other {# files}} added, {replace, plural, one {# file} other {# files}} replaced, {remove, plural, one {# file} other {# files}} removed."
+  },
+  "app.modpack-layers.import-modal.search.by-author": {
+    "message": "by {author}"
+  },
+  "app.modpack-layers.import-modal.search.no-results": {
+    "message": "No modpacks found for {gameVersion} {loader}."
+  },
+  "app.modpack-layers.import-modal.search.placeholder": {
+    "message": "Search modpacks"
+  },
+  "app.modpack-layers.import-modal.source.file": {
+    "message": "From a file"
+  },
+  "app.modpack-layers.import-modal.source.file.description": {
+    "message": "A .mrpack file on this computer. It is imported once and not followed."
+  },
+  "app.modpack-layers.import-modal.source.local": {
+    "message": "From your modpacks"
+  },
+  "app.modpack-layers.import-modal.source.local.description": {
+    "message": "Modpacks exported from your instances. Their new revisions can be followed."
+  },
+  "app.modpack-layers.import-modal.source.modrinth": {
+    "message": "From Modrinth"
+  },
+  "app.modpack-layers.import-modal.source.modrinth.description": {
+    "message": "Search modpacks for this game version and loader."
+  },
+  "app.modpack-layers.import-modal.version.label": {
+    "message": "Version"
+  },
+  "app.modpack-layers.import-modal.version.none": {
+    "message": "This modpack has no version for {gameVersion} {loader}."
+  },
+  "app.modpack-layers.import-modal.version.placeholder": {
+    "message": "Select a version"
+  },
+  "app.modpack-layers.local-modpacks.description": {
+    "message": "Modpacks published from your instances. Instances that import one follow its new revisions."
+  },
+  "app.modpack-layers.local-modpacks.details": {
+    "message": "{gameVersion} {loader} · revision {revision}"
+  },
+  "app.modpack-layers.local-modpacks.empty": {
+    "message": "No modpacks yet"
+  },
+  "app.modpack-layers.local-modpacks.empty-hint": {
+    "message": "Use \"Export to modpack…\" on an instance and publish it as a followable pack."
+  },
+  "app.modpack-layers.local-modpacks.export-complete": {
+    "message": "Export complete"
+  },
+  "app.modpack-layers.local-modpacks.export-complete-description": {
+    "message": "{name} was exported. This copy is not followed."
+  },
+  "app.modpack-layers.local-modpacks.export-file": {
+    "message": "Export file…"
+  },
+  "app.modpack-layers.local-modpacks.file-filter": {
+    "message": "Modrinth modpack"
+  },
+  "app.modpack-layers.local-modpacks.header": {
+    "message": "Your modpacks"
+  },
+  "app.modpack-layers.remove-modal.detach.alternative": {
+    "message": "To delete its files as well, use Remove instead."
+  },
+  "app.modpack-layers.remove-modal.detach.body": {
+    "message": "The modpack stops managing its files. They stay in the instance as your own content and are no longer updated with the modpack."
+  },
+  "app.modpack-layers.remove-modal.detach.button": {
+    "message": "Detach"
+  },
+  "app.modpack-layers.remove-modal.detach.header": {
+    "message": "Detach {name}?"
+  },
+  "app.modpack-layers.remove-modal.remove.alternative": {
+    "message": "To keep its files, use Detach instead."
+  },
+  "app.modpack-layers.remove-modal.remove.body": {
+    "message": "The modpack and the files only it provides are deleted from the instance. Files another modpack also provides switch to that modpack’s version."
+  },
+  "app.modpack-layers.remove-modal.remove.button": {
+    "message": "Remove"
+  },
+  "app.modpack-layers.remove-modal.remove.header": {
+    "message": "Remove {name}?"
+  },
+  "app.modpack-layers.update-modal.error.header": {
+    "message": "Couldn’t update the modpack"
+  },
+  "app.modpack-layers.update-modal.expired": {
+    "message": "The instance changed since this check, so it was checked again. Review it before updating."
+  },
+  "app.modpack-layers.update-modal.header": {
+    "message": "Update {name}"
+  },
+  "app.modpack-layers.update-modal.incompatible.header": {
+    "message": "This update can’t be applied"
+  },
+  "app.modpack-layers.update-modal.loading": {
+    "message": "Checking what changes…"
+  },
+  "app.modpack-layers.update-modal.target-version": {
+    "message": "Updates {current} to {latest}."
+  },
+  "app.modpack-layers.update-modal.update": {
+    "message": "Update"
   },
   "app.nav.add-account": {
     "message": "Add account"
@@ -4505,6 +4772,105 @@
   "instance.settings.tabs.java.settings-heading": {
     "message": "Java and memory settings"
   },
+  "instance.settings.tabs.players": {
+    "message": "Players"
+  },
+  "instance.settings.tabs.players.add": {
+    "message": "Add"
+  },
+  "instance.settings.tabs.players.applying": {
+    "message": "Applying changes on the running server…"
+  },
+  "instance.settings.tabs.players.banned-ips.description": {
+    "message": "IP addresses that cannot connect to this server."
+  },
+  "instance.settings.tabs.players.banned-ips.empty": {
+    "message": "No IP addresses are banned."
+  },
+  "instance.settings.tabs.players.banned-ips.heading": {
+    "message": "Banned IPs"
+  },
+  "instance.settings.tabs.players.banned-players.description": {
+    "message": "Players who cannot join this server."
+  },
+  "instance.settings.tabs.players.banned-players.empty": {
+    "message": "No players are banned."
+  },
+  "instance.settings.tabs.players.banned-players.heading": {
+    "message": "Banned players"
+  },
+  "instance.settings.tabs.players.description": {
+    "message": "Manage who can join this server and who can use its commands."
+  },
+  "instance.settings.tabs.players.enforce-whitelist": {
+    "message": "Enforce whitelist"
+  },
+  "instance.settings.tabs.players.enforce-whitelist.description": {
+    "message": "Kick online players who are not on the whitelist when it is turned on or reloaded."
+  },
+  "instance.settings.tabs.players.heading": {
+    "message": "Players"
+  },
+  "instance.settings.tabs.players.invalid-ip": {
+    "message": "Enter a valid IP address."
+  },
+  "instance.settings.tabs.players.invalid-player-name": {
+    "message": "Enter a valid player name: 1 to 16 letters, numbers or underscores."
+  },
+  "instance.settings.tabs.players.ip-placeholder": {
+    "message": "IP address"
+  },
+  "instance.settings.tabs.players.ip-required": {
+    "message": "Enter an IP address."
+  },
+  "instance.settings.tabs.players.operator-level": {
+    "message": "Permission level {level}"
+  },
+  "instance.settings.tabs.players.ops.description": {
+    "message": "Players who can use server commands up to their permission level."
+  },
+  "instance.settings.tabs.players.ops.empty": {
+    "message": "No players are operators."
+  },
+  "instance.settings.tabs.players.ops.heading": {
+    "message": "Operators"
+  },
+  "instance.settings.tabs.players.player-lookup-failed": {
+    "message": "The player could not be looked up. Check your connection and try again."
+  },
+  "instance.settings.tabs.players.player-name-placeholder": {
+    "message": "Player name"
+  },
+  "instance.settings.tabs.players.player-not-found": {
+    "message": "No Minecraft account uses this name."
+  },
+  "instance.settings.tabs.players.reason-placeholder": {
+    "message": "Reason (optional)"
+  },
+  "instance.settings.tabs.players.restart": {
+    "message": "Restart"
+  },
+  "instance.settings.tabs.players.restart-required.body": {
+    "message": "The server is running. Restart it to apply the whitelist setting."
+  },
+  "instance.settings.tabs.players.restart-required.header": {
+    "message": "Restart required"
+  },
+  "instance.settings.tabs.players.white-list": {
+    "message": "Whitelist"
+  },
+  "instance.settings.tabs.players.white-list.description": {
+    "message": "Only let players on the whitelist join."
+  },
+  "instance.settings.tabs.players.whitelist.description": {
+    "message": "Players allowed to join while the whitelist is on."
+  },
+  "instance.settings.tabs.players.whitelist.empty": {
+    "message": "No players are on the whitelist."
+  },
+  "instance.settings.tabs.players.whitelist.heading": {
+    "message": "Whitelisted players"
+  },
   "instance.settings.tabs.sandbox": {
     "message": "Sandboxing"
   },
@@ -4549,6 +4915,27 @@
   },
   "instance.settings.tabs.server-properties.heading": {
     "message": "Server properties"
+  },
+  "instance.settings.tabs.server-properties.icon": {
+    "message": "Server icon"
+  },
+  "instance.settings.tabs.server-properties.icon.alt": {
+    "message": "Server icon"
+  },
+  "instance.settings.tabs.server-properties.icon.description": {
+    "message": "Shown next to the server in the multiplayer server list. Images are resized to 64×64. A running server shows a new icon after a restart."
+  },
+  "instance.settings.tabs.server-properties.icon.image-filter": {
+    "message": "Image"
+  },
+  "instance.settings.tabs.server-properties.icon.invalid-image": {
+    "message": "This file could not be read as an image. Choose a PNG, JPEG, WebP, GIF or ICO file."
+  },
+  "instance.settings.tabs.server-properties.icon.remove": {
+    "message": "Remove icon"
+  },
+  "instance.settings.tabs.server-properties.icon.upload": {
+    "message": "Upload icon"
   },
   "instance.settings.tabs.server-properties.key-placeholder": {
     "message": "Key"

@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "กรอกคำอธิบายมอดแพ็ก.."
   },
-  "app.export-modal.export-button": {
-    "message": "ส่งออก"
-  },
   "app.export-modal.export-complete": {
     "message": "ส่งออกเสร็จสมบูรณ์"
   },

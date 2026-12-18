@@ -7,6 +7,7 @@ import {
 	ServerIcon,
 	Settings2Icon,
 	ShieldIcon,
+	UserIcon,
 	UsersIcon,
 	WindowIcon,
 	WrenchIcon,
@@ -36,6 +37,7 @@ import HooksSettings from './hooks-settings.vue'
 import InstallationSettings from './installation-settings.vue'
 import { type InstanceSettingsTabId, provideInstanceSettings } from './instance-settings-context.ts'
 import JavaSettings from './java-settings.vue'
+import PlayersSettings from './players-settings.vue'
 import SandboxSettings from './sandbox-settings.vue'
 import ServerPropertiesSettings from './server-properties-settings.vue'
 import SharingSettings from './sharing-settings/index.vue'
@@ -144,6 +146,19 @@ const tabEntries = computed<{ id: InstanceSettingsTabId; tab: TabbedModalTab }[]
 			icon: ServerIcon,
 			category: tabCategories.instance,
 			content: ServerPropertiesSettings,
+			shown: localServer.value,
+		},
+	},
+	{
+		id: 'players',
+		tab: {
+			name: defineMessage({
+				id: 'instance.settings.tabs.players',
+				defaultMessage: 'Players',
+			}),
+			icon: UserIcon,
+			category: tabCategories.instance,
+			content: PlayersSettings,
 			shown: localServer.value,
 		},
 	},

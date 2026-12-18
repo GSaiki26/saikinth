@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET\n\t\t\tdeclarations_complete = 1,\n\t\t\tdeclarations_attempts = 0,\n\t\t\tdeclarations_failed_at = NULL\n\t\tWHERE instance_id = ? AND position = 0\n\t\tRETURNING id\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e4be4ec5edee32831b8da9fca339c5436b16bda7d7ce91bd275dc959e3c10a17"
+}

@@ -398,9 +398,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Syötä modipaketin kuvaus..."
   },
-  "app.export-modal.export-button": {
-    "message": "Vie"
-  },
   "app.export-modal.export-complete": {
     "message": "Vienti suoritettu"
   },

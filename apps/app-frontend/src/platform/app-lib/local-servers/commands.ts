@@ -3,6 +3,9 @@ import { invoke } from '@tauri-apps/api/core'
 import type { InstallJobSnapshot } from '@/helpers/install'
 
 import type {
+	AccessListAdd,
+	AccessListRemove,
+	LocalServerAccessLists,
 	LocalServerCreateRequest,
 	LocalServerDuplicate,
 	LocalServerStatus,
@@ -100,4 +103,48 @@ export function setLocalServerProperties(
  */
 export function enableLocalServerContent(instanceId: string, paths: string[]): Promise<string[]> {
 	return invoke('plugin:local-server|local_server_enable_content', { instanceId, paths })
+}
+
+/** The server's `server-icon.png` as a PNG data URL, or `null` when it has none. */
+export function getLocalServerIcon(instanceId: string): Promise<string | null> {
+	return invoke('plugin:local-server|local_server_get_icon', { instanceId })
+}
+
+/**
+ * Converts the image at `path` (PNG, JPEG, WebP, GIF or ICO) to a 64x64 `server-icon.png` and
+ * resolves with its data URL. Rejects with `invalid_image` when the file cannot be read as an image.
+ */
+export function setLocalServerIcon(instanceId: string, path: string): Promise<string> {
+	return invoke('plugin:local-server|local_server_set_icon', { instanceId, path })
+}
+
+/** Deletes the server's `server-icon.png`. */
+export function removeLocalServerIcon(instanceId: string): Promise<null> {
+	return invoke('plugin:local-server|local_server_remove_icon', { instanceId })
+}
+
+/** Reads the whitelist, operators and bans of the server. */
+export function getLocalServerAccessLists(instanceId: string): Promise<LocalServerAccessLists> {
+	return invoke('plugin:local-server|local_server_get_access_lists', { instanceId })
+}
+
+/**
+ * Adds an entry to an access list and resolves with every list. A running server applies it through
+ * the console and may report `pending`; a stopped one has its files edited, looking up the player
+ * UUID. Rejects with `invalid_player_name`, `invalid_ip`, `player_not_found` or
+ * `player_lookup_failed`.
+ */
+export function addLocalServerAccess(
+	instanceId: string,
+	entry: AccessListAdd,
+): Promise<LocalServerAccessLists> {
+	return invoke('plugin:local-server|local_server_access_add', { instanceId, entry })
+}
+
+/** Removes an entry from an access list and resolves with every list; see `addLocalServerAccess`. */
+export function removeLocalServerAccess(
+	instanceId: string,
+	entry: AccessListRemove,
+): Promise<LocalServerAccessLists> {
+	return invoke('plugin:local-server|local_server_access_remove', { instanceId, entry })
 }

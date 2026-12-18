@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET sync_status = 'update_available', latest_available = ?\n\t\tWHERE local_modpack_id = ?\n\t\t\tAND follow_updates = 1\n\t\t\tAND (local_revision IS NULL OR local_revision < ?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "ea48b9271e816ee28b94135cba9ecb1afa68885681c0cabba676af607d7263fa"
+}

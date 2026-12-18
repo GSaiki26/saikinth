@@ -419,9 +419,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Mod paketi açıklaması girin..."
   },
-  "app.export-modal.export-button": {
-    "message": "Dışa aktar"
-  },
   "app.export-modal.export-complete": {
     "message": "Dışa aktarım tamamlandı"
   },

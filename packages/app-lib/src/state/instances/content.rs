@@ -24,6 +24,23 @@ pub struct ContentItem {
     pub embedded_metadata: Option<EmbeddedContentMetadata>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub synced_pack: Option<SyncedPackInfo>,
+    /// How the file relates to the modpack layers of its instance. `None` when no
+    /// layer declares it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<ContentProvenance>,
+}
+
+/// How an installed file relates to the modpack layer that declares it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentProvenance {
+    /// The file is exactly what the layer declares.
+    Pack,
+    /// The file is the version chosen when layers declared different
+    /// versions of its project.
+    Resolved,
+    /// The file differs from what the layer declares.
+    Override,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

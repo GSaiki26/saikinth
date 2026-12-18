@@ -28,7 +28,15 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod access;
+mod icon;
 mod properties;
+pub use access::{
+    AccessBannedIp, AccessBannedPlayer, AccessListAdd, AccessListKind,
+    AccessListRemove, AccessOp, AccessPlayer, LocalServerAccessLists,
+    access_add, access_remove, get_access_lists,
+};
+pub use icon::{get_icon, remove_icon, set_icon};
 pub use properties::{ServerProperties, ServerPropertiesWrite, ServerProperty};
 
 const EULA_FILE_NAME: &str = "eula.txt";
@@ -109,6 +117,16 @@ async fn read_server_file(
     server_dir: PathBuf,
     file_name: &'static str,
 ) -> crate::Result<Option<String>> {
+    Ok(read_server_file_bytes(server_dir, file_name)
+        .await?
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
+}
+
+/// Reads the raw bytes of a server file, like [`read_server_file`].
+async fn read_server_file_bytes(
+    server_dir: PathBuf,
+    file_name: &'static str,
+) -> crate::Result<Option<Vec<u8>>> {
     let path = server_dir.join(file_name);
     let contents = tokio::task::spawn_blocking(move || {
         match open_no_follow(&server_dir, Path::new(file_name), OpenMode::Read)
@@ -139,7 +157,7 @@ async fn read_server_file(
             max_bytes: MAX_SERVER_FILE_BYTES,
         });
     }
-    Ok(contents.map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
+    Ok(contents)
 }
 
 /// Starts creating a local server instance through an install job.

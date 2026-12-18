@@ -1,4 +1,6 @@
 import {
+	BoxesIcon,
+	BoxImportIcon,
 	ClipboardCopyIcon,
 	CopyIcon,
 	EditIcon,
@@ -34,6 +36,7 @@ import type { GameInstance } from '@/helpers/types'
 import { createInstanceShortcut } from '@/helpers/utils.js'
 
 import { injectInstanceActions } from './instance-actions/context'
+import { hasLocallyManagedContent } from './modpack-layers/modpack-layer'
 import type { InstanceCard } from './use-instance-actions'
 import { useInstanceSettingsMenu } from './use-instance-settings-menu'
 
@@ -93,6 +96,14 @@ const messages = defineMessages({
 		id: 'app.instance.shortcut.creation-error',
 		defaultMessage: 'Error creating shortcut',
 	},
+	importModpack: {
+		id: 'app.library.instance.action.import-modpack',
+		defaultMessage: 'Import modpack…',
+	},
+	exportModpack: {
+		id: 'app.library.instance.action.export-modpack',
+		defaultMessage: 'Export to modpack…',
+	},
 	delete: { id: 'app.library.instance.action.delete', defaultMessage: 'Delete' },
 	openFolder: { id: 'app.library.instance.action.open-folder', defaultMessage: 'Open folder' },
 	copyPath: { id: 'app.library.instance.action.copy-path', defaultMessage: 'Copy path' },
@@ -113,7 +124,8 @@ export function useInstanceMenu() {
 	const { formatMessage } = useVIntl()
 	const { addNotification, handleError } = injectNotificationManager()
 	const filePicker = injectFilePicker()
-	const { confirmDelete, editIcon, duplicateInstance } = injectInstanceActions()
+	const { confirmDelete, editIcon, duplicateInstance, importModpack, exportModpack } =
+		injectInstanceActions()
 	const { duplicateAsServer } = injectLocalServerActions()
 	const { getVisibilityOption } = useHiddenInstances()
 	const { getInstanceSettingsOption } = useInstanceSettingsMenu()
@@ -190,6 +202,28 @@ export function useInstanceMenu() {
 		shown: !isLocalServer(instance) && isLocalServerLoader(instance.loader),
 		disabled: instance.install_stage !== 'installed' || instance.quarantined,
 		action: () => duplicateAsServer(instance),
+	})
+
+	const getImportModpackOption = (item: InstanceCard): ButtonMenuLeafOption => ({
+		id: 'import-modpack',
+		label: formatMessage(messages.importModpack),
+		icon: BoxImportIcon,
+		shown: hasLocallyManagedContent(item.instance),
+		disabled:
+			item.playing ||
+			item.instance.install_stage !== 'installed' ||
+			item.instance.quarantined ||
+			item.instance.content_locked,
+		action: () => importModpack(item.instance),
+	})
+
+	const getExportModpackOption = (instance: GameInstance): ButtonMenuLeafOption => ({
+		id: 'export-modpack',
+		label: formatMessage(messages.exportModpack),
+		icon: BoxesIcon,
+		shown: hasLocallyManagedContent(instance),
+		disabled: instance.install_stage !== 'installed' || instance.quarantined,
+		action: () => exportModpack(instance),
 	})
 
 	const createShortcut = async (instance: GameInstance) => {
@@ -306,6 +340,8 @@ export function useInstanceMenu() {
 			getEditIconOption(item.instance),
 			getDuplicateOption(item.instance),
 			getDuplicateAsServerOption(item.instance),
+			getImportModpackOption(item),
+			getExportModpackOption(item.instance),
 			getCreateShortcutOption(item.instance),
 			getInstanceSettingsOption(item.instance),
 			{

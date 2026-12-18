@@ -1,19 +1,23 @@
 use super::sync_content_files::{
     project_type_for_file, sync_instance_content_files,
 };
+use crate::api::instance::modpack_layers::{
+    self, FileFacts, LayerContentCounts, LayerMembership, LegacyRule,
+    ModpackLayer,
+};
 use crate::pack::install_from::{PackFileHash, PackFormat};
 use crate::state::content_store::content_file_path;
 use crate::state::instances::adapters::sqlite;
 use crate::state::instances::{
-    ContentEntry, ContentSet, ContentSourceKind, Instance,
+    ContentEntry, ContentSet, ContentSourceKind, Instance, InstanceFile,
     InstanceInstallCandidate, InstanceInstallTarget, InstanceLink,
 };
 use crate::state::{
     CacheBehaviour, CachedEntry, CachedFile, CachedFileUpdate, ContentFile,
     ContentItem, ContentItemOwner, ContentItemProject, ContentItemVersion,
-    Dependency, InstanceKind, LinkedModpackInfo, ModLoader, Organization,
-    OwnerType, Project, ProjectType, ReleaseChannel, TeamMember, Version,
-    VersionEnvironment, VersionV3,
+    ContentProvenance, Dependency, InstanceKind, LinkedModpackInfo, ModLoader,
+    Organization, OwnerType, Project, ProjectType, ReleaseChannel, TeamMember,
+    Version, VersionEnvironment, VersionV3,
 };
 use crate::util::fetch::{DownloadMeta, DownloadReason, FetchSemaphore};
 use crate::{ErrorKind, State};
@@ -47,6 +51,20 @@ enum ContentFilter<'a> {
         source_kind: ContentSourceKind,
         include_untracked: bool,
     },
+    /// Leaves out files any modpack layer accounts for; overrides stay.
+    ExcludeLayers(&'a LayerMembership),
+    /// Only files one modpack layer accounts for, overrides included.
+    OnlyLayer {
+        membership: &'a LayerMembership,
+        layer_id: &'a str,
+    },
+}
+
+/// How a layer without complete declarations looks up its pack's files.
+#[derive(Clone, Copy)]
+enum LegacyLookup {
+    CachedOnly,
+    Fetch,
 }
 
 pub(crate) async fn list_content_sets(
@@ -277,9 +295,12 @@ async fn list_content_inner(
         &state.pool,
     )
     .await?;
+    let layers =
+        layer_membership(&resolved, &link, LegacyLookup::CachedOnly, state)
+            .await?;
     let imported_modpack_scope = is_imported_modpack_scope(&link);
     let linked_modpack_source_kind = linked_modpack_source_kind(&link);
-    let modpack_ids = if imported_modpack_scope {
+    let modpack_ids = if layers.is_some() || imported_modpack_scope {
         None
     } else {
         match linked_modpack_ids(&link) {
@@ -294,7 +315,9 @@ async fn list_content_inner(
             None => None,
         }
     };
-    let filter = if imported_modpack_scope {
+    let filter = if let Some((_, membership)) = layers.as_ref() {
+        ContentFilter::ExcludeLayers(membership)
+    } else if imported_modpack_scope {
         ContentFilter::ExcludeSourceKind {
             source_kind: ContentSourceKind::ImportedModpack,
             exclude_untracked: resolved.instance.install_stage
@@ -343,6 +366,28 @@ pub(crate) async fn list_linked_modpack_content(
         &state.pool,
     )
     .await?;
+    let link = sqlite::instance_rows::get_instance_link(
+        &resolved.instance.id,
+        &state.pool,
+    )
+    .await?;
+    if let Some((layers, membership)) =
+        layer_membership(&resolved, &link, LegacyLookup::Fetch, state).await?
+    {
+        return match layer_zero(&layers) {
+            Some(layer) => {
+                layer_content_items(
+                    &resolved,
+                    &membership,
+                    &layer.id,
+                    cache_behaviour,
+                    state,
+                )
+                .await
+            }
+            None => Ok(Vec::new()),
+        };
+    }
     let Some(selection) = linked_modpack_selection(&resolved, state).await?
     else {
         return Ok(Vec::new());
@@ -375,6 +420,23 @@ pub(crate) async fn count_linked_modpack_content(
     let resolved =
         resolve_content_scope_with_instance(instance_id, None, &state.pool)
             .await?;
+    let link = sqlite::instance_rows::get_instance_link(
+        &resolved.instance.id,
+        &state.pool,
+    )
+    .await?;
+    if let Some((layers, membership)) =
+        layer_membership(&resolved, &link, LegacyLookup::Fetch, state).await?
+    {
+        let Some(layer) = layer_zero(&layers) else {
+            return Ok(HashMap::new());
+        };
+        return Ok(count_layer_files(&resolved, &membership, state)
+            .await?
+            .remove(&layer.id)
+            .map(|counts| counts.counts)
+            .unwrap_or_default());
+    }
     let Some(selection) = linked_modpack_selection(&resolved, state).await?
     else {
         return Ok(HashMap::new());
@@ -403,7 +465,7 @@ pub(crate) async fn count_linked_modpack_content(
                 && project_type_for_file(file).is_some()
                 && !excluded_before_lookup(
                     filter,
-                    &file.sha1,
+                    file,
                     entries_by_file_id.get(file.id.as_str()).copied(),
                 )
         })
@@ -719,6 +781,7 @@ pub(crate) async fn dependencies_to_content_items(
                 date_added: None,
                 source_kind: None,
                 embedded_metadata: None,
+                provenance: None,
             })
         })
         .collect::<Vec<_>>();
@@ -835,7 +898,7 @@ async fn content_projects_for_scope_inner(
             && project_type_for_file(file).is_some()
             && !excluded_before_lookup(
                 filter,
-                &file.sha1,
+                file,
                 entries_by_file_id.get(file.id.as_str()).copied(),
             )
     });
@@ -941,6 +1004,42 @@ async fn content_projects_for_scope_inner(
             }
             _ => {}
         }
+        let provenance = match filter {
+            ContentFilter::ExcludeLayers(membership) => {
+                match membership.classify(&file_facts(
+                    &file,
+                    entry,
+                    metadata.as_ref(),
+                )) {
+                    Some(matched)
+                        if matched.provenance
+                            == ContentProvenance::Override =>
+                    {
+                        Some(ContentProvenance::Override)
+                    }
+                    Some(_) => continue,
+                    None => None,
+                }
+            }
+            ContentFilter::OnlyLayer {
+                membership,
+                layer_id,
+            } => match membership.classify(&file_facts(
+                &file,
+                entry,
+                metadata.as_ref(),
+            )) {
+                Some(matched) if matched.layer_id == layer_id => {
+                    Some(matched.provenance)
+                }
+                _ => continue,
+            },
+            ContentFilter::All
+            | ContentFilter::ExcludeModpack(_)
+            | ContentFilter::ExcludeSourceKind { .. }
+            | ContentFilter::OnlyModpack(_)
+            | ContentFilter::OnlySourceKind { .. } => None,
+        };
 
         let update_version_id = metadata.as_ref().and_then(|metadata| {
             let project_id = entry
@@ -978,6 +1077,7 @@ async fn content_projects_for_scope_inner(
                 metadata: file_metadata_from_entry_or_cache(entry, metadata),
                 project_type,
                 source_kind: entry.map(|entry| entry.source_kind),
+                provenance,
             },
         );
     }
@@ -987,9 +1087,10 @@ async fn content_projects_for_scope_inner(
 
 fn excluded_before_lookup(
     filter: ContentFilter<'_>,
-    hash: &str,
+    file: &InstanceFile,
     entry: Option<&ContentEntry>,
 ) -> bool {
+    let hash = file.sha1.as_str();
     match filter {
         ContentFilter::All | ContentFilter::OnlyModpack(_) => false,
         ContentFilter::ExcludeModpack(ids) => ids.is_modpack_file(
@@ -1011,7 +1112,291 @@ fn excluded_before_lookup(
             !(entry.is_some_and(|entry| entry.source_kind == source_kind)
                 || include_untracked && entry.is_none())
         }
+        ContentFilter::ExcludeLayers(membership) => membership
+            .classify(&file_facts(file, entry, None))
+            .is_some_and(|matched| {
+                matched.provenance != ContentProvenance::Override
+            }),
+        ContentFilter::OnlyLayer {
+            membership,
+            layer_id,
+        } => {
+            !membership.matches_projects()
+                && membership
+                    .classify(&file_facts(file, entry, None))
+                    .is_none_or(|matched| matched.layer_id != layer_id)
+        }
     }
+}
+
+fn file_facts<'a>(
+    file: &'a InstanceFile,
+    entry: Option<&'a ContentEntry>,
+    cached: Option<&'a CachedFile>,
+) -> FileFacts<'a> {
+    FileFacts {
+        relative_path: &file.relative_path,
+        sha1: &file.sha1,
+        source_kind: entry.map(|entry| entry.source_kind),
+        project_id: entry
+            .and_then(|entry| entry.project_id.as_deref())
+            .or_else(|| cached.map(|file| file.project_id.as_str())),
+        version_id: entry
+            .and_then(|entry| entry.version_id.as_deref())
+            .or_else(|| cached.map(|file| file.version_id.as_str())),
+    }
+}
+
+/// The layers of the instance with their declarations, or `None` when it has
+/// no layers. Layer 0 without complete declarations also recognises its files
+/// the way the single linked modpack did.
+async fn layer_membership(
+    resolved: &ResolvedContentScope,
+    link: &InstanceLink,
+    lookup: LegacyLookup,
+    state: &State,
+) -> crate::Result<Option<(Vec<ModpackLayer>, LayerMembership)>> {
+    let instance_id = resolved.instance.id.as_str();
+    let layers = modpack_layers::list_layers(instance_id, &state.pool).await?;
+    if layers.is_empty() {
+        return Ok(None);
+    }
+    let (declared, resolutions) = tokio::try_join!(
+        modpack_layers::list_declared_files(instance_id, &state.pool),
+        modpack_layers::list_resolutions(instance_id, &state.pool),
+    )?;
+    let mut membership = LayerMembership::new(&layers, declared, resolutions);
+    if let Some(layer) = layer_zero(&layers)
+        && !layer.declarations_complete
+        && let Some(rule) = legacy_rule(resolved, link, lookup, state).await?
+    {
+        membership.add_legacy_rule(&layer.id, rule);
+    }
+
+    Ok(Some((layers, membership)))
+}
+
+fn layer_zero(layers: &[ModpackLayer]) -> Option<&ModpackLayer> {
+    layers.iter().find(|layer| layer.position == 0)
+}
+
+async fn legacy_rule(
+    resolved: &ResolvedContentScope,
+    link: &InstanceLink,
+    lookup: LegacyLookup,
+    state: &State,
+) -> crate::Result<Option<LegacyRule>> {
+    if is_imported_modpack_scope(link) {
+        return Ok(Some(LegacyRule::SourceKind {
+            source_kind: ContentSourceKind::ImportedModpack,
+            include_untracked: resolved.instance.install_stage
+                != crate::state::InstanceInstallStage::Installed,
+        }));
+    }
+    let Some((_, version_id)) = linked_modpack_ids(link) else {
+        return Ok(None);
+    };
+    let ids = match lookup {
+        LegacyLookup::CachedOnly => {
+            get_cached_modpack_identifiers(
+                &version_id,
+                &state.pool,
+                &state.api_semaphore,
+            )
+            .await?
+        }
+        LegacyLookup::Fetch => match get_modpack_identifiers(
+            &version_id,
+            &resolved.content_set,
+            state,
+            &state.pool,
+            &state.api_semaphore,
+        )
+        .await
+        {
+            Ok(ids) => Some(ids),
+            Err(error) => {
+                tracing::warn!(
+                    version_id = %version_id,
+                    error_kind = crate::error_code(&error),
+                    error = %format!("{error:#}"),
+                    "modpack identifiers lookup failed."
+                );
+                None
+            }
+        },
+    };
+
+    Ok(match ids {
+        Some(ids) => Some(LegacyRule::Identifiers {
+            hashes: ids.hashes,
+            project_ids: ids.project_ids,
+        }),
+        None => linked_modpack_source_kind(link).map(|source_kind| {
+            LegacyRule::SourceKind {
+                source_kind,
+                include_untracked: true,
+            }
+        }),
+    })
+}
+
+/// Installed files a modpack layer accounts for, each with its provenance.
+pub(crate) async fn list_modpack_layer_content(
+    instance_id: &str,
+    layer_id: &str,
+    cache_behaviour: Option<CacheBehaviour>,
+    state: &State,
+) -> crate::Result<Vec<ContentItem>> {
+    let resolved =
+        resolve_content_scope_with_instance(instance_id, None, &state.pool)
+            .await?;
+    let link = sqlite::instance_rows::get_instance_link(
+        &resolved.instance.id,
+        &state.pool,
+    )
+    .await?;
+    let membership =
+        layer_membership(&resolved, &link, LegacyLookup::Fetch, state)
+            .await?
+            .map(|(_, membership)| membership)
+            .filter(|membership| membership.contains_layer(layer_id))
+            .ok_or_else(|| {
+                ErrorKind::InputError(format!(
+                    "unknown modpack layer {layer_id}"
+                ))
+            })?;
+
+    layer_content_items(
+        &resolved,
+        &membership,
+        layer_id,
+        cache_behaviour,
+        state,
+    )
+    .await
+}
+
+async fn layer_content_items(
+    resolved: &ResolvedContentScope,
+    membership: &LayerMembership,
+    layer_id: &str,
+    cache_behaviour: Option<CacheBehaviour>,
+    state: &State,
+) -> crate::Result<Vec<ContentItem>> {
+    let files = content_projects_for_scope_inner(
+        resolved,
+        cache_behaviour,
+        state,
+        ContentFilter::OnlyLayer {
+            membership,
+            layer_id,
+        },
+        false,
+        ContentReadMode::Indexed,
+    )
+    .await?;
+    let files = files.into_iter().collect::<Vec<_>>();
+
+    content_files_to_content_items(
+        &resolved.instance,
+        resolved.content_set.loader,
+        &files,
+        cache_behaviour,
+        state,
+    )
+    .await
+}
+
+/// Installed files per modpack layer of the instance, keyed by layer id.
+pub(crate) async fn count_modpack_layer_content(
+    instance_id: &str,
+    state: &State,
+) -> crate::Result<HashMap<String, LayerContentCounts>> {
+    let resolved =
+        resolve_content_scope_with_instance(instance_id, None, &state.pool)
+            .await?;
+    let link = sqlite::instance_rows::get_instance_link(
+        &resolved.instance.id,
+        &state.pool,
+    )
+    .await?;
+    match layer_membership(&resolved, &link, LegacyLookup::Fetch, state).await?
+    {
+        Some((_, membership)) => {
+            count_layer_files(&resolved, &membership, state).await
+        }
+        None => Ok(HashMap::new()),
+    }
+}
+
+async fn count_layer_files(
+    resolved: &ResolvedContentScope,
+    membership: &LayerMembership,
+    state: &State,
+) -> crate::Result<HashMap<String, LayerContentCounts>> {
+    let files = sqlite::content_rows::get_instance_files(
+        &resolved.instance.id,
+        &state.pool,
+    )
+    .await?;
+    let entries = sqlite::content_rows::get_content_entries(
+        &resolved.content_set.id,
+        &state.pool,
+    )
+    .await?;
+    let entries_by_file_id = entries
+        .iter()
+        .filter_map(|entry| {
+            entry.file_id.as_deref().map(|file_id| (file_id, entry))
+        })
+        .collect::<HashMap<_, _>>();
+    let files = files
+        .into_iter()
+        .filter(|file| !file.missing && project_type_for_file(file).is_some())
+        .collect::<Vec<_>>();
+    let cached_by_hash = if membership.matches_projects() {
+        let hashes = files
+            .iter()
+            .filter(|file| {
+                entries_by_file_id
+                    .get(file.id.as_str())
+                    .is_none_or(|entry| {
+                        entry.project_id.is_none() || entry.version_id.is_none()
+                    })
+            })
+            .map(|file| file.sha1.as_str())
+            .collect::<Vec<_>>();
+        CachedEntry::get_cached_file_many(&hashes, &state.pool)
+            .await?
+            .into_iter()
+            .map(|file| (file.hash.clone(), file))
+            .collect::<HashMap<_, _>>()
+    } else {
+        HashMap::new()
+    };
+
+    let mut counts = HashMap::<String, LayerContentCounts>::new();
+    for file in &files {
+        let Some(project_type) = project_type_for_file(file) else {
+            continue;
+        };
+        let facts = file_facts(
+            file,
+            entries_by_file_id.get(file.id.as_str()).copied(),
+            cached_by_hash.get(&file.sha1),
+        );
+        let Some(matched) = membership.classify(&facts) else {
+            continue;
+        };
+        let layer = counts.entry(matched.layer_id.to_string()).or_default();
+        *layer.counts.entry(project_type).or_insert(0) += 1;
+        if matched.provenance == ContentProvenance::Override {
+            layer.overrides += 1;
+        }
+    }
+
+    Ok(counts)
 }
 
 async fn get_installed_update_channels(
@@ -1180,6 +1565,7 @@ async fn content_files_to_content_items(
                 date_added: modification_times[index].clone(),
                 source_kind: file.source_kind,
                 embedded_metadata: embedded_metadata.get(&file.hash).cloned(),
+                provenance: file.provenance,
             }
         })
         .collect::<Vec<_>>();

@@ -413,9 +413,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Ange modpaketets beskrivning..."
   },
-  "app.export-modal.export-button": {
-    "message": "Exportera"
-  },
   "app.export-modal.export-complete": {
     "message": "Export slutförd"
   },

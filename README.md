@@ -1,6 +1,6 @@
 # Saikinth
 
-[Saikinth](https://github.com/GSaiki26/saikinth) is a fork of the [Modrinth monorepo](https://github.com/modrinth/code) and its desktop launcher, the Modrinth App. It adds local Minecraft servers: dedicated vanilla, Fabric, Forge and NeoForge servers that the app installs, runs and manages on your own machine. Saikinth still uses the Modrinth platform for browsing and installing content, but it is not affiliated with or endorsed by Rinth, Inc.
+[Saikinth](https://github.com/GSaiki26/saikinth) is a fork of the [Modrinth monorepo](https://github.com/modrinth/code) and its desktop launcher, the Modrinth App. It adds local Minecraft servers: dedicated vanilla, Fabric, Forge and NeoForge servers that the app installs, runs and manages on your own machine. It also adds modpack layers: one instance can combine several modpacks, including local modpacks that you publish from your own instances and that other instances can follow for updates. Saikinth still uses the Modrinth platform for browsing and installing content, but it is not affiliated with or endorsed by Rinth, Inc.
 
 > [!IMPORTANT]
 > In-app updates are disabled until Saikinth has its own release channel.
@@ -8,7 +8,8 @@
 <!-- prettier-ignore-start -->
 <!-- ai-disclaimer:start -->
 > **AI disclaimer** — This repository used AI for:
-> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Local Minecraft server instances (e.g. vanilla/Fabric/Forge/NeoForge server installation, process control and console, server.properties editing, server icon and whitelist/operator/ban management, duplicate-as-server and server-side modpack installs, Servers tab UI)
+> - Modpack layers (e.g. multiple modpacks per instance with version-conflict resolution, followable local modpacks with revisions, per-pack updates)
 > - Fork rebranding (e.g. Modrinth branding removal, Saikinth app identity)
 > - Unit tests
 > - Writing documentation
@@ -61,10 +62,10 @@ On top of the pre-requisites above, install the system packages from the [Tauri 
 
 - **Windows:** Microsoft C++ Build Tools with "Desktop development with C++", the MSVC Rust toolchain, and WebView2 (already installed on Windows 10 1803 and later)
 - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
-- **Linux (Debian/Ubuntu):** the WebKitGTK and related packages below. The Tauri page lists the packages for other distributions.
+- **Linux (Debian/Ubuntu):** the WebKitGTK and related packages below, plus `libseccomp-dev` for the client sandbox ([details](apps/app/README.md#linux-libseccomp)). The Tauri page lists the packages for other distributions.
 
 ```bash
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libseccomp-dev
 ```
 
 The build compiles the API URLs from `packages/app-lib/.env` into the binary, so create that file before building. Release builds use `.env.prod`. `.env.staging` and `.env.local` are also available:

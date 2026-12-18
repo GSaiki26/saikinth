@@ -747,4 +747,205 @@ mod tests {
         assert_eq!(status.state, LocalServerState::Stopped);
         assert_eq!(status.exit_code, None);
     }
+
+    fn handle_with_exit(exited: watch::Receiver<bool>) -> ServerHandle {
+        let (kill, _) = watch::channel(false);
+        ServerHandle {
+            stdin: Mutex::new(None),
+            stdin_closed: AtomicBool::new(false),
+            stop_requested: AtomicBool::new(false),
+            kill,
+            exited,
+        }
+    }
+
+    #[test]
+    fn only_live_states_are_active() {
+        for (state, active, wire) in [
+            (LocalServerState::Starting, true, "starting"),
+            (LocalServerState::Running, true, "running"),
+            (LocalServerState::Stopping, true, "stopping"),
+            (LocalServerState::Stopped, false, "stopped"),
+            (LocalServerState::Crashed, false, "crashed"),
+        ] {
+            assert_eq!(state.is_active(), active, "{state:?}");
+            assert_eq!(serde_json::to_value(state).unwrap(), wire);
+            assert_eq!(
+                serde_json::from_value::<LocalServerState>(wire.into())
+                    .unwrap(),
+                state
+            );
+        }
+    }
+
+    #[test]
+    fn transitions_only_move_servers_in_the_listed_states() {
+        let manager = LocalServerManager::default();
+        manager.set_status("server", LocalServerState::Starting, None);
+
+        manager.transition(
+            "server",
+            &[LocalServerState::Starting],
+            LocalServerState::Running,
+        );
+        assert_eq!(manager.status("server").state, LocalServerState::Running);
+
+        manager.transition(
+            "server",
+            &[LocalServerState::Starting],
+            LocalServerState::Stopping,
+        );
+        assert_eq!(manager.status("server").state, LocalServerState::Running);
+
+        manager.transition(
+            "unknown",
+            &[LocalServerState::Stopped],
+            LocalServerState::Running,
+        );
+        assert_eq!(manager.status("unknown").state, LocalServerState::Stopped);
+
+        let statuses = manager.all_statuses();
+        assert_eq!(statuses.len(), 1);
+        assert_eq!(statuses[0].instance_id, "server");
+    }
+
+    #[test]
+    fn final_status_keeps_the_exit_code() {
+        let manager = LocalServerManager::default();
+        manager.set_status("server", LocalServerState::Running, None);
+        let status =
+            manager.set_status("server", LocalServerState::Crashed, Some(1));
+        assert_eq!(status.state, LocalServerState::Crashed);
+        assert_eq!(status.exit_code, Some(1));
+        let recorded = manager.status("server");
+        assert_eq!(recorded.state, LocalServerState::Crashed);
+        assert_eq!(recorded.exit_code, Some(1));
+        assert!(!manager.is_active("server"));
+    }
+
+    #[tokio::test]
+    async fn controlling_a_server_that_is_not_running_fails() {
+        let manager = LocalServerManager::default();
+        let error = manager.send_command("missing", "list").await.unwrap_err();
+        assert_eq!(crate::error_code(&error), "local_server_not_running");
+        let error = manager.stop("missing").await.unwrap_err();
+        assert_eq!(crate::error_code(&error), "local_server_not_running");
+        let error = manager.kill("missing").await.unwrap_err();
+        assert_eq!(crate::error_code(&error), "local_server_not_running");
+        assert!(manager.all_statuses().is_empty());
+    }
+
+    #[tokio::test]
+    async fn waiting_for_exit_reports_whether_the_supervisor_recorded_it() {
+        let (exited_tx, exited) = watch::channel(false);
+        let handle = handle_with_exit(exited);
+        assert!(!handle.wait_exited(Duration::from_millis(50)).await);
+        exited_tx.send_replace(true);
+        assert!(handle.wait_exited(Duration::from_secs(1)).await);
+
+        let (exited_tx, exited) = watch::channel(false);
+        let handle = handle_with_exit(exited);
+        drop(exited_tx);
+        assert!(!handle.wait_exited(Duration::from_secs(1)).await);
+    }
+
+    #[test]
+    fn requesting_a_kill_marks_the_stop_as_requested() {
+        let (kill, kill_rx) = watch::channel(false);
+        let (_, exited) = watch::channel(false);
+        let handle = ServerHandle {
+            stdin: Mutex::new(None),
+            stdin_closed: AtomicBool::new(false),
+            stop_requested: AtomicBool::new(false),
+            kill,
+            exited,
+        };
+        handle.request_kill();
+        assert!(handle.stop_requested.load(Ordering::Acquire));
+        assert!(*kill_rx.borrow());
+    }
+
+    #[tokio::test]
+    async fn post_exit_hook_runs_in_the_server_folder_with_its_env() {
+        let server = tempfile::tempdir().unwrap();
+        run_post_exit_hook(
+            "test-post-exit-hook",
+            "sh -c 'echo \"$SAIKINTH_TEST_HOOK\" > hook-ran.txt'",
+            vec![("SAIKINTH_TEST_HOOK".to_string(), "done".to_string())],
+            server.path(),
+        );
+
+        let marker = server.path().join("hook-ran.txt");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Ok(contents) = std::fs::read_to_string(&marker)
+                && contents == "done\n"
+            {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "post-exit hook did not run"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+
+    #[test]
+    fn invalid_or_empty_post_exit_hooks_are_skipped() {
+        let server = tempfile::tempdir().unwrap();
+        for hook in ["sh -c 'unterminated", "", "   "] {
+            run_post_exit_hook(
+                "test-post-exit-hook-invalid",
+                hook,
+                Vec::new(),
+                server.path(),
+            );
+        }
+        assert_eq!(std::fs::read_dir(server.path()).unwrap().count(), 0);
+    }
+
+    #[tokio::test]
+    async fn console_log_starts_fresh_with_a_header() {
+        let server = tempfile::tempdir().unwrap();
+        let log_path = server.path().join("logs/launcher_log.txt");
+        std::fs::create_dir_all(log_path.parent().unwrap()).unwrap();
+        std::fs::write(&log_path, "previous run\n").unwrap();
+
+        let log = open_console_log(server.path().to_path_buf()).await.unwrap();
+        log.lock().await.write_all(b"line\n").await.unwrap();
+        log.lock().await.flush().await.unwrap();
+        drop(log);
+
+        let contents = std::fs::read_to_string(&log_path).unwrap();
+        assert!(
+            contents.starts_with("# Local server console log started at "),
+            "{contents:?}"
+        );
+        assert!(contents.ends_with("\n\nline\n"), "{contents:?}");
+        assert!(!contents.contains("previous run"));
+    }
+
+    #[tokio::test]
+    async fn console_log_does_not_follow_links() {
+        let server = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside\n").unwrap();
+        std::fs::create_dir_all(server.path().join("logs")).unwrap();
+        std::os::unix::fs::symlink(
+            outside.path(),
+            server.path().join("logs/launcher_log.txt"),
+        )
+        .unwrap();
+
+        assert!(
+            open_console_log(server.path().to_path_buf())
+                .await
+                .is_none()
+        );
+        assert_eq!(
+            std::fs::read_to_string(outside.path()).unwrap(),
+            "outside\n"
+        );
+    }
 }

@@ -198,6 +198,20 @@ impl State {
                     tracing::warn!("Synced-pack migration deferred: {error}");
                 }
                 if let Err(error) =
+                    crate::api::instance::modpack_layers::refresh_pending_declarations(
+                        state,
+                    )
+                    .await
+                {
+                    tracing::warn!(
+                        error_kind = crate::error_code(&error),
+                        error = %format!("{error:#}"),
+                        "modpack layer declarations pass failed."
+                    );
+                }
+                crate::api::instance::modpack_layers::check_all_updates(state)
+                    .await;
+                if let Err(error) =
                     CachedEntry::purge_long_expired(&state.pool).await
                 {
                     tracing::warn!("Expired cache cleanup deferred: {error}");
@@ -396,5 +410,64 @@ impl State {
             sandbox_env,
             sandbox_env_noop,
         }))
+    }
+}
+
+#[cfg(test)]
+impl State {
+    /// A state over `dir` with a migrated database for tests of functions
+    /// that take a `&State`. Starts no background work and is not the
+    /// global state.
+    pub(crate) async fn for_tests(dir: &std::path::Path) -> Arc<Self> {
+        let options = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(dir.join("app.db"))
+            .create_if_missing(true)
+            .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal)
+            .busy_timeout(std::time::Duration::from_secs(30));
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .connect_with(options)
+            .await
+            .expect("test database opens");
+        sqlx::migrate!()
+            .run(&pool)
+            .await
+            .expect("test database migrates");
+        let directories = DirectoryInfo {
+            settings_dir: dir.to_path_buf(),
+            config_dir: dir.to_path_buf(),
+            app_identifier: "theseus-tests".to_string(),
+        };
+        let store_lock = content_store::ContentStore::lock_process(dir)
+            .await
+            .expect("test store locks");
+        let content_store = content_store::ContentStore::new(
+            &directories,
+            pool.clone(),
+            store_lock,
+        )
+        .await
+        .expect("test store opens");
+        Arc::new(Self {
+            startup_complete: AtomicBool::new(true),
+            directories,
+            content_store,
+            fetch_semaphore: FetchSemaphore(Semaphore::new(4)),
+            io_semaphore: IoSemaphore(Semaphore::new(4)),
+            api_semaphore: FetchSemaphore(Semaphore::new(4)),
+            installs: Installs::new(),
+            instance_locks: InstanceLocks::default(),
+            synced_options: SyncedOptions::default(),
+            presence: Presence::init().expect("test presence"),
+            analytics: None,
+            process_manager: ProcessManager::new(),
+            local_servers: LocalServerManager::default(),
+            restart_after_pending_update: AtomicBool::new(false),
+            pool,
+            file_watcher: instances::watcher::init_watcher()
+                .await
+                .expect("test watcher"),
+            sandbox_env: Err("not used in tests".to_string()),
+            sandbox_env_noop: SandboxEnv::noop(),
+        })
     }
 }

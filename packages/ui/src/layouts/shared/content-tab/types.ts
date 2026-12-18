@@ -1,4 +1,5 @@
 import type { Labrinth } from '@modrinth/api-client'
+import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { ButtonMenuOption } from '#ui/components/base/buttons'
@@ -39,6 +40,13 @@ export type ContentSourceKind =
 	| 'modrinth_hosting'
 	| 'imported_modpack'
 	| 'shared_instance'
+
+/**
+ * How an installed file relates to the instance's modpack layers: declared by a layer (`pack`), a
+ * version picked to resolve a collision between layers (`resolved`), or a layer file whose contents
+ * were changed locally (`override`). Absent when no layer declares the file.
+ */
+export type ContentProvenance = 'pack' | 'resolved' | 'override'
 
 export interface ContentActionWarning {
 	admonitionHeader: string
@@ -83,6 +91,8 @@ export interface ContentCardTableItem {
 	external?: boolean
 	externalFile?: boolean
 	overrideFile?: boolean
+	/** The file differs from the version its modpack provides. */
+	modified?: boolean
 	enabled?: boolean
 	locked?: boolean
 	disabled?: boolean
@@ -141,6 +151,7 @@ export interface ContentItem extends Omit<
 	external?: boolean
 	external_url?: string
 	embedded_metadata?: EmbeddedContentMetadata | null
+	provenance?: ContentProvenance | null
 }
 
 export type ManagedContentProject = Pick<
@@ -172,6 +183,24 @@ interface ManagedContentCardBase {
 	manager: ManagedContentManager
 	summary?: ManagedContentSummaryItem[]
 	installing?: boolean
+}
+
+/** A short state shown as a pill next to a managed content card's title. */
+export interface ManagedContentStatus {
+	label: string
+	tone: 'brand' | 'orange' | 'red' | 'blue'
+	tooltip?: string
+	/** Shows a spinner, for work in progress. */
+	busy?: boolean
+}
+
+/** An action shown in a managed content card's footer instead of the context's primary action. */
+export interface ManagedContentAction {
+	label: string
+	icon?: Component
+	disabled?: boolean
+	tooltip?: string
+	run: (event: MouseEvent) => void
 }
 
 export type ManagedContentCardData =

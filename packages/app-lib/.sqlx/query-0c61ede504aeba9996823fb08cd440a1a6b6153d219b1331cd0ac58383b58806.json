@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\tfile.layer_id,\n\t\t\tfile.relative_path,\n\t\t\tfile.kind,\n\t\t\tfile.sha1,\n\t\t\tfile.sha512,\n\t\t\tfile.project_id,\n\t\t\tfile.version_id,\n\t\t\tfile.side_unsupported\n\t\tFROM instance_modpack_layer_files file\n\t\tINNER JOIN instance_modpack_layers layer\n\t\t\tON layer.id = file.layer_id\n\t\tWHERE layer.instance_id = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "layer_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "layer_id"
+          }
+        }
+      },
+      {
+        "name": "relative_path",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "relative_path"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "sha1",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "sha1"
+          }
+        }
+      },
+      {
+        "name": "sha512",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "sha512"
+          }
+        }
+      },
+      {
+        "name": "project_id",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "name": "version_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "version_id"
+          }
+        }
+      },
+      {
+        "name": "side_unsupported",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layer_files",
+            "name": "side_unsupported"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "0c61ede504aeba9996823fb08cd440a1a6b6153d219b1331cd0ac58383b58806"
+}

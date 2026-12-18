@@ -53,6 +53,15 @@ pub(crate) async fn refresh_content_updates(
             state,
         ),
         super::refresh_linked_modpack_update(instance_id, state),
+        async {
+            crate::api::instance::modpack_layers::check_updates(
+                instance_id,
+                Some(CacheBehaviour::Bypass),
+                state,
+            )
+            .await;
+            Ok::<(), crate::Error>(())
+        },
     )?;
 
     Ok(())

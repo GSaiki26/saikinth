@@ -1,7 +1,8 @@
 <script setup>
-import { FolderOpenIcon, XIcon } from '@modrinth/assets'
+import { BoxesIcon, FolderOpenIcon, SpinnerIcon, UploadIcon, XIcon } from '@modrinth/assets'
 import {
 	Button,
+	Combobox,
 	commonMessages,
 	defineMessages,
 	FileTreeSelect,
@@ -12,14 +13,25 @@ import {
 	Textarea,
 	useVIntl,
 } from '@modrinth/ui'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { save } from '@tauri-apps/plugin-dialog'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
 import { PackageIcon } from '@/assets/icons'
+import { injectInstanceActions } from '@/features/instances/instance-actions/context'
+import {
+	localModpackKeys,
+	localModpacksQueryOptions,
+	modpackLayerKeys,
+} from '@/features/instances/modpack-layers/queries'
+import { toError } from '@/helpers/errors'
 import { export_instance_mrpack, get_pack_export_candidates } from '@/helpers/instance'
 import { highlightInFolder } from '@/helpers/utils'
+import { publishLocalModpack } from '@/platform/app-lib/modpack-layers/commands'
 
-const { handleError } = injectNotificationManager()
+const { handleError, addNotification } = injectNotificationManager()
+const queryClient = useQueryClient()
+const { openLocalModpacks } = injectInstanceActions()
 const popupNotificationManager = injectPopupNotificationManager()
 const { formatMessage } = useVIntl()
 
@@ -42,7 +54,44 @@ const messages = defineMessages({
 		id: 'app.export-modal.description-placeholder',
 		defaultMessage: 'Enter modpack description...',
 	},
-	exportButton: { id: 'app.export-modal.export-button', defaultMessage: 'Export' },
+	exportButton: { id: 'app.export-modal.export-button-v2', defaultMessage: 'Export file' },
+	publishButton: {
+		id: 'app.export-modal.publish-button',
+		defaultMessage: 'Publish as followable pack',
+	},
+	publishHint: {
+		id: 'app.export-modal.publish-hint',
+		defaultMessage:
+			'Publishing keeps the modpack in Saikinth, so instances that import it can follow its new revisions. An exported file is a one-off copy.',
+	},
+	publishTargetLabel: {
+		id: 'app.export-modal.publish-target-label',
+		defaultMessage: 'Publish to',
+	},
+	publishTargetNew: {
+		id: 'app.export-modal.publish-target-new',
+		defaultMessage: 'New pack',
+	},
+	publishTargetRevision: {
+		id: 'app.export-modal.publish-target-revision',
+		defaultMessage: 'Publish new revision of {name}',
+	},
+	publishComplete: {
+		id: 'app.export-modal.publish-complete',
+		defaultMessage: 'Published {name} revision {revision}',
+	},
+	publishCompleteDescription: {
+		id: 'app.export-modal.publish-complete-description',
+		defaultMessage: 'Instances following this modpack will see an update available.',
+	},
+	descriptionHint: {
+		id: 'app.export-modal.description-hint',
+		defaultMessage: 'Only included in exported files, not in published packs.',
+	},
+	yourModpacksButton: {
+		id: 'app.export-modal.your-modpacks',
+		defaultMessage: 'Your modpacks',
+	},
 	exportComplete: {
 		id: 'app.export-modal.export-complete',
 		defaultMessage: 'Export complete',
@@ -63,12 +112,18 @@ const props = defineProps({
 defineExpose({
 	show: () => {
 		resetExportState()
+		isOpen.value = true
 		exportModal.value.show()
 		void initFiles().catch(handleError)
 	},
 })
 
+const NEW_PACK_TARGET = 'new'
+
 const exportModal = ref(null)
+const isOpen = ref(false)
+const publishing = ref(false)
+const publishTarget = ref(NEW_PACK_TARGET)
 const nameInput = ref(props.instance.name)
 const exportDescription = ref('')
 const versionInput = ref('1.0.0')
@@ -91,6 +146,63 @@ async function initFiles() {
 	includedFilePaths.value = files.value
 		.filter((file) => !file.disabled && file.defaultSelected)
 		.map((file) => file.path)
+}
+
+const localModpacksQuery = useQuery(
+	computed(() => ({ ...localModpacksQueryOptions(), enabled: isOpen.value })),
+)
+const instancePacks = computed(() =>
+	(localModpacksQuery.data.value ?? []).filter(
+		(pack) => pack.sourceInstanceId === props.instance.id || pack.sourceInstanceId === null,
+	),
+)
+const publishTargetOptions = computed(() => [
+	{ value: NEW_PACK_TARGET, label: formatMessage(messages.publishTargetNew) },
+	...instancePacks.value.map((pack) => ({
+		value: pack.id,
+		label: formatMessage(messages.publishTargetRevision, { name: pack.name }),
+		subLabel: `r${pack.latestRevision}`,
+	})),
+])
+
+function selectPublishTarget(target) {
+	publishTarget.value = target
+	const pack = instancePacks.value.find((entry) => entry.id === target)
+	if (pack) nameInput.value = pack.name
+}
+
+async function publishPack() {
+	if (publishing.value) return
+
+	const localModpackId = publishTarget.value === NEW_PACK_TARGET ? undefined : publishTarget.value
+	publishing.value = true
+	try {
+		const published = await publishLocalModpack({
+			instanceId: props.instance.id,
+			localModpackId,
+			name: nameInput.value,
+			versionNumber: versionInput.value,
+			included: includedFilePaths.value,
+			excluded: excludedFilePaths.value,
+		})
+		exportModal.value.hide()
+		addNotification({
+			type: 'success',
+			title: formatMessage(messages.publishComplete, {
+				name: nameInput.value,
+				revision: published.revision,
+			}),
+			text: formatMessage(messages.publishCompleteDescription),
+		})
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: localModpackKeys.list() }),
+			queryClient.invalidateQueries({ queryKey: modpackLayerKeys.all }),
+		])
+	} catch (error) {
+		handleError(toError(error))
+	} finally {
+		publishing.value = false
+	}
 }
 
 const INVALID_FILE_NAME_CHARACTERS = /[<>:"/\\|?*]/g
@@ -144,6 +256,8 @@ const exportPack = async () => {
 }
 
 function resetExportState() {
+	publishTarget.value = NEW_PACK_TARGET
+	publishing.value = false
 	nameInput.value = props.instance.name
 	exportDescription.value = ''
 	versionInput.value = '1.0.0'
@@ -196,6 +310,7 @@ function normalizeExportPath(path) {
 		scrollable
 		width="46rem"
 		max-width="calc(100vw - 2rem)"
+		:on-hide="() => (isOpen = false)"
 	>
 		<div class="flex flex-col gap-4">
 			<div class="grid grid-cols-2 gap-4">
@@ -222,6 +337,16 @@ function normalizeExportPath(path) {
 					/>
 				</div>
 			</div>
+			<div v-if="instancePacks.length > 0" class="flex flex-col gap-2 min-w-0">
+				<p class="m-0 text-contrast font-semibold">
+					{{ formatMessage(messages.publishTargetLabel) }}
+				</p>
+				<Combobox
+					:model-value="publishTarget"
+					:options="publishTargetOptions"
+					@update:model-value="selectPublishTarget"
+				/>
+			</div>
 			<div class="flex flex-col gap-2 min-w-0">
 				<p class="m-0 text-contrast font-semibold">
 					{{ formatMessage(commonMessages.descriptionLabel) }}
@@ -231,6 +356,7 @@ function normalizeExportPath(path) {
 					:placeholder="formatMessage(messages.descriptionPlaceholder)"
 					wrapper-class="w-full"
 				/>
+				<p class="m-0 text-sm text-secondary">{{ formatMessage(messages.descriptionHint) }}</p>
 			</div>
 			<FileTreeSelect
 				:key="fileTreeKey"
@@ -242,17 +368,31 @@ function normalizeExportPath(path) {
 				no-shadow
 				@navigate="loadExportDirectory"
 			/>
+			<p class="m-0 text-sm leading-normal text-secondary">
+				{{ formatMessage(messages.publishHint) }}
+			</p>
 		</div>
 		<template #actions>
-			<div class="flex items-center justify-end gap-2">
-				<Button type="outlined" @click="exportModal.hide">
-					<XIcon />
-					{{ formatMessage(commonMessages.cancelButton) }}
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<Button type="quiet" :disabled="publishing" @click="openLocalModpacks()">
+					<BoxesIcon />
+					{{ formatMessage(messages.yourModpacksButton) }}
 				</Button>
-				<Button type="colored" color="brand" @click="exportPack">
-					<PackageIcon />
-					{{ formatMessage(messages.exportButton) }}
-				</Button>
+				<div class="flex flex-wrap items-center justify-end gap-2">
+					<Button type="outlined" :disabled="publishing" @click="exportModal.hide">
+						<XIcon />
+						{{ formatMessage(commonMessages.cancelButton) }}
+					</Button>
+					<Button type="outlined" color="brand" :disabled="publishing" @click="publishPack">
+						<SpinnerIcon v-if="publishing" class="animate-spin" />
+						<UploadIcon v-else />
+						{{ formatMessage(messages.publishButton) }}
+					</Button>
+					<Button type="colored" color="brand" :disabled="publishing" @click="exportPack">
+						<PackageIcon />
+						{{ formatMessage(messages.exportButton) }}
+					</Button>
+				</div>
 			</div>
 		</template>
 	</NewModal>

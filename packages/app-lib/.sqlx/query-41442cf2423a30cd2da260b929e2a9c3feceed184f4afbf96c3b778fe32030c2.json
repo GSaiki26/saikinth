@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT project_id, version_id, decided_by, inputs_key\n\t\tFROM instance_modpack_resolutions\n\t\tWHERE instance_id = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "project_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_resolutions",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "name": "version_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_resolutions",
+            "name": "version_id"
+          }
+        }
+      },
+      {
+        "name": "decided_by",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_resolutions",
+            "name": "decided_by"
+          }
+        }
+      },
+      {
+        "name": "inputs_key",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_resolutions",
+            "name": "inputs_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "41442cf2423a30cd2da260b929e2a9c3feceed184f4afbf96c3b778fe32030c2"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT INTO instance_modpack_layers (\n\t\t\tid,\n\t\t\tinstance_id,\n\t\t\tposition,\n\t\t\tsource_type,\n\t\t\tmodrinth_project_id,\n\t\t\tmodrinth_version_id,\n\t\t\tlocal_modpack_id,\n\t\t\tlocal_revision,\n\t\t\tname,\n\t\t\tversion_number,\n\t\t\tfilename,\n\t\t\tdeclarations_complete,\n\t\t\tapplied_at\n\t\t)\n\t\tVALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "2969645bd52204dadd9b2a8715975e038deb1662fcd355c14efdb68f77834189"
+}

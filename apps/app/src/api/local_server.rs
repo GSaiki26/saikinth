@@ -1,7 +1,9 @@
 use crate::api::Result;
 use serde::Deserialize;
+use std::path::Path;
 use theseus::install::InstallJobSnapshot;
 use theseus::local_server::{
+    AccessListAdd, AccessListRemove, LocalServerAccessLists,
     LocalServerDuplicate, ServerProperties, ServerPropertiesWrite,
     ServerProperty,
 };
@@ -26,6 +28,12 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             local_server_get_properties,
             local_server_set_properties,
             local_server_enable_content,
+            local_server_get_icon,
+            local_server_set_icon,
+            local_server_remove_icon,
+            local_server_get_access_lists,
+            local_server_access_add,
+            local_server_access_remove,
         ])
         .build()
 }
@@ -141,4 +149,55 @@ pub async fn local_server_enable_content(
     paths: Vec<String>,
 ) -> Result<Vec<String>> {
     Ok(local_server::enable_content(&instance_id, paths).await?)
+}
+
+/// The server's `server-icon.png` as a PNG data URL, or `null` without one.
+#[tauri::command]
+pub async fn local_server_get_icon(
+    instance_id: String,
+) -> Result<Option<String>> {
+    Ok(local_server::get_icon(&instance_id).await?)
+}
+
+/// Turns the image at `path` into the 64x64 server icon and returns it as a
+/// PNG data URL.
+#[tauri::command]
+pub async fn local_server_set_icon(
+    instance_id: String,
+    path: String,
+) -> Result<String> {
+    Ok(local_server::set_icon(&instance_id, Path::new(&path)).await?)
+}
+
+#[tauri::command]
+pub async fn local_server_remove_icon(instance_id: String) -> Result<()> {
+    Ok(local_server::remove_icon(&instance_id).await?)
+}
+
+/// Whitelist, operators and bans of the server.
+#[tauri::command]
+pub async fn local_server_get_access_lists(
+    instance_id: String,
+) -> Result<LocalServerAccessLists> {
+    Ok(local_server::get_access_lists(&instance_id).await?)
+}
+
+/// Adds a player or IP to an access list, through the console while the
+/// server runs.
+#[tauri::command]
+pub async fn local_server_access_add(
+    instance_id: String,
+    entry: AccessListAdd,
+) -> Result<LocalServerAccessLists> {
+    Ok(local_server::access_add(&instance_id, entry).await?)
+}
+
+/// Removes a player or IP from an access list, through the console while
+/// the server runs.
+#[tauri::command]
+pub async fn local_server_access_remove(
+    instance_id: String,
+    entry: AccessListRemove,
+) -> Result<LocalServerAccessLists> {
+    Ok(local_server::access_remove(&instance_id, entry).await?)
 }

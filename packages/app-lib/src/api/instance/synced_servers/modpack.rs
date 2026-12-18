@@ -1,6 +1,8 @@
 use super::super::synced_options::{instance_dir, instance_is_running};
 use super::SERVERS_FILE;
-use super::codec::{read_servers, servers_from_bytes, write_servers};
+use super::codec::{
+    read_servers, server_identity_address, servers_from_bytes, write_servers,
+};
 use super::operations::{compose_instance, effective, participating};
 use super::storage::{load_local, write_local_rows};
 use super::types::{LocalServer, ServerSource};
@@ -38,6 +40,65 @@ pub(crate) async fn capture_modpack_server_override(
         && !instance_is_running(&metadata, &state).await?
     {
         compose_instance(&metadata, &state).await?;
+    }
+    Ok(())
+}
+
+/// Adds the servers of an additional modpack layer's `servers.dat` to the
+/// instance's modpack servers, skipping addresses already listed.
+pub(crate) async fn merge_modpack_servers(
+    instance_id: &str,
+    servers_dat: Vec<u8>,
+) -> crate::Result<()> {
+    let state = State::get().await?;
+    let added = servers_from_bytes(servers_dat)?;
+    let _guard = state.synced_options.lock().await;
+    let metadata = crate::state::get_instance(instance_id, &state.pool)
+        .await?
+        .ok_or(ErrorKind::InputError("unknown instance".to_string()))?;
+    let mut current = load_local(instance_id, &state)
+        .await?
+        .into_iter()
+        .filter(|server| server.source == ServerSource::Modpack)
+        .collect::<Vec<_>>();
+    current.sort_by_key(|server| server.position);
+    let mut servers = current
+        .into_iter()
+        .map(|server| server.data)
+        .collect::<Vec<_>>();
+    let mut known = servers
+        .iter()
+        .map(server_identity_address)
+        .collect::<std::collections::HashSet<_>>();
+    let new_servers = added
+        .into_iter()
+        .filter(|server| known.insert(server_identity_address(server)))
+        .collect::<Vec<_>>();
+    if new_servers.is_empty() {
+        return Ok(());
+    }
+    servers.extend(new_servers.iter().cloned());
+    replace_modpack_servers(&metadata, servers, &state).await?;
+    if participating(&metadata, &state).await? {
+        if !instance_is_running(&metadata, &state).await? {
+            compose_instance(&metadata, &state).await?;
+        }
+        return Ok(());
+    }
+    let path = instance_dir(&metadata, &state).join(SERVERS_FILE);
+    let mut file_servers = read_servers(&path).await?;
+    let mut present = file_servers
+        .iter()
+        .map(server_identity_address)
+        .collect::<std::collections::HashSet<_>>();
+    let before = file_servers.len();
+    file_servers.extend(
+        new_servers
+            .into_iter()
+            .filter(|server| present.insert(server_identity_address(server))),
+    );
+    if file_servers.len() != before {
+        write_servers(&path, &file_servers).await?;
     }
     Ok(())
 }

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET declarations_complete = 1\n\t\tWHERE id = ?\n\t\t\tAND modrinth_version_id = ?\n\t\t\tAND declarations_complete = 0\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9cb11eefefd7914a5b51153b44b25feecfd07107b0609bbe385fbe5da2a3a057"
+}

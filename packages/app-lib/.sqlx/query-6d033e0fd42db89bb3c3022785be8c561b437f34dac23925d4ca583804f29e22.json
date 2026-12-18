@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\t\t\t\tUPDATE instance_modpack_layers\n\t\t\t\t\tSET name = ?\n\t\t\t\t\tWHERE id = ?\n\t\t\t\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "6d033e0fd42db89bb3c3022785be8c561b437f34dac23925d4ca583804f29e22"
+}

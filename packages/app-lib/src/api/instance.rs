@@ -15,6 +15,8 @@ mod hidden;
 mod icon;
 mod install;
 mod lifecycle;
+pub(crate) mod local_modpacks;
+pub(crate) mod modpack_layers;
 mod paths;
 mod projects;
 mod run;
@@ -54,6 +56,26 @@ pub(crate) use self::icon::{
 pub use self::install::{get_optimal_jre_key, get_recommended_java_version};
 pub(crate) use self::lifecycle::create;
 pub use self::lifecycle::{edit, remove, set_synced_option};
+pub use self::local_modpacks::{
+    LocalModpackSummary, PublishedLocalModpack,
+    export_file as export_local_modpack_file, list as list_local_modpacks,
+    publish as publish_local_modpack,
+};
+pub use self::modpack_layers::{
+    AutoResolved as ModpackLayerAutoResolved,
+    ConflictChoice as ModpackLayerConflictChoice,
+    IncompatibleReason as ModpackLayerIncompatibleReason,
+    LayerImport as ModpackLayerImport,
+    LayerIncompatibility as ModpackLayerIncompatibility,
+    LayerSourceType as ModpackLayerSourceType,
+    LayerSyncStatus as ModpackLayerSyncStatus, PackConflict,
+    PackConflictOption, PackLayer, PackLayerPlan, PackLayerSource,
+    content as get_modpack_layer_content, import as import_modpack_layer,
+    list as list_modpack_layers, plan_import as plan_modpack_layer_import,
+    plan_update as plan_modpack_layer_update, remove as remove_modpack_layer,
+    set_follow_updates as set_modpack_layer_follow,
+    update as update_modpack_layer,
+};
 pub use self::paths::{get_full_path, get_mod_full_path};
 pub use self::projects::{
     InstallProjectWithDependenciesRequest, add_project_from_path,

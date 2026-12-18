@@ -533,6 +533,18 @@ function deserialize_INSTALL_JOB_KIND(d) {
         return {
             tag: "bulk_update_content"
         };
+    case 9:
+        return {
+            tag: "import_modpack_layer"
+        };
+    case 10:
+        return {
+            tag: "remove_modpack_layer"
+        };
+    case 11:
+        return {
+            tag: "update_modpack_layer"
+        };
     default:
         throw "variant not implemented"
     }

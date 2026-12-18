@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tDELETE FROM instance_modpack_resolutions\n\t\tWHERE instance_id = ? AND project_id = ?\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c9bb8a202000612566d99eb497aa575fa1bcf23d449fa75e3164ed8b6cf3bbcb"
+}

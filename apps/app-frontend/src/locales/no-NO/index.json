@@ -380,9 +380,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Skriv en modpakkebeskrivelse..."
   },
-  "app.export-modal.export-button": {
-    "message": "Eksperter"
-  },
   "app.export-modal.export-complete": {
     "message": "Eksportering fullført"
   },

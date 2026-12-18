@@ -239,6 +239,19 @@ pub enum InstallRequest {
         instance_id: String,
         updates: Vec<ContentUpdateSelection>,
     },
+    ImportModpackLayer {
+        instance_id: String,
+        import: Box<crate::api::instance::ModpackLayerImport>,
+    },
+    RemoveModpackLayer {
+        instance_id: String,
+        layer_id: String,
+        keep_files: bool,
+    },
+    UpdateModpackLayer {
+        instance_id: String,
+        update: Box<crate::api::instance::ModpackLayerImport>,
+    },
 }
 
 /// Content chosen for a local server created from a client instance.
@@ -419,6 +432,15 @@ impl InstallRequest {
             Self::UpdateSharedInstance { .. } => {
                 InstallJobKind::UpdateSharedInstance
             }
+            Self::ImportModpackLayer { .. } => {
+                InstallJobKind::ImportModpackLayer
+            }
+            Self::RemoveModpackLayer { .. } => {
+                InstallJobKind::RemoveModpackLayer
+            }
+            Self::UpdateModpackLayer { .. } => {
+                InstallJobKind::UpdateModpackLayer
+            }
         }
     }
 
@@ -427,7 +449,10 @@ impl InstallRequest {
             Self::InstallExistingInstance { instance_id, .. }
             | Self::InstallPackToExistingInstance { instance_id, .. }
             | Self::BulkUpdateContent { instance_id, .. }
-            | Self::UpdateSharedInstance { instance_id, .. } => {
+            | Self::UpdateSharedInstance { instance_id, .. }
+            | Self::ImportModpackLayer { instance_id, .. }
+            | Self::RemoveModpackLayer { instance_id, .. }
+            | Self::UpdateModpackLayer { instance_id, .. } => {
                 InstallTarget::ExistingInstance {
                     instance_id: instance_id.clone(),
                 }
@@ -441,7 +466,10 @@ impl InstallRequest {
             Self::InstallExistingInstance { instance_id, .. }
             | Self::InstallPackToExistingInstance { instance_id, .. }
             | Self::BulkUpdateContent { instance_id, .. }
-            | Self::UpdateSharedInstance { instance_id, .. } => {
+            | Self::UpdateSharedInstance { instance_id, .. }
+            | Self::ImportModpackLayer { instance_id, .. }
+            | Self::RemoveModpackLayer { instance_id, .. }
+            | Self::UpdateModpackLayer { instance_id, .. } => {
                 InstallCleanup::RestoreExistingInstance {
                     instance_id: instance_id.clone(),
                 }
@@ -467,6 +495,9 @@ pub enum InstallJobKind {
     InstallPackToExistingInstance,
     UpdateSharedInstance,
     BulkUpdateContent,
+    ImportModpackLayer,
+    RemoveModpackLayer,
+    UpdateModpackLayer,
 }
 
 impl InstallJobKind {
@@ -483,6 +514,9 @@ impl InstallJobKind {
             }
             Self::UpdateSharedInstance => "update_shared_instance",
             Self::BulkUpdateContent => "bulk_update_content",
+            Self::ImportModpackLayer => "import_modpack_layer",
+            Self::RemoveModpackLayer => "remove_modpack_layer",
+            Self::UpdateModpackLayer => "update_modpack_layer",
         }
     }
 
@@ -498,6 +532,9 @@ impl InstallJobKind {
             }
             "update_shared_instance" => Self::UpdateSharedInstance,
             "bulk_update_content" => Self::BulkUpdateContent,
+            "import_modpack_layer" => Self::ImportModpackLayer,
+            "remove_modpack_layer" => Self::RemoveModpackLayer,
+            "update_modpack_layer" => Self::UpdateModpackLayer,
             _ => Self::CreateInstance,
         }
     }

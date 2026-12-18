@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tDELETE FROM instance_modpack_layers\n\t\tWHERE instance_id = ? AND position = 0\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "ada2c23ece44603c67924454849608e7062c95ddc1e7a036c3e4a2c6e83da2f5"
+}

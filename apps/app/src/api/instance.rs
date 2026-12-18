@@ -47,6 +47,17 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             instance_get_linked_modpack_info,
             instance_get_linked_modpack_content,
             instance_get_linked_modpack_content_counts,
+            instance_modpack_layers_list,
+            instance_modpack_layer_content,
+            instance_modpack_layer_plan_import,
+            instance_modpack_layer_import,
+            instance_modpack_layer_remove,
+            instance_modpack_layer_plan_update,
+            instance_modpack_layer_update,
+            instance_modpack_layer_set_follow,
+            local_modpack_publish,
+            local_modpack_list,
+            local_modpack_export_file,
             instance_get_optimal_jre_key,
             instance_get_recommended_java_version,
             instance_get_full_path,
@@ -719,6 +730,158 @@ pub async fn instance_get_linked_modpack_content_counts(
         theseus::instance::get_linked_modpack_content_counts(instance_id)
             .await?,
     )
+}
+
+#[tauri::command]
+pub async fn instance_modpack_layers_list(
+    instance_id: &str,
+) -> Result<Vec<theseus::instance::PackLayer>> {
+    Ok(theseus::instance::list_modpack_layers(instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn instance_modpack_layer_content(
+    instance_id: &str,
+    layer_id: &str,
+    cache_behaviour: Option<CacheBehaviour>,
+) -> Result<Vec<ContentItem>> {
+    Ok(theseus::instance::get_modpack_layer_content(
+        instance_id,
+        layer_id,
+        cache_behaviour,
+    )
+    .await?)
+}
+
+/// Plans importing a modpack as a new layer, without changing anything.
+#[tauri::command]
+pub async fn instance_modpack_layer_plan_import(
+    instance_id: &str,
+    source: theseus::instance::PackLayerSource,
+) -> Result<theseus::instance::PackLayerPlan> {
+    Ok(
+        theseus::instance::plan_modpack_layer_import(instance_id, source)
+            .await?,
+    )
+}
+
+/// Applies a reviewed modpack layer import with the user's conflict choices.
+#[tauri::command]
+pub async fn instance_modpack_layer_import(
+    instance_id: &str,
+    plan_id: &str,
+    choices: Vec<theseus::instance::ModpackLayerConflictChoice>,
+) -> Result<theseus::install::InstallJobSnapshot> {
+    Ok(
+        theseus::instance::import_modpack_layer(instance_id, plan_id, choices)
+            .await?,
+    )
+}
+
+/// Detaches (`keep_files`) or removes a modpack layer.
+#[tauri::command]
+pub async fn instance_modpack_layer_remove(
+    instance_id: &str,
+    layer_id: &str,
+    keep_files: bool,
+) -> Result<theseus::install::InstallJobSnapshot> {
+    Ok(theseus::instance::remove_modpack_layer(
+        instance_id,
+        layer_id,
+        keep_files,
+    )
+    .await?)
+}
+
+/// Plans updating a modpack layer to `target` (version id or revision
+/// number), by default the newest available, without changing anything.
+#[tauri::command]
+pub async fn instance_modpack_layer_plan_update(
+    instance_id: &str,
+    layer_id: &str,
+    target: Option<String>,
+) -> Result<theseus::instance::PackLayerPlan> {
+    Ok(theseus::instance::plan_modpack_layer_update(
+        instance_id,
+        layer_id,
+        target,
+    )
+    .await?)
+}
+
+/// Applies a reviewed modpack layer update with the user's conflict choices.
+#[tauri::command]
+pub async fn instance_modpack_layer_update(
+    instance_id: &str,
+    layer_id: &str,
+    plan_id: &str,
+    choices: Vec<theseus::instance::ModpackLayerConflictChoice>,
+) -> Result<theseus::install::InstallJobSnapshot> {
+    Ok(theseus::instance::update_modpack_layer(
+        instance_id,
+        layer_id,
+        plan_id,
+        choices,
+    )
+    .await?)
+}
+
+/// Turns update checks for a modpack layer on or off.
+#[tauri::command]
+pub async fn instance_modpack_layer_set_follow(
+    instance_id: &str,
+    layer_id: &str,
+    follow: bool,
+) -> Result<()> {
+    Ok(theseus::instance::set_modpack_layer_follow(
+        instance_id,
+        layer_id,
+        follow,
+    )
+    .await?)
+}
+
+/// Publishes the instance as a new local modpack or a new revision of one.
+#[tauri::command]
+pub async fn local_modpack_publish(
+    instance_id: &str,
+    local_modpack_id: Option<String>,
+    name: String,
+    version_number: String,
+    included: Vec<String>,
+    excluded: Vec<String>,
+) -> Result<theseus::instance::PublishedLocalModpack> {
+    Ok(theseus::instance::publish_local_modpack(
+        instance_id,
+        local_modpack_id,
+        name,
+        version_number,
+        included,
+        excluded,
+    )
+    .await?)
+}
+
+/// Lists the local modpacks other instances can import.
+#[tauri::command]
+pub async fn local_modpack_list()
+-> Result<Vec<theseus::instance::LocalModpackSummary>> {
+    Ok(theseus::instance::list_local_modpacks().await?)
+}
+
+/// Copies a local modpack revision, the latest by default, to a file.
+#[tauri::command]
+pub async fn local_modpack_export_file(
+    local_modpack_id: &str,
+    revision: Option<i64>,
+    export_path: PathBuf,
+) -> Result<()> {
+    Ok(theseus::instance::export_local_modpack_file(
+        local_modpack_id,
+        revision,
+        export_path,
+    )
+    .await?)
 }
 
 #[tauri::command]

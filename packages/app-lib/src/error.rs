@@ -287,6 +287,46 @@ pub enum ErrorKind {
 
     #[error("invalid value for server property {key}: {reason}")]
     InvalidServerProperty { key: String, reason: String },
+
+    #[error("invalid image: {0}")]
+    InvalidImage(String),
+
+    #[error(
+        "this modpack needs {reason} {found}, but the instance uses {expected}"
+    )]
+    ModpackLayerIncompatible {
+        reason: String,
+        expected: String,
+        found: String,
+    },
+
+    #[error("choose a version for every conflict before importing the modpack")]
+    ModpackLayerConflictUnresolved,
+
+    #[error(
+        "a modpack cannot be imported into the instance it was exported from"
+    )]
+    ModpackLayerSelfImport,
+
+    #[error(
+        "the instance changed since the modpack import was reviewed; review it again"
+    )]
+    ModpackPlanExpired,
+
+    #[error("modpacks cannot be added to or removed from this instance")]
+    ModpackLayerNotAllowed,
+
+    #[error("player names are 1 to 16 letters, digits or underscores")]
+    InvalidPlayerName,
+
+    #[error("invalid IP address")]
+    InvalidIp,
+
+    #[error("no Minecraft player is named {name}")]
+    PlayerNotFound { name: String },
+
+    #[error("looking up the Minecraft player failed")]
+    PlayerLookupFailed,
 }
 
 #[derive(Debug, derive_more::Display)]
@@ -382,6 +422,20 @@ impl ErrorKind {
                 "local_server_installer_failed"
             }
             Self::InvalidServerProperty { .. } => "invalid_server_property",
+            Self::InvalidImage(_) => "invalid_image",
+            Self::ModpackLayerIncompatible { .. } => {
+                "modpack_layer_incompatible"
+            }
+            Self::ModpackLayerConflictUnresolved => {
+                "modpack_layer_conflict_unresolved"
+            }
+            Self::ModpackLayerSelfImport => "modpack_layer_self_import",
+            Self::ModpackPlanExpired => "modpack_plan_expired",
+            Self::ModpackLayerNotAllowed => "modpack_layer_not_allowed",
+            Self::InvalidPlayerName => "invalid_player_name",
+            Self::InvalidIp => "invalid_ip",
+            Self::PlayerNotFound { .. } => "player_not_found",
+            Self::PlayerLookupFailed => "player_lookup_failed",
             Self::JREError(_) => "java_error",
             Self::NoValueFor(_) | Self::MetadataError(_) => "metadata_error",
             Self::FetchError(_)

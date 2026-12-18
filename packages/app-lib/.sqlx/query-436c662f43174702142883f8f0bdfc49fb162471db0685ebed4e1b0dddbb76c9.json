@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT sync_status, latest_available\n\t\tFROM instance_modpack_layers\n\t\tWHERE id = ? AND follow_updates = 1\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "sync_status",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "sync_status"
+          }
+        }
+      },
+      {
+        "name": "latest_available",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "latest_available"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "436c662f43174702142883f8f0bdfc49fb162471db0685ebed4e1b0dddbb76c9"
+}

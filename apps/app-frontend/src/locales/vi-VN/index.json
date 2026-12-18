@@ -383,9 +383,6 @@
   "app.export-modal.description-placeholder": {
     "message": "Nhập mô tả modpack..."
   },
-  "app.export-modal.export-button": {
-    "message": "Xuất"
-  },
   "app.export-modal.export-complete": {
     "message": "Xuất hoàn tất"
   },

@@ -413,9 +413,6 @@
   "app.export-modal.description-placeholder": {
     "message": "הזן את תיאור חבילת המודים..."
   },
-  "app.export-modal.export-button": {
-    "message": "יצוא"
-  },
   "app.export-modal.export-complete": {
     "message": "הייצוא הושלם"
   },
