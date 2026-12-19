@@ -1,0 +1,234 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+
+name: Tauri build
+
+on:
+  workflow_call:
+    inputs:
+      targets:
+        type: string
+        description: A JSON array of {"os", "target"} objects, the runner and Rust target of each app bundle to be builded.
+        required: true
+
+      version:
+        type: string
+        description: The app version, also used in the updater manifest URLs.
+        required: true
+
+      timeout_minutes:
+        type: number
+        description: Timeout in minutes for each build job.
+        default: 120
+
+    secrets:
+      TAURI_PRIVATE_KEY:
+        description: The Tauri updater signing private key.
+        required: true
+
+      TAURI_KEY_PASSWORD:
+        description: The Tauri updater signing private key password.
+        required: true
+
+      DIGICERT_ONE_SIGNER_API_KEY:
+        description: DigiCert One API key. Windows bundles are signed only when set.
+        required: false
+
+      DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64:
+        description: DigiCert One client certificate (.p12), base64-encoded.
+        required: false
+
+      DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD:
+        description: DigiCert One client certificate password.
+        required: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.targets) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      VERSION: ${{ inputs.version }}
+      TARGET: ${{ matrix.target }}
+      BUNDLES: ${{ contains(matrix.target, 'windows') && 'nsis' || 'appimage,deb,rpm' }}
+      UPDATER_BUNDLE: ${{ contains(matrix.target, 'windows') && '*-setup.exe' || '*.AppImage' }}
+      WINDOWS_SIGNING: ${{ contains(matrix.target, 'windows') && secrets.DIGICERT_ONE_SIGNER_API_KEY != '' }}
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: 'true'
+      TURBO_TELEMETRY_DISABLED: 1
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_live_51JbFxJJygY5LJFfKLVVldb10HlLt24p421OWRsTOWc5sXYFOnFUXWieSc6HD3PHo25ktx8db1WcHr36XGFvZFVUz00V9ixrCs5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          target: ${{ matrix.target }}
+          build-warnings: warn
+          cache: false
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Setup mold
+        if: runner.os == 'Linux'
+        uses: rui314/setup-mold@v1
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: 17
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libseccomp-dev
+
+      - name: Install jsign
+        if: env.WINDOWS_SIGNING == 'true'
+        run: |
+          set -euo pipefail
+
+          choco install jsign --ignore-dependencies
+
+      - name: Set version
+        run: |
+          set -euo pipefail
+
+          files=(apps/app/Cargo.toml packages/app-lib/Cargo.toml apps/app-frontend/package.json Cargo.lock)
+          for file in "${files[@]}"; do
+            if ! grep -qF '"1.0.0-local"' "${file}"; then
+              echo "::error::${file} has no 1.0.0-local version to replace"
+              exit 1
+            fi
+          done
+
+          sed -i "s/\"1\.0\.0-local\"/\"${VERSION}\"/" "${files[@]}"
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+
+          cp packages/app-lib/.env.prod packages/app-lib/.env
+          corepack enable
+          pnpm install --allow-build '!workerd'
+
+      - name: Build target
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+          DIGICERT_ONE_SIGNER_API_KEY: ${{ secrets.DIGICERT_ONE_SIGNER_API_KEY }}
+          DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64: ${{ secrets.DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64 }}
+          DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          args=(--target "${TARGET}" --bundles "${BUNDLES}" --config tauri-release.conf.json)
+
+          if [[ "${WINDOWS_SIGNING}" == "true" ]]; then
+            CERT="${RUNNER_TEMP}/signer-client-cert.p12"
+            trap 'rm -f "${CERT}"' EXIT
+            base64 -d <<< "${DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64}" > "${CERT}"
+            export DIGICERT_ONE_SIGNER_CREDENTIALS="${DIGICERT_ONE_SIGNER_API_KEY}|${CERT}|${DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD}"
+            args+=(--config tauri-signing.conf.json)
+          fi
+
+          pnpm --filter=@modrinth/app run tauri build "${args[@]}"
+
+      - name: Collect bundles
+        run: |
+          set -euo pipefail
+
+          mkdir dist
+          for bundle in ${BUNDLES//,/ }; do
+            find "target/${TARGET}/release/bundle/${bundle}" -maxdepth 1 -type f -name 'Saikinth*' -exec cp {} dist/ \;
+          done
+
+      - name: Publish bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+      - name: Publish updater signature
+        uses: actions/upload-artifact@v7
+        with:
+          name: updater-${{ matrix.target }}
+          path: dist/${{ env.UPDATER_BUNDLE }}.sig
+          if-no-files-found: error
+
+  updater_manifest:
+    name: Updater manifest
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    env:
+      VERSION: ${{ inputs.version }}
+      BASE_URL: '${{ github.server_url }}/${{ github.repository }}/releases/download/v${{ inputs.version }}'
+
+    steps:
+      - name: Download updater signatures
+        uses: actions/download-artifact@v8
+        with:
+          pattern: updater-*
+          path: ./download
+
+      - name: Generate manifest
+        run: |
+          set -euo pipefail
+          shopt -s failglob
+
+          platforms='{}'
+          for signature in download/updater-*/*.sig; do
+            TARGET="$(basename "$(dirname "${signature}")")"
+            TARGET="${TARGET#updater-}"
+            OS="$([[ "${TARGET}" == *windows* ]] && echo windows || echo linux)"
+            FILE="$(basename "${signature%.sig}")"
+
+            platforms="$(jq \
+              --arg platform "${OS}-${TARGET%%-*}" \
+              --arg url "${BASE_URL}/${FILE}" \
+              --rawfile signature "${signature}" \
+              '.[$platform] = {url: $url, signature: $signature}' <<< "${platforms}")"
+          done
+
+          mkdir manifest
+          jq -n \
+            --arg version "${VERSION}" \
+            --argjson platforms "${platforms}" \
+            '{version: $version, pub_date: (now | todateiso8601), platforms: $platforms}' > manifest/latest.json
+
+          cat manifest/latest.json
+
+      - name: Publish manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: updater-manifest
+          path: manifest/latest.json
+          if-no-files-found: error

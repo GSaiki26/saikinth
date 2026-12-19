@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+
+name: Get project version
+
+on:
+  workflow_call:
+    inputs:
+      project_root:
+        type: string
+        description: The project's root path.
+        default: '.'
+
+    outputs:
+      version:
+        value: ${{ jobs.set_version.outputs.value }}
+        description: The project's version.
+
+jobs:
+  set_version:
+    name: Set version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    env:
+      PROJECT_ROOT: ${{ inputs.project_root }}
+
+    outputs:
+      value: ${{ steps.set_version.outputs.value }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set version
+        id: set_version
+        run: |
+          set -euo pipefail
+
+          cd "$PROJECT_ROOT" && echo "value=$(cat VERSION)" >> "$GITHUB_OUTPUT"

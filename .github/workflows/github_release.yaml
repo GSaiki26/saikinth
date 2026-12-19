@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+
+name: GitHub release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        description: The version of the existing tag the release will be based.
+        required: true
+
+      artifacts:
+        type: string
+        description: A JSON array of artifacts whose files will be attached in the release.
+        default: '[]'
+
+jobs:
+  create_release:
+    name: Create release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: 'v${{ inputs.tag }}'
+
+    steps:
+      - name: Create release
+        run: |
+          set -euo pipefail
+
+          gh release create "${TAG}" --verify-tag --generate-notes --draft
+
+  release_assets:
+    name: Release assets
+    if: inputs.artifacts != '[]'
+    needs: create_release
+    strategy:
+      matrix:
+        artifact: ${{ fromJSON(inputs.artifacts) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: 'v${{ inputs.tag }}'
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: ./download
+
+      - name: Upload assets
+        run: |
+          set -euo pipefail
+
+          gh release upload "${TAG}" ./download/*
+
+  publish_release:
+    name: Publish release
+    needs: [create_release, release_assets]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: 'v${{ inputs.tag }}'
+
+    steps:
+      - name: Publish release
+        run: |
+          set -euo pipefail
+
+          gh release edit "${TAG}" --draft=false --latest

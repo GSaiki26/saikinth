@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+
+name: Tag
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        description: The production version (X.Y.Z) the tag will be based.
+        required: true
+
+jobs:
+  create_tag:
+    name: Create tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    env:
+      VERSION: ${{ inputs.tag }}
+      TAG: 'v${{ inputs.tag }}'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create tag
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::${VERSION} is not a production version (X.Y.Z)"
+            exit 1
+          fi
+
+          git tag "${TAG}"
+          git push origin "refs/tags/${TAG}"

@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+
+name: Release
+
+on:
+  push:
+    branches: ['main']
+
+permissions: {}
+
+jobs:
+  get_version:
+    name: Get project version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/project_version_file.yaml
+
+  tag:
+    name: Tag
+    needs: get_version
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tag.yaml
+    with:
+      tag: ${{ needs.get_version.outputs.version }}
+
+  build:
+    name: Build
+    needs: [get_version, tag]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tauri_build.yaml
+    with:
+      version: ${{ needs.get_version.outputs.version }}
+      targets: >-
+        [
+          {"os": "ubuntu-22.04", "target": "x86_64-unknown-linux-gnu"},
+          {"os": "ubuntu-22.04-arm", "target": "aarch64-unknown-linux-gnu"},
+          {"os": "windows-latest", "target": "x86_64-pc-windows-msvc"},
+          {"os": "windows-11-arm", "target": "aarch64-pc-windows-msvc"}
+        ]
+    secrets:
+      TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+      TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+      DIGICERT_ONE_SIGNER_API_KEY: ${{ secrets.DIGICERT_ONE_SIGNER_API_KEY }}
+      DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64: ${{ secrets.DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_BASE64 }}
+      DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.DIGICERT_ONE_SIGNER_CLIENT_CERTIFICATE_PASSWORD }}
+
+  release:
+    name: Release
+    needs: [get_version, build]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github_release.yaml
+    with:
+      tag: ${{ needs.get_version.outputs.version }}
+      artifacts: >-
+        [
+          "x86_64-unknown-linux-gnu",
+          "aarch64-unknown-linux-gnu",
+          "x86_64-pc-windows-msvc",
+          "aarch64-pc-windows-msvc",
+          "updater-manifest"
+        ]
