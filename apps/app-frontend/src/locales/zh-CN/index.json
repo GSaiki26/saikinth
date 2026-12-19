@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "隐藏名牌"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "当 Minecraft 进程启动时，将 Saikinth App 最小化。"
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "最小化 App"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "隐藏实例"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "当 Minecraft 退出时，将Saikinth App调至前台。"
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "当关闭 Minecraft 时，聚焦于 Modrinth App"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "快速开始"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "你需要更新才能通过 Saikinth App 使用 Modrinth Hosting"
+  },
   "app.hosting.update-required.download": {
     "message": "更新升级"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "需要更新 Saikinth App"
   },
   "app.install.phase.downloading_content": {
     "message": "正在下载内容"
@@ -1643,6 +1655,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "导出为 ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth 截图.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} 截图.zip"
   },
@@ -1669,6 +1684,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "与好友共享服务器"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "启动实例时设置的环境变量。"
@@ -1933,6 +1951,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "您的一些实例无法使用此设置"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "此设置由 Saikinth 的启动设置管理。"
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "输入一个值"
@@ -2786,6 +2807,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "启用遥测"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "安装ID 是随机生成的 Saikinth 应用程序副本的标识符。它没有链接到您的名称、电子邮件或帐户。"
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "安装ID"
   },
@@ -2830,6 +2854,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "恢复为默认值"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Saikinth App存储实例和其他文件的地方。"
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "当我们移动您的数据时，您将无法使用Saikinth App。这可能需要一段时间。"
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "您所有的文件都将被移动"
@@ -2890,6 +2920,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "路径复制失败"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "下次打开 Saikinth 应用时，您的应用目录将移动至 {path}。"
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "应用目录"
@@ -3139,6 +3172,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "这些设置已在别处修改"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "当 Saikinth 在你的某个实例中找到模组添加的设置后，它们就会显示在这里。"
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "在不同的实例之间同步游戏设置。"
@@ -3602,6 +3638,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "同步的资源包"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} 更新已下载完成！立即重启更新，或退出时自动安装。"
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} 现已发布！由于你正在使用按流量计费的网络，该更新未自动下载。"
+  },
   "app.update-popup.changelog": {
     "message": "更新日志"
   },
@@ -3643,6 +3685,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "按 <shortcut>N</shortcut> 键快速创建实例"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "欢迎使用 Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"

@@ -37,3 +37,18 @@ pub(crate) async fn retained_owners(
 ) -> crate::Result<Vec<String>> {
     Ok(sqlx::query_scalar!("SELECT DISTINCT owner_id FROM store_retained_refs WHERE owner_kind = ?", kind).fetch_all(pool).await?)
 }
+
+/// Blobs `owner` of `kind` retains.
+pub(crate) async fn retained_blobs(
+    pool: &SqlitePool,
+    kind: &str,
+    owner: &str,
+) -> crate::Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT blob_sha512 FROM store_retained_refs WHERE owner_kind = ? AND owner_id = ?",
+        kind,
+        owner
+    )
+    .fetch_all(pool)
+    .await?)
+}

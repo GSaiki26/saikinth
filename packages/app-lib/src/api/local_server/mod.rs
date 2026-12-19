@@ -21,7 +21,7 @@ use crate::state::{
     ModLoader, ProjectType, ServerHooks, SideType, State,
 };
 use crate::util::fetch;
-use crate::util::io::{IOError, OpenMode, open_no_follow};
+use crate::util::io::{OpenMode, open_no_follow};
 use anyhow::{Context, bail};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -278,9 +278,6 @@ pub async fn start(instance_id: &str) -> crate::Result<LocalServerStatus> {
         .as_ref()
         .map_or(env, |hook_environment| hook_environment.injected_envs());
 
-    if let Some(pre_launch) = expand(pre_launch) {
-        run_pre_launch_hook(&pre_launch, &env, &launch.working_dir).await?;
-    }
     let wrapper = expand(wrapper)
         .map(|command| {
             shlex::split(&command)
@@ -300,45 +297,13 @@ pub async fn start(instance_id: &str) -> crate::Result<LocalServerStatus> {
             launch,
             env,
             ServerHooks {
+                pre_launch: expand(pre_launch),
                 wrapper,
                 post_exit: expand(post_exit),
             },
             Arc::clone(&state),
         )
         .await
-}
-
-/// Runs the pre-launch hook to completion, like client launches do. A
-/// non-zero exit aborts the start.
-async fn run_pre_launch_hook(
-    hook: &str,
-    env: &[(String, String)],
-    working_dir: &Path,
-) -> crate::Result<()> {
-    let mut parts = shlex::split(hook)
-        .ok_or(ErrorKind::LauncherError(format!(
-            "invalid pre-launch command {hook}",
-        )))?
-        .into_iter();
-    let Some(program) = parts.next() else {
-        return Ok(());
-    };
-    let result = tokio::process::Command::new(program)
-        .args(parts)
-        .envs(env.iter().cloned())
-        .current_dir(working_dir)
-        .spawn()
-        .map_err(|error| IOError::with_path(error, working_dir))?
-        .wait()
-        .await
-        .map_err(IOError::from)?;
-    if !result.success() {
-        bail!(ErrorKind::LauncherError(format!(
-            "non-zero exit code for pre-launch hook ({})",
-            result.code().unwrap_or(-1)
-        )));
-    }
-    Ok(())
 }
 
 /// Sends `stop` and waits for the server to exit, killing it after a timeout.
@@ -352,6 +317,16 @@ pub async fn stop(instance_id: &str) -> crate::Result<LocalServerStatus> {
 pub async fn kill(instance_id: &str) -> crate::Result<LocalServerStatus> {
     let state = State::get().await?;
     state.local_servers.kill(instance_id).await
+}
+
+/// Stops every running local server before the app exits: each gets `stop`,
+/// then is killed if it doesn't exit in time. No server starts afterwards.
+/// Does nothing when the app state was never initialized.
+#[tracing::instrument]
+pub async fn stop_all_for_exit() {
+    if let Some(state) = State::get_if_initialized() {
+        state.local_servers.stop_all().await;
+    }
 }
 
 /// Writes one console command to the server's standard input.
@@ -444,7 +419,9 @@ pub async fn get_properties(
 }
 
 /// Replaces the server properties with `properties`, keeping comments and
-/// the order of existing keys. Keys left out are removed.
+/// the order of existing keys. Keys left out are removed. A running server
+/// gets a changed whitelist switch through its console right away; other
+/// changes need a restart.
 pub async fn set_properties(
     instance_id: &str,
     properties: Vec<ServerProperty>,
@@ -452,23 +429,118 @@ pub async fn set_properties(
     properties::validate(&properties)?;
     let state = State::get().await?;
     let server_dir = local_server_dir(instance_id, &state).await?;
+    let files_guard =
+        state.local_servers.lock_files_if_stopped(instance_id).await;
     let existing =
         read_server_file(server_dir.clone(), properties::FILE_NAME).await?;
     let rendered = properties::render(existing.as_deref(), &properties);
-    let changed = existing.as_deref() != Some(rendered.as_str());
-    if changed {
-        fetch::write_atomic(
-            &server_dir.join(properties::FILE_NAME),
-            rendered.as_bytes(),
-            &state.io_semaphore,
-        )
-        .await?;
+    if existing.as_deref() == Some(rendered.as_str()) {
+        return Ok(ServerPropertiesWrite {
+            properties: properties::read(&rendered),
+            restart_required: false,
+        });
+    }
+    if files_guard.is_some() {
+        write_properties(&server_dir, &rendered, &state).await?;
+        return Ok(ServerPropertiesWrite {
+            properties: properties::read(&rendered),
+            restart_required: false,
+        });
     }
 
+    let before = existing
+        .as_deref()
+        .map(properties::read)
+        .unwrap_or_default();
+    let after = properties::read(&rendered);
+    let whitelist = properties::whitelist_enabled(&after);
+    let rendered = if whitelist != properties::whitelist_enabled(&before)
+        && !state.local_servers.is_stopping(instance_id)
+    {
+        switch_whitelist(instance_id, &server_dir, whitelist, &state).await?;
+        let rewritten =
+            read_server_file(server_dir.clone(), properties::FILE_NAME).await?;
+        properties::render(rewritten.as_deref(), &properties)
+    } else {
+        rendered
+    };
+    write_properties(&server_dir, &rendered, &state).await?;
+
+    let others_changed = !properties::without_whitelist(&before)
+        .eq(properties::without_whitelist(&after));
     Ok(ServerPropertiesWrite {
         properties: properties::read(&rendered),
-        restart_required: changed && state.local_servers.is_active(instance_id),
+        restart_required: others_changed
+            && state.local_servers.is_active(instance_id),
     })
+}
+
+async fn write_properties(
+    server_dir: &Path,
+    rendered: &str,
+    state: &State,
+) -> crate::Result<()> {
+    fetch::write_atomic(
+        &server_dir.join(properties::FILE_NAME),
+        rendered.as_bytes(),
+        &state.io_semaphore,
+    )
+    .await
+}
+
+/// Sends `whitelist on|off` to the running server and waits for it to save
+/// `server.properties`, which it rewrites from the properties it loaded at
+/// start. The caller writes the wanted properties over that rewrite.
+async fn switch_whitelist(
+    instance_id: &str,
+    server_dir: &Path,
+    enabled: bool,
+    state: &State,
+) -> crate::Result<()> {
+    let path = server_dir.join(properties::FILE_NAME);
+    let before = access::fingerprint(&path).await;
+    let command = if enabled {
+        "whitelist on"
+    } else {
+        "whitelist off"
+    };
+    tracing::info!(enabled, "switching local server whitelist...");
+    match state.local_servers.send_command(instance_id, command).await {
+        Ok(()) => {}
+        Err(error)
+            if crate::error::error_kinds(&error).any(|kind| {
+                matches!(kind, ErrorKind::LocalServerNotRunning)
+            }) =>
+        {
+            return Ok(());
+        }
+        Err(error) => {
+            tracing::warn!(
+                error_kind = crate::error_code(&error),
+                %error,
+                "switching local server whitelist failed."
+            );
+            return Err(error);
+        }
+    }
+
+    let deadline = std::time::Instant::now() + access::CONSOLE_APPLY_TIMEOUT;
+    let mut last_seen = before;
+    while std::time::Instant::now() < deadline {
+        tokio::time::sleep(access::CONSOLE_APPLY_POLL).await;
+        let current = access::fingerprint(&path).await;
+        if current != before && current == last_seen {
+            tracing::info!(enabled, "local server whitelist switched.");
+            return Ok(());
+        }
+        last_seen = current;
+    }
+    tracing::warn!(
+        error_kind = "launcher_error",
+        timeout_ms = access::CONSOLE_APPLY_TIMEOUT.as_millis() as u64,
+        "local server did not save its properties in time."
+    );
+    Ok(())
 }
 
 /// Starts creating a local server from a client instance, copying its game

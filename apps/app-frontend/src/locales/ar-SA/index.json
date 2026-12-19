@@ -158,6 +158,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "إخفاء الاسم"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "تصغير تطبيق Saikinth عند تشغيل Minecraft."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "تصغير التطبيق"
   },
@@ -196,6 +199,9 @@
   },
   "app.behavior-settings.content.title": {
     "message": "الصفحة الرئيسية والمحتوى"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "اظهر تطبيق Saikinth عند الخروج من ماينكرافت."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "اعد التركيز علي التطبيق عندما تغلق ماينكرافت"
@@ -467,8 +473,14 @@
   "app.home.jump-back-in.title": {
     "message": "ابدأ اللعب"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "يجب عليك التحديث لاستخدام Modrinth Hosting بواسطة تطبيق Saikinth"
+  },
   "app.hosting.update-required.download": {
     "message": "نزّل للتحديث"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "يلزم تحديث تطبيق Saikinth"
   },
   "app.install.phase.downloading_content": {
     "message": "جارٍ تنزيل المحتوى"
@@ -1418,6 +1430,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "تصدير ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1429,6 +1444,9 @@
   },
   "app.screenshots.sort.name": {
     "message": "الاسم"
+  },
+  "app.settings.app-version-v2": {
+    "message": "تطبيق Saikinth {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "متغيرات البيئة المحددة عند تشغيل النسخة."
@@ -1693,6 +1711,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "بعض نموذج الخاصة بك لا يمكن استخدام هذا الإعداد"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "تتم إدارة هذا الإعداد بواسطة إعدادات تشغيل Saikinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "أدخل القيمة"
@@ -2711,6 +2732,9 @@
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "تم تغيير هذه الإعدادات في مكان آخر"
   },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "ستظهر الإعدادات المضافة من قبل المودات هنا بعد أن يجدها Saikinth في واحدة من الحالات الخاصة بك."
+  },
   "app.settings.synced-options.game-settings.description": {
     "message": "استخدم نفس سجل الأوامر عبر النسخ الخاصة بك."
   },
@@ -3155,6 +3179,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "حزم الموارد المتزامنة"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "انتهى تنزيل تطبيق Saikinth v{version}. أعد التحميل للتحديث الآن، أو تلقائيًا عند إغلاق تطبيق Saikinth."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "تطبيق Saikinth v{version} متاح الآن! وبما أنك متصل بشبكة مقيّدة، لم نقم بتنزيله تلقائيًا."
+  },
   "app.update-popup.changelog": {
     "message": "سجل التغيير"
   },
@@ -3196,6 +3226,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "اضغط <shortcut>N</shortcut> لإنشاء نسخة سريع"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "مرحبًا بك في Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "(example.modrinth.gg)"

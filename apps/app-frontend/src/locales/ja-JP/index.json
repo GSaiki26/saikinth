@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "ネームタグを非表示にする"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minecraftを起動したときにSaikinth Appを最小化します。"
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "ランチャーを最小化"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "非表示にしたインスタンス"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Minecraftが終了したときに、Saikinth Appを前面に表示します。"
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Minecraftが閉じられたときにアプリをフォーカスする"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "さっそく遊ぶ"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Modrinth Hostingを利用するには、Saikinth Appを更新してください"
+  },
   "app.hosting.update-required.download": {
     "message": "ダウンロードして更新"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth Appの更新が必要です"
   },
   "app.install.phase.downloading_content": {
     "message": "コンテンツをダウンロード中"
@@ -1643,6 +1655,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "ZIPをエクスポート"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1669,6 +1684,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "フレンドとサーバーを共有する"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "インスタンス起動時に設定される環境変数"
@@ -1933,6 +1951,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "一部のインスタンスはこの設定を使用できません"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "この設定はSaikinthの起動設定によって管理されます。"
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "値を入力"
@@ -2786,6 +2807,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "データ収集を許可"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "インストール ID は、Saikinth アプリのこのコピーに対してランダムに生成された識別子です。名前、メールアドレス、またはアカウントにリンクされていません。"
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "インストール ID"
   },
@@ -2830,6 +2854,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "デフォルトに戻す"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Saikinth Appがインスタンスやその他のファイルを保存する場所になります。"
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "データの移動中はSaikinthアプリを使用できません。しばらく時間がかかる場合があります。"
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "すべてのファイルが移動されます"
@@ -2890,6 +2920,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "パスのコピーに失敗しました"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "次回Saikinth Appが開いたときに、アプリディレクトリは {path} に移動します。"
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "アプリのディレクトリ"
@@ -3139,6 +3172,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "これらの設定は他の場所で変更されました"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "SaikinthがいずれかのインスタンスでModsによって追加された設定を見つけると、ここに表示されます。"
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "ゲーム設定を複数のインスタンスで共通して使用できます。"
@@ -3602,6 +3638,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "同期されたリソースパック"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} のダウンロードが完了しました。今すぐ更新するには再読み込みするか、Saikinth Appを閉じる際に自動更新されます。"
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} が利用可能になりました！お使いのネットワークが従量制のため、自動ダウンロードは行っておりません。"
+  },
   "app.update-popup.changelog": {
     "message": "更新履歴"
   },
@@ -3643,6 +3685,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "<shortcut>N</shortcut>を押してインスタンスをクイック作成"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Saikinthへようこそ"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"

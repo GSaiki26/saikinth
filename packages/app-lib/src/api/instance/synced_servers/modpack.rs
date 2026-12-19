@@ -44,14 +44,19 @@ pub(crate) async fn capture_modpack_server_override(
     Ok(())
 }
 
-/// Adds the servers of an additional modpack layer's `servers.dat` to the
-/// instance's modpack servers, skipping addresses already listed.
+/// Replaces the modpack servers a modpack layer added with those of its
+/// `servers.dat`; `None` drops them. `layer_id` is `None` for layer 0.
+/// Addresses another layer already lists are skipped.
 pub(crate) async fn merge_modpack_servers(
     instance_id: &str,
-    servers_dat: Vec<u8>,
+    layer_id: Option<&str>,
+    servers_dat: Option<Vec<u8>>,
 ) -> crate::Result<()> {
     let state = State::get().await?;
-    let added = servers_from_bytes(servers_dat)?;
+    let added = servers_dat
+        .map(servers_from_bytes)
+        .transpose()?
+        .unwrap_or_default();
     let _guard = state.synced_options.lock().await;
     let metadata = crate::state::get_instance(instance_id, &state.pool)
         .await?
@@ -62,23 +67,35 @@ pub(crate) async fn merge_modpack_servers(
         .filter(|server| server.source == ServerSource::Modpack)
         .collect::<Vec<_>>();
     current.sort_by_key(|server| server.position);
-    let mut servers = current
+    let (previous, others): (Vec<_>, Vec<_>) = current
+        .into_iter()
+        .partition(|server| server.modpack_layer_id.as_deref() == layer_id);
+    let previous = previous
         .into_iter()
         .map(|server| server.data)
         .collect::<Vec<_>>();
-    let mut known = servers
+    let mut known = others
         .iter()
-        .map(server_identity_address)
+        .map(|server| server_identity_address(&server.data))
         .collect::<std::collections::HashSet<_>>();
     let new_servers = added
         .into_iter()
         .filter(|server| known.insert(server_identity_address(server)))
         .collect::<Vec<_>>();
-    if new_servers.is_empty() {
+    if previous == new_servers {
         return Ok(());
     }
-    servers.extend(new_servers.iter().cloned());
-    replace_modpack_servers(&metadata, servers, &state).await?;
+    let mut servers = others
+        .into_iter()
+        .map(|server| (server.data, server.modpack_layer_id))
+        .collect::<Vec<_>>();
+    servers.extend(
+        new_servers
+            .iter()
+            .cloned()
+            .map(|server| (server, layer_id.map(str::to_string))),
+    );
+    write_modpack_servers(&metadata, servers, &state).await?;
     if participating(&metadata, &state).await? {
         if !instance_is_running(&metadata, &state).await? {
             compose_instance(&metadata, &state).await?;
@@ -87,17 +104,26 @@ pub(crate) async fn merge_modpack_servers(
     }
     let path = instance_dir(&metadata, &state).join(SERVERS_FILE);
     let mut file_servers = read_servers(&path).await?;
+    let mut changed = false;
+    for old in &previous {
+        if let Some(index) =
+            file_servers.iter().position(|server| server == old)
+        {
+            file_servers.remove(index);
+            changed = true;
+        }
+    }
     let mut present = file_servers
         .iter()
         .map(server_identity_address)
         .collect::<std::collections::HashSet<_>>();
-    let before = file_servers.len();
-    file_servers.extend(
-        new_servers
-            .into_iter()
-            .filter(|server| present.insert(server_identity_address(server))),
-    );
-    if file_servers.len() != before {
+    for server in new_servers {
+        if present.insert(server_identity_address(&server)) {
+            file_servers.push(server);
+            changed = true;
+        }
+    }
+    if changed {
         write_servers(&path, &file_servers).await?;
     }
     Ok(())
@@ -143,23 +169,60 @@ async fn discard_modpack_servers_for_instance(
             write_servers(&path, &servers).await?;
         }
     }
-    replace_modpack_servers(metadata, Vec::new(), state).await
+    write_modpack_servers(metadata, Vec::new(), state).await
 }
 
+/// Replaces layer 0's modpack servers, keeping those other layers added.
 async fn replace_modpack_servers(
     metadata: &InstanceMetadata,
     servers: Vec<NbtCompound>,
     state: &State,
 ) -> crate::Result<()> {
+    let mut known = servers
+        .iter()
+        .map(server_identity_address)
+        .collect::<std::collections::HashSet<_>>();
+    let mut layers = load_local(&metadata.instance.id, state)
+        .await?
+        .into_iter()
+        .filter(|server| {
+            server.source == ServerSource::Modpack
+                && server.modpack_layer_id.is_some()
+        })
+        .collect::<Vec<_>>();
+    layers.sort_by_key(|server| server.position);
+    let servers = servers
+        .into_iter()
+        .map(|server| (server, None))
+        .chain(
+            layers
+                .into_iter()
+                .filter(|server| {
+                    known.insert(server_identity_address(&server.data))
+                })
+                .map(|server| (server.data, server.modpack_layer_id)),
+        )
+        .collect();
+    write_modpack_servers(metadata, servers, state).await
+}
+
+/// Writes every modpack server of the instance, each with the layer that
+/// added it, and records the pack version they came from.
+async fn write_modpack_servers(
+    metadata: &InstanceMetadata,
+    servers: Vec<(NbtCompound, Option<String>)>,
+    state: &State,
+) -> crate::Result<()> {
     let mut local = servers
         .into_iter()
         .enumerate()
-        .map(|(position, data)| LocalServer {
+        .map(|(position, (data, modpack_layer_id))| LocalServer {
             id: Uuid::new_v4().to_string(),
             source: ServerSource::Modpack,
             excluded_synced_server_id: None,
             data,
             position: position as i64,
+            modpack_layer_id,
         })
         .collect::<Vec<_>>();
     let mut retained = load_local(&metadata.instance.id, state)

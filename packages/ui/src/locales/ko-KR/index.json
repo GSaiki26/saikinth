@@ -7364,6 +7364,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "검색 결과"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Saikinth App의 약 {percentage}%가 이 언어로 제공됩니다."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% 지원됨"
   },

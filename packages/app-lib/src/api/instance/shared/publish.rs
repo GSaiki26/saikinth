@@ -525,13 +525,24 @@ pub(super) async fn collect_publish_snapshot(
 /// the server can't run are kept on it disabled (a server-side modpack
 /// install and duplicating a client as a server both do this), so they are
 /// shared enabled; content that only runs on a dedicated server is left out.
+/// Files without a Modrinth version use the environment their own metadata
+/// declares; files that declare none are shared, since clients may need them
+/// to join.
 fn client_side_content(
     items: Vec<crate::state::ContentItem>,
 ) -> Vec<crate::state::ContentItem> {
     items
         .into_iter()
         .filter_map(|mut item| {
-            match item.environment.unwrap_or(VersionEnvironment::Unknown) {
+            let environment = item
+                .environment
+                .or_else(|| {
+                    item.embedded_metadata
+                        .as_ref()
+                        .and_then(|metadata| metadata.environment)
+                })
+                .unwrap_or(VersionEnvironment::Unknown);
+            match environment {
                 VersionEnvironment::DedicatedServerOnly => return None,
                 VersionEnvironment::ClientOnly
                 | VersionEnvironment::SingleplayerOnly => {

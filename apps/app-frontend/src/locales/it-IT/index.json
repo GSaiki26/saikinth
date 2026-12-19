@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Nascondi nome"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimizza l'app all'avvio di Minecraft."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimizza app"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Istanze nascoste"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Riporta la finestra di Saikinth App quando chiudi Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Riapri l'app alla chiusura del gioco"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Recenti"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "È necessario aggiornare l'app per usare Modrinth Hosting"
+  },
   "app.hosting.update-required.download": {
     "message": "Scarica per aggiornare"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Aggiornamento richiesto"
   },
   "app.install.phase.downloading_content": {
     "message": "Download dei contenuti"
@@ -1643,6 +1655,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Esporta ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Schermate di Saikinth.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "Schermate di {instance}.zip"
   },
@@ -1669,6 +1684,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "Condividi i server con chi vuoi"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Le variabili d'ambiente impostate all'avvio di un'istanza."
@@ -1933,6 +1951,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Alcune istanze non possono usare questa impostazione"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "L'impostazione è gestita dalle impostazioni di lancio di Saikinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Inserisci un valore"
@@ -2786,6 +2807,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Abilita telemetria"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "L'ID installazione è un identificatore generato casualmente per questa copia di Saikinth App. Non è collegato al tuo nome, email o account."
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "ID installazione"
   },
@@ -2830,6 +2854,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Ripristina al predefinito"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Dove Saikinth App memorizza le istanze e altri file."
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "Non potrai usare l'app durante il processo. Potrebbe richiedere alcuni minuti."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Tutti i file verranno spostati"
@@ -2890,6 +2920,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Impossibile copiare il percorso"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "La cartella dell'app verrà spostata su {path} la prossima volta che aprì l'app."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Cartella dell'app"
@@ -3139,6 +3172,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Le impostazioni sono cambiate altrove"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Le impostazioni aggiunte da mod appariranno qui dopo che Saikinth le avrà rilevate tra le istanze."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Usa le stesse impostazioni di gioco tra le istanze."
@@ -3599,6 +3635,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Pacchetti di risorse sincronizzati"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} è stata scaricata. Riavvia per aggiornare ora, o avverrà in automatico alla chiusura dell'app."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} è ora disponibile! Poiché sei su una rete a consumo, non l'abbiamo scaricata automaticamente."
+  },
   "app.update-popup.changelog": {
     "message": "Novità"
   },
@@ -3640,6 +3682,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Premi <shortcut>N</shortcut> per creare un'istanza rapidamente"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Saikinth ti dà il benvenuto"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"

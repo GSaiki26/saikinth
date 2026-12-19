@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Gjøm navnelapp"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimer Saikinth App når Minecraft starter."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimer app"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Skjulte instanser"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Vis Saikinth App i forgrunnen når Minecraft lukkes."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Refokuser appen når Minecraft lukkes"

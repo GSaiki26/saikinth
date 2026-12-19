@@ -41,6 +41,10 @@ struct SharedInstanceUpdateRollback {
     copied_file_ids: std::collections::HashSet<String>,
     #[serde(default)]
     scoped_paths: Option<Vec<String>>,
+    /// Modpack layer rows before the job, restored with the files so a
+    /// failed layer job leaves no layer describing rolled-back files.
+    #[serde(default)]
+    modpack_layers: Option<crate::api::instance::modpack_layers::LayerSnapshot>,
 }
 
 /// With `scoped_paths`, only those instance-relative files and folders are backed
@@ -60,9 +64,9 @@ pub(super) async fn prepare_instance_update_backup(
     if crate::state::instance_has_running_process(&metadata.instance.id, state)
         .await?
     {
-        bail!(ErrorKind::InputError(
-            "stop this instance before backing it up for an update".to_string(),
-        ));
+        bail!(ErrorKind::InstanceRunning {
+            action: "backing it up for an update",
+        });
     }
     let owner = job_id.to_string();
     let staging_dir = instance_update_backup_dir(job_id, &state.directories);
@@ -169,6 +173,12 @@ pub(super) async fn prepare_instance_update_backup(
                 .await?;
             }
         }
+        let modpack_layers =
+            crate::api::instance::modpack_layers::snapshot_layers(
+                &metadata.instance.id,
+                &state.pool,
+            )
+            .await?;
         let snapshot = SharedInstanceUpdateRollback {
             files,
             entries,
@@ -176,6 +186,7 @@ pub(super) async fn prepare_instance_update_backup(
             missing_file_ids,
             copied_file_ids,
             scoped_paths,
+            modpack_layers: Some(modpack_layers),
         };
         crate::util::io::write(
             staging_dir.join(SHARED_INSTANCE_ROLLBACK_FILE),
@@ -288,9 +299,9 @@ async fn restore_instance_update(
     let _store_lock = state.content_store.files_lock.lock().await;
     let _lease = state.content_store.lease().await;
     if crate::state::instance_has_running_process(instance_id, state).await? {
-        bail!(ErrorKind::InputError(
-            "stop this instance before restoring its content".to_string(),
-        ));
+        bail!(ErrorKind::InstanceRunning {
+            action: "restoring its content",
+        });
     }
     state.content_store.recover(Some(instance_id)).await?;
     let snapshot = serde_json::from_slice::<SharedInstanceUpdateRollback>(
@@ -386,13 +397,21 @@ async fn restore_instance_update(
             &snapshot.copied_file_ids,
         )
         .await?;
-    restore_instance_metadata(&rollback.instance, &state.pool).await?;
+    restore_instance_metadata(
+        &rollback.instance,
+        snapshot.modpack_layers.as_ref(),
+        &state.pool,
+    )
+    .await?;
 
     Ok(())
 }
 
 async fn restore_instance_metadata(
     metadata: &InstanceMetadata,
+    modpack_layers: Option<
+        &crate::api::instance::modpack_layers::LayerSnapshot,
+    >,
     pool: &SqlitePool,
 ) -> crate::Result<()> {
     let content_set_id = metadata.applied_content_set.id.as_str();
@@ -457,6 +476,14 @@ async fn restore_instance_metadata(
                 checked_at: Some(Utc::now()),
                 status: attachment.status,
             },
+            &mut tx,
+        )
+        .await?;
+    }
+    if let Some(snapshot) = modpack_layers {
+        crate::api::instance::modpack_layers::restore_layers(
+            &metadata.instance.id,
+            snapshot,
             &mut tx,
         )
         .await?;

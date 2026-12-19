@@ -51,8 +51,7 @@
 		<SharedAddressSection
 			v-if="localServer && !sharedInstanceActionsLocked"
 			ref="sharedAddressSection"
-			:instance-id="instance.id"
-			:published="instance.shared_instance?.role === 'owner'"
+			:instance="instance"
 			:publish-disabled="pushUpdateDisabled"
 			:publish-pending="publishState !== 'idle'"
 			@publish="reviewUpdate"

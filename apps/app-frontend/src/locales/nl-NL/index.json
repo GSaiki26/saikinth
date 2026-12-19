@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Verberg nametag"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimaliseer de Saikinth-app zodra Minecraft opstart."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "App minimaliseren"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Verborgen instanties"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Breng de Saikinth App naar de voorgrond als Minecraft sluit."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "App opnieuw focussen bij sluiten van Minecraft"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Spring erin"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Je moet updaten om Modrinth Hosting te gebruiken via de Saikinth App"
+  },
   "app.hosting.update-required.download": {
     "message": "Update aan het downloaden"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth-app update vereist"
   },
   "app.install.phase.downloading_content": {
     "message": "Content aan het downloaden"
@@ -1613,6 +1625,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Exporteer ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1639,6 +1654,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "Deel servers met vrienden"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth-app {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Omgevingsvariabelen die bij het opstarten van een instantie worden ingesteld."
@@ -1903,6 +1921,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Sommige van uw instanties kunnen deze instelling niet gebruiken."
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Deze instelling is door Saikinth's startinstellingen beheerd."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Voer een waarde in"
@@ -2789,6 +2810,12 @@
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Wijzigen naar standaard"
   },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Waar Saikinth App instanties en andere bestanden opslaat."
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "Je kunt de Saikinth-app niet gebruiken terwijl we je gegevens verplaatsen. Dit kan even duren."
+  },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Al je bestanden worden verplaatst"
   },
@@ -2842,6 +2869,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Fout bij het kopiëren van het pad"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "Uw app-map wordt verplaatst naar {path} de volgende keer dat Saikinth App wordt geopend."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "App-folder"
@@ -3001,6 +3031,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Deze instellingen zijn ergens anders gewijzigd"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Instellingen die door mods zijn toegevoegd verschijnen hier nadat Saikinth ze in één van je instanties vindt."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Gebruik dezelfde spelinstellingen tussen je instanties."
@@ -3452,6 +3485,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Gesyncte bronpakketten"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} is klaar met downloaden. Herlaad om nu te updaten, of automatisch wanneer je de Saikinth App afsluit."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} is nu beschikbaar! Omdat je nu op een netwerk met datalimiet zit, is de download niet automatisch gestart."
+  },
   "app.update-popup.changelog": {
     "message": "Wijzigingen"
   },
@@ -3493,6 +3532,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Druk op <shortcut>N</shortcut> om snel een instantie te maken"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Welkom bij Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "voorbeeld.modrinth.gg"

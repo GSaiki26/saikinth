@@ -1,7 +1,8 @@
 use super::super::DesyncServerMode;
 use super::super::synced_options::{
-    get_global_options, instance_is_running, instance_option_enabled,
-    option_can_apply_while_running, sync_files_are_protected,
+    get_global_options, instance_is_running, instance_kind_syncs_options,
+    instance_option_enabled, option_can_apply_while_running,
+    sync_files_are_protected,
 };
 use super::reconciliation::{
     apply_all, apply_removal, participating, synced_instance_ids,
@@ -404,9 +405,11 @@ async fn sync_pack_once(
             .ok_or(ErrorKind::InputError("unknown instance".to_string()))?;
         let option = ProjectType::get_from_parent_folder(project_path)
             .and_then(|project_type| pack_option(project_type).ok());
-        if !option.is_some_and(|option| {
-            global.get(option) && instance_option_enabled(&metadata, option)
-        }) {
+        if !instance_kind_syncs_options(&metadata)
+            || !option.is_some_and(|option| {
+                global.get(option) && instance_option_enabled(&metadata, option)
+            })
+        {
             return Ok(());
         }
     }
@@ -445,6 +448,11 @@ async fn sync_pack_once(
             .is_some_and(|placement| placement.excluded)
     {
         return Ok(());
+    }
+    if !instance_kind_syncs_options(&metadata) {
+        bail!(ErrorKind::InputError(
+            "Local servers don't take part in pack syncing.".to_string(),
+        ));
     }
     if !participating(&metadata, &pack, global) {
         bail!(ErrorKind::InputError(

@@ -23,7 +23,9 @@ use uuid::Uuid;
 
 const THESEUS_MINECRAFT_LAUNCHER_MAIN_CLASS: &str =
     "com.modrinth.theseus.MinecraftLaunch";
-const SANDBOX_API_PORT: u16 = 28881;
+/// Distinct from the official Modrinth App (28881) so both can run sandboxed
+/// instances at the same time.
+const SANDBOX_API_PORT: u16 = 28891;
 
 static LOGIN_HANDLER: LazyLock<Arc<SimpleLoginHandler>> =
     LazyLock::new(Default::default);

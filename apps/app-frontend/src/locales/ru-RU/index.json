@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Без имени над скином"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Сворачивать Saikinth App при запуске Minecraft."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Сворачивание приложения"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Скрытые сборки"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Выводить Saikinth App на передний план при закрытии игры."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Возврат фокуса при закрытии Minecraft"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Недавнее"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Обновитесь, чтобы использовать Modrinth Hosting через Saikinth App"
+  },
   "app.hosting.update-required.download": {
     "message": "Скачать и обновить"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Обновите Saikinth App"
   },
   "app.install.phase.downloading_content": {
     "message": "Скачивание контента"
@@ -1634,6 +1646,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Сохранить архив"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Скриншоты Saikinth.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "Скриншоты {instance}.zip"
   },
@@ -1660,6 +1675,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "Поделиться серверами с друзьями"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Переменные среды при запуске игры."
@@ -1924,6 +1942,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Некоторые сборки не могут использовать эту настройку"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Данный параметр может быть изменен настройками запуска Saikinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Введите значение"
@@ -2777,6 +2798,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Включить телеметрию"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "ID установки — случайный идентификатор для данной копии Saikinth App. Он не связан с именем, почтой или аккаунтом."
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "ID установки"
   },
@@ -2821,6 +2845,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Сбросить"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Где Saikinth App хранит сборки и прочие файлы."
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "Вы не можете пользоваться Saikinth App при перемещении данных. Подождите."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "Все ваши файлы будут перемещены"
@@ -2881,6 +2911,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Не удалось скопировать путь"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "Каталог приложения будет перемещён в {path} при следующем открытии Saikinth App."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Каталог приложения"
@@ -3130,6 +3163,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Настройки изменились где-то ещё"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Настройки, добавленные модами, появятся здесь после того, как Saikinth найдёт их в одной из сборок."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Использовать одинаковые настройки игры в сборках."
@@ -3593,6 +3629,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Синхронизированные наборы ресурсов"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Скачивание версии Saikinth App {version} завершено. Перезапустите приложение, чтобы обновить его, или оно обновится автоматически после закрытия."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Версия Saikinth App {version} доступна для скачивания! Используется сеть с лимитным тарифным планом, поэтому скачивание не началось автоматически."
+  },
   "app.update-popup.changelog": {
     "message": "Список изменений"
   },
@@ -3634,6 +3676,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Нажмите <shortcut>Т</shortcut> быстрого создания сборки"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Добро пожаловать в Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"

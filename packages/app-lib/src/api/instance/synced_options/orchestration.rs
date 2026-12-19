@@ -223,6 +223,11 @@ async fn capability_status(
             "Data pack syncing is currently disabled.".to_string(),
         );
     }
+    if !instance_kind_syncs_options(metadata) {
+        return CapabilityStatus::Unsupported(
+            "Local servers don't take part in synced options.".to_string(),
+        );
+    }
     if !global_enabled {
         return CapabilityStatus::Unsupported(
             "This option is disabled in the app's synced options settings."

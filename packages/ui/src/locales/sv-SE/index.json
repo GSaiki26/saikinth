@@ -6089,6 +6089,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Sökresultat"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Runt {percentage} % av Saikinth App finns tillgängligt i det här språket."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage} % stött"
   },

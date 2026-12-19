@@ -288,10 +288,44 @@ function resetRows(properties: ServerProperty[]) {
 	formError.value = null
 }
 
+function firstValue(properties: ServerProperty[], key: string) {
+	return properties.find((property) => property.key === key)?.value
+}
+
+/**
+ * Applies a newer saved file (for example a whitelist toggle from the Players tab) under unsaved
+ * edits: keys the user hasn't touched take the new value, keys the user changed keep the edit.
+ */
+function rebaseRows(latest: ServerProperty[]) {
+	const base = savedProperties.value
+	const edited = currentProperties.value
+	const keys = new Set([...base, ...latest].map((property) => property.key))
+	for (const key of keys) {
+		const baseValue = firstValue(base, key)
+		const latestValue = firstValue(latest, key)
+		if (latestValue === baseValue || firstValue(edited, key) !== baseValue) continue
+		const row = commonKeys.has(key)
+			? findCommonRow(key)
+			: advancedRows.value.find((advancedRow) => advancedRow.key.trim() === key)
+		if (latestValue === undefined) {
+			if (row) removeRow(row.id)
+		} else if (row) {
+			row.value = latestValue
+		} else {
+			const added = { id: nextRowId++, key, value: latestValue }
+			rows.value.push(added)
+			if (!commonKeys.has(key)) advancedRowIds.value = new Set([...advancedRowIds.value, added.id])
+		}
+	}
+	savedProperties.value = latest.map((property) => ({ ...property }))
+}
+
 watch(
 	() => propertiesQuery.data.value,
 	(data) => {
-		if (data && !dirty.value) resetRows(data.properties)
+		if (!data) return
+		if (dirty.value) rebaseRows(data.properties)
+		else resetRows(data.properties)
 	},
 	{ immediate: true },
 )

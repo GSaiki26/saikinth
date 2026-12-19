@@ -158,6 +158,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Gem nametag"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimér Saikinth App når Minecraft starter."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimer app"
   },
@@ -196,6 +199,9 @@
   },
   "app.behavior-settings.content.title": {
     "message": "Hjem og indhold"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Vis Saikinth-appen i forgrunden, når Minecraft afsluttes."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Omfokusere appen når Minecraft lukkes"
@@ -748,6 +754,12 @@
   },
   "app.skins.toggle-ears-features-on": {
     "message": "Slå til"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} er færdig med at download. Genindlæs for at opdatere nu, eller automatisk når du lukker Saikinth App."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} er nu tilgængelig! Siden du er på et begrænset netværk, vi downloadede den ikke automatisk."
   },
   "app.update-popup.changelog": {
     "message": "Ændringslog"

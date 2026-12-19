@@ -6350,6 +6350,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Keresési eredmények"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "A Saikinth App körülbelül {percentage}%-a érhető el ezen a nyelven."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% támogatott"
   },

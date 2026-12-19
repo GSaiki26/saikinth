@@ -3875,6 +3875,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "תוצאות החיפוש"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "כ-{percentage}% מאפליקציית Saikinth זמינה בשפה זו."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "נתמכים {percentage}%"
   },

@@ -12,7 +12,6 @@ import {
 	injectNotificationManager,
 	type ManagedContentModal,
 	type UpdateAllSelection,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -27,9 +26,9 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { injectInstancePage } from '@/features/instances/instance-context'
 import { instanceContentQueryOptions, instanceKeys } from '@/features/instances/queries'
 import { injectSharedInstance } from '@/features/instances/shared-instance-context'
+import { reconcileSharedInstancePublishState as reconcilePublishState } from '@/features/instances/shared-instance-publish-state'
 import { get_version_many } from '@/helpers/cache.js'
 import { install_bulk_update_content } from '@/helpers/install'
-import { get_shared_instance_publish_preview } from '@/helpers/instance'
 import { loadInstanceContentData } from '@/helpers/instance-content'
 import type { CacheBehaviour } from '@/helpers/types'
 import { highlightModInInstance } from '@/helpers/utils.js'
@@ -73,7 +72,6 @@ export function useInstanceContentManager() {
 		injectContentInstall()
 	const route = useRoute()
 	const queryClient = useQueryClient()
-	const debug = useDebugLogger('Mods:ContentUpdate')
 	const appSettings = useAppSettings()
 	const skipNonEssentialWarnings = computed(() => appSettings.skipNonEssentialWarnings)
 
@@ -124,10 +122,7 @@ export function useInstanceContentManager() {
 	}
 
 	async function reconcileSharedInstancePublishState() {
-		if (instance.value.shared_instance?.role !== 'owner') return
-		await get_shared_instance_publish_preview(instance.value.id).catch((error) => {
-			debug('Failed to reconcile shared instance publish state', { error })
-		})
+		await reconcilePublishState(instance.value)
 	}
 
 	const operations = useContentOperations((fileName, state) =>

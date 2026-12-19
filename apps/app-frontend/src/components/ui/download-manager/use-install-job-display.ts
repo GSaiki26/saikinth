@@ -1,6 +1,7 @@
 import { commonMessages, defineMessages, useFormatNumber, useVIntl } from '@modrinth/ui'
 import { computed } from 'vue'
 
+import { instanceErrorMessage } from '@/features/instances/instance-errors'
 import type { InstallJobSnapshot, InstallProgress } from '@/helpers/install'
 
 const messages = defineMessages({
@@ -358,7 +359,9 @@ export function useInstallJobDisplay() {
 			)
 		}
 
-		const message = code ? failureMessagesByCode.get(code) : undefined
+		const message = code
+			? (failureMessagesByCode.get(code) ?? instanceErrorMessage(code))
+			: undefined
 		return formatMessage(
 			message ?? failureMessagesByPhase.get(phase) ?? failureSummaryMessages.unexpectedError,
 		)

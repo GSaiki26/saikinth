@@ -15,6 +15,7 @@ export const MINECRAFT_EULA_URL = 'https://aka.ms/MinecraftEULA'
 /** Backend error codes the frontend reacts to. Other codes surface their message as-is. */
 export const LOCAL_SERVER_ERROR_CODES = {
 	eulaNotAccepted: 'local_server_eula_not_accepted',
+	alreadyRunning: 'local_server_already_running',
 	notRunning: 'local_server_not_running',
 	invalidServerProperty: 'invalid_server_property',
 	invalidImage: 'invalid_image',
@@ -23,6 +24,7 @@ export const LOCAL_SERVER_ERROR_CODES = {
 	playerNotFound: 'player_not_found',
 	playerLookupFailed: 'player_lookup_failed',
 	invalidServerAddress: 'invalid_server_address',
+	invalidOpLevel: 'invalid_op_level',
 } as const
 
 /**

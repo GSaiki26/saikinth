@@ -17,6 +17,7 @@ import { nextTick, type Ref, ref } from 'vue'
 import type { Router } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { installedProjectIdsQueryOptions } from '@/features/browse/queries'
 import {
 	loadRemovableProjectItems,
 	type RemoveInstalledProjectRequest,
@@ -667,19 +668,37 @@ export function createContentInstall(opts: {
 		const storeInstance = instances.value.find((i) => i.id === instance.id)
 		if (!currentProject || !storeInstance || storeInstance.removing) return
 
+		const projectId = currentProject.id
 		storeInstance.removing = true
 		try {
 			const removed = await opts.removeInstalledProject({
 				instanceId: instance.id,
-				projectId: currentProject.id,
+				projectId,
 				event,
 			})
 			if (removed) {
-				storeInstance.installed = false
+				storeInstance.installed = await isStillInstalled(instance.id, projectId)
 				storeInstance.removable = false
 			}
 		} finally {
 			storeInstance.removing = false
+		}
+	}
+
+	/**
+	 * Whether the project is still in the instance after removing the user's copy, e.g. because a
+	 * modpack also provides it. A failed lookup is logged and treated as removed.
+	 */
+	async function isStillInstalled(instanceId: string, projectId: string) {
+		try {
+			const ids = await queryClient.fetchQuery({
+				...installedProjectIdsQueryOptions(instanceId, false),
+				staleTime: 0,
+			})
+			return ids.includes(projectId)
+		} catch (err: unknown) {
+			debug('installed lookup failed', { instanceId, projectId, err })
+			return false
 		}
 	}
 

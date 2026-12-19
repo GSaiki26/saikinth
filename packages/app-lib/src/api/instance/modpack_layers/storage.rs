@@ -828,11 +828,14 @@ pub(crate) async fn delete_layer(
 }
 
 /// Sets the update state of a layer.
-pub(crate) async fn set_sync_status(
+pub(crate) async fn set_sync_status<'e, E>(
     layer_id: &str,
     status: LayerSyncStatus,
-    pool: &SqlitePool,
-) -> crate::Result<()> {
+    exec: E,
+) -> crate::Result<()>
+where
+    E: Executor<'e, Database = Sqlite>,
+{
     let status = status.as_str();
     sqlx::query!(
         "
@@ -843,7 +846,7 @@ pub(crate) async fn set_sync_status(
         status,
         layer_id,
     )
-    .execute(pool)
+    .execute(exec)
     .await?;
 
     Ok(())
@@ -1176,6 +1179,183 @@ pub(crate) async fn release_layer_files(
     )
     .execute(&mut **tx)
     .await?;
+
+    Ok(())
+}
+
+/// Owner kind of the store references that keep the archives of layers
+/// imported from a pack file, owned by the layer id.
+pub(crate) const LAYER_ARCHIVE_OWNER_KIND: &str = "modpack_layer_archive";
+
+/// Releases the archives of file layers that no longer exist. Removals and
+/// instance deletions leave them for this, so a rolled-back removal keeps
+/// its archive.
+pub(crate) async fn release_orphaned_archives(
+    pool: &SqlitePool,
+) -> crate::Result<u64> {
+    Ok(sqlx::query!(
+        "
+		DELETE FROM store_retained_refs
+		WHERE owner_kind = ?
+			AND owner_id NOT IN (SELECT id FROM instance_modpack_layers)
+		",
+        LAYER_ARCHIVE_OWNER_KIND,
+    )
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
+/// Every modpack layer row of an instance, with its declarations and
+/// resolutions, as kept for rolling back a failed install job.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct LayerSnapshot {
+    /// The layer rows as a JSON array of column objects.
+    layers: String,
+    /// Declarations keyed by layer id.
+    files: HashMap<String, Vec<DeclaredFile>>,
+    resolutions: Vec<Resolution>,
+}
+
+/// Reads the layer rows of an instance for a later [`restore_layers`].
+pub(crate) async fn snapshot_layers(
+    instance_id: &str,
+    pool: &SqlitePool,
+) -> crate::Result<LayerSnapshot> {
+    let mut tx = pool.begin().await?;
+    let layers = sqlx::query_scalar!(
+        r#"
+		SELECT COALESCE(json_group_array(json_object(
+			'id', id,
+			'position', position,
+			'source_type', source_type,
+			'modrinth_project_id', modrinth_project_id,
+			'modrinth_version_id', modrinth_version_id,
+			'local_modpack_id', local_modpack_id,
+			'local_revision', local_revision,
+			'name', name,
+			'version_number', version_number,
+			'filename', filename,
+			'follow_updates', follow_updates,
+			'sync_status', sync_status,
+			'latest_available', latest_available,
+			'declarations_complete', declarations_complete,
+			'declarations_attempts', declarations_attempts,
+			'declarations_failed_at', declarations_failed_at,
+			'checked_at', checked_at,
+			'applied_at', applied_at
+		)), '[]') AS "layers!: String"
+		FROM instance_modpack_layers
+		WHERE instance_id = ?
+		"#,
+        instance_id,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let mut files = HashMap::<String, Vec<DeclaredFile>>::new();
+    for (layer_id, file) in list_declared_files(instance_id, &mut *tx).await? {
+        files.entry(layer_id).or_default().push(file);
+    }
+    let resolutions = list_resolution_rows(instance_id, &mut *tx)
+        .await?
+        .into_values()
+        .collect();
+    tx.commit().await?;
+
+    Ok(LayerSnapshot {
+        layers,
+        files,
+        resolutions,
+    })
+}
+
+/// Replaces the layer rows, declarations and resolutions of an instance with
+/// a snapshot. A local modpack deleted since the snapshot is dropped from
+/// the layer, as its deletion would have done.
+pub(crate) async fn restore_layers(
+    instance_id: &str,
+    snapshot: &LayerSnapshot,
+    tx: &mut Transaction<'_, Sqlite>,
+) -> crate::Result<()> {
+    sqlx::query!(
+        "
+		DELETE FROM instance_modpack_layers
+		WHERE instance_id = ?
+		",
+        instance_id,
+    )
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query!(
+        "
+		DELETE FROM instance_modpack_resolutions
+		WHERE instance_id = ?
+		",
+        instance_id,
+    )
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query!(
+        "
+		INSERT INTO instance_modpack_layers (
+			id,
+			instance_id,
+			position,
+			source_type,
+			modrinth_project_id,
+			modrinth_version_id,
+			local_modpack_id,
+			local_revision,
+			name,
+			version_number,
+			filename,
+			follow_updates,
+			sync_status,
+			latest_available,
+			declarations_complete,
+			declarations_attempts,
+			declarations_failed_at,
+			checked_at,
+			applied_at
+		)
+		SELECT
+			json_extract(value, '$.id'),
+			?,
+			json_extract(value, '$.position'),
+			json_extract(value, '$.source_type'),
+			json_extract(value, '$.modrinth_project_id'),
+			json_extract(value, '$.modrinth_version_id'),
+			(
+				SELECT id
+				FROM local_modpacks
+				WHERE id = json_extract(value, '$.local_modpack_id')
+			),
+			json_extract(value, '$.local_revision'),
+			json_extract(value, '$.name'),
+			json_extract(value, '$.version_number'),
+			json_extract(value, '$.filename'),
+			json_extract(value, '$.follow_updates'),
+			json_extract(value, '$.sync_status'),
+			json_extract(value, '$.latest_available'),
+			json_extract(value, '$.declarations_complete'),
+			json_extract(value, '$.declarations_attempts'),
+			json_extract(value, '$.declarations_failed_at'),
+			json_extract(value, '$.checked_at'),
+			json_extract(value, '$.applied_at')
+		FROM json_each(?)
+		",
+        instance_id,
+        snapshot.layers,
+    )
+    .execute(&mut **tx)
+    .await?;
+
+    for (layer_id, files) in &snapshot.files {
+        write_declarations(layer_id, files, tx).await?;
+    }
+    for resolution in &snapshot.resolutions {
+        upsert_resolution(instance_id, resolution, tx).await?;
+    }
 
     Ok(())
 }

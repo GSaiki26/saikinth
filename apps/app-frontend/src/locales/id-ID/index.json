@@ -155,6 +155,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Sembunyikan label nama"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimalkan aplikasi Saikinth saat Minecraft diluncurkan."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimalkan aplikasi"
   },
@@ -310,6 +313,9 @@
   },
   "app.home.jump-back-in.never-played": {
     "message": "Belum pernah dimainkan"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth App membutuhkan pembaruan"
   },
   "app.install.phase.downloading_content": {
     "message": "Mengunduh konten"
@@ -619,6 +625,12 @@
   },
   "app.skins.title": {
     "message": "Pemilih rupa"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} telah selesai mengunduh. Muat ulang untuk memperbarui sekarang, atau secara otomatis saat Anda menutup Saikinth App."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} sudah tersedia! Karena Anda saat ini sedang berada dalam jaringan terukur, kami tidak mengunduhnya secara otomatis."
   },
   "app.update-popup.changelog": {
     "message": "Catatan perubahan"

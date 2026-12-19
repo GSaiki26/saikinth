@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
-use tokio::sync::{Mutex, watch};
+use tokio::sync::{Mutex, MutexGuard, watch};
 use tokio::task::JoinHandle;
 
 /// How long a server gets to shut down after `stop` before it is killed.
@@ -25,12 +25,27 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long to wait for a killed server to be reaped.
 const KILL_TIMEOUT: Duration = Duration::from_secs(10);
 const OUTPUT_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a stopping server can take to be reaped: the stop timeout, then
+/// the kill and draining its output.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(
+    STOP_TIMEOUT.as_secs()
+        + KILL_TIMEOUT.as_secs()
+        + OUTPUT_DRAIN_TIMEOUT.as_secs(),
+);
 /// How long writing one console line may take before the server counts as
 /// not reading its input.
 const STDIN_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// Printed by vanilla and modded servers once the world is loaded, e.g.
 /// `Done (3.456s)! For help, type "help"`.
 const READY_MARKERS: [&str; 2] = ["Done (", ")! For help"];
+/// How long a server may stay `Starting` without printing its ready line.
+/// Afterwards it is shown as `Running`, so a server that never prints the
+/// line, or prints it differently, does not stay `Starting` forever. Large
+/// modpacks can take many minutes to load, so this is generous.
+const READY_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+/// How long the pre-launch hook may run. Starts of every local server wait
+/// for it, since it runs under the start lock.
+const PRE_LAUNCH_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -154,12 +169,48 @@ pub(crate) struct LocalServerManager {
     handles: DashMap<String, Arc<ServerHandle>>,
     statuses: DashMap<String, LocalServerStatus>,
     start_lock: Mutex<()>,
+    /// Held while files a server reads at start are edited directly, and
+    /// while a server process is spawned, so such an edit cannot land after
+    /// the server started reading them.
+    files_lock: Mutex<()>,
+    /// Set once the app exits; no server is spawned afterwards.
+    shutting_down: AtomicBool,
 }
 
 impl LocalServerManager {
     /// Whether the server has a process that has not been reaped yet.
     pub(crate) fn is_active(&self, instance_id: &str) -> bool {
         self.handles.contains_key(instance_id)
+    }
+
+    /// Whether the server has an active process that was asked to stop.
+    pub(crate) fn is_stopping(&self, instance_id: &str) -> bool {
+        self.is_active(instance_id)
+            && self.status(instance_id).state == LocalServerState::Stopping
+    }
+
+    /// Locks the files the server reads at start for a direct edit. `None`
+    /// when a process is active; its files are changed through its console
+    /// then. The server cannot start while the guard is held.
+    pub(crate) async fn lock_files_if_stopped(
+        &self,
+        instance_id: &str,
+    ) -> Option<MutexGuard<'_, ()>> {
+        let guard = self.files_lock.lock().await;
+        (!self.is_active(instance_id)).then_some(guard)
+    }
+
+    /// Waits for an exiting server's process to be reaped. Returns whether
+    /// no process is active anymore.
+    pub(crate) async fn wait_stopped(&self, instance_id: &str) -> bool {
+        let handle = self
+            .handles
+            .get(instance_id)
+            .map(|handle| Arc::clone(handle.value()));
+        match handle {
+            Some(handle) => handle.wait_exited(SHUTDOWN_TIMEOUT).await,
+            None => true,
+        }
     }
 
     /// Last known status; `Stopped` for servers not started this session.
@@ -224,9 +275,10 @@ impl LocalServerManager {
         true
     }
 
-    /// Spawns the server process, wrapped by the `wrapper` hook when set,
-    /// streams its output to the console log and supervises it until exit.
-    /// Fails with `LocalServerAlreadyRunning` when a process is active.
+    /// Runs the `pre_launch` hook, then spawns the server process, wrapped by
+    /// the `wrapper` hook when set, streams its output to the console log and
+    /// supervises it until exit. Fails with `LocalServerAlreadyRunning` when
+    /// a process is active.
     pub(crate) async fn start(
         &self,
         instance_id: &str,
@@ -238,6 +290,9 @@ impl LocalServerManager {
         let _start_guard = self.start_lock.lock().await;
         if self.is_active(instance_id) {
             bail!(ErrorKind::LocalServerAlreadyRunning);
+        }
+        if let Some(pre_launch) = &hooks.pre_launch {
+            run_pre_launch_hook(pre_launch, &env, &launch.working_dir).await?;
         }
 
         clear_log_buffer(instance_id);
@@ -267,6 +322,12 @@ impl LocalServerManager {
             java_path = %launch.java_path.display(),
             "Starting local server"
         );
+        let files_guard = self.files_lock.lock().await;
+        if self.shutting_down.load(Ordering::Acquire) {
+            bail!(ErrorKind::LauncherError(
+                "the app is shutting down".to_string()
+            ));
+        }
         let mut child = command
             .spawn()
             .map_err(|error| IOError::with_path(error, &launch.java_path))
@@ -288,6 +349,7 @@ impl LocalServerManager {
         });
         self.handles
             .insert(instance_id.to_string(), Arc::clone(&handle));
+        drop(files_guard);
         let status =
             self.set_status(instance_id, LocalServerState::Starting, None);
 
@@ -313,8 +375,22 @@ impl LocalServerManager {
         let post_exit = hooks.post_exit;
         let working_dir = launch.working_dir;
         tokio::spawn(async move {
-            supervise(&instance_id, child, handle, kill_rx, readers, &state)
-                .await;
+            let supervised = supervise(
+                &instance_id,
+                child,
+                handle,
+                kill_rx,
+                readers,
+                &state,
+            );
+            tokio::pin!(supervised);
+            tokio::select! {
+                () = &mut supervised => {}
+                () = tokio::time::sleep(READY_TIMEOUT) => {
+                    state.local_servers.assume_ready(&instance_id);
+                    supervised.await;
+                }
+            }
             exited_tx.send_replace(true);
             if let Some(hook) = post_exit {
                 run_post_exit_hook(&instance_id, &hook, env, &working_dir);
@@ -366,6 +442,57 @@ impl LocalServerManager {
         Ok(self.status(instance_id))
     }
 
+    /// Stops every active server concurrently for the app exit, each through
+    /// [`Self::stop`], so each is killed after [`STOP_TIMEOUT`] and waited on
+    /// for at most [`SHUTDOWN_TIMEOUT`]. No server starts afterwards.
+    pub(crate) async fn stop_all(&self) {
+        self.shutting_down.store(true, Ordering::Release);
+        drop(self.files_lock.lock().await);
+        let instance_ids = self
+            .handles
+            .iter()
+            .map(|handle| handle.key().clone())
+            .collect::<Vec<_>>();
+        if instance_ids.is_empty() {
+            return;
+        }
+        tracing::info!(
+            count = instance_ids.len(),
+            "stopping local servers for exit..."
+        );
+        let results = futures::future::join_all(
+            instance_ids
+                .iter()
+                .map(|instance_id| self.stop(instance_id)),
+        )
+        .await;
+        let mut failed = 0_usize;
+        for (instance_id, result) in instance_ids.iter().zip(results) {
+            match result {
+                Ok(_) => {}
+                Err(error)
+                    if matches!(
+                        error.downcast_ref::<ErrorKind>(),
+                        Some(ErrorKind::LocalServerNotRunning)
+                    ) => {}
+                Err(error) => {
+                    failed += 1;
+                    tracing::error!(
+                        instance_id,
+                        error_kind = crate::error_code(&error),
+                        %error,
+                        "stopping local server for exit failed."
+                    );
+                }
+            }
+        }
+        tracing::info!(
+            count = instance_ids.len(),
+            failed,
+            "local servers stopped for exit."
+        );
+    }
+
     /// Kills the process without saving and waits for it to be reaped.
     pub(crate) async fn kill(
         &self,
@@ -375,6 +502,24 @@ impl LocalServerManager {
         self.begin_stopping(instance_id);
         self.kill_handle(instance_id, &handle).await?;
         Ok(self.status(instance_id))
+    }
+
+    /// Moves a server still `Starting` after [`READY_TIMEOUT`] to `Running`.
+    /// The process keeps running and stays controllable either way.
+    fn assume_ready(&self, instance_id: &str) {
+        if self.transition(
+            instance_id,
+            &[LocalServerState::Starting],
+            LocalServerState::Running,
+        ) {
+            tracing::warn!(
+                instance_id,
+                error_kind = "launcher_error",
+                timeout_secs = READY_TIMEOUT.as_secs(),
+                "local server ready line not seen, assuming it is running."
+            );
+            crate::state::refresh_presence();
+        }
     }
 
     /// Marks a live server as stopping. A running server stops being shown
@@ -416,11 +561,61 @@ impl LocalServerManager {
 /// Hook commands of a server start, already expanded.
 #[derive(Debug, Default)]
 pub(crate) struct ServerHooks {
+    /// Command run to completion before the server is spawned. A non-zero
+    /// exit, or running longer than [`PRE_LAUNCH_TIMEOUT`], aborts the start.
+    pub pre_launch: Option<String>,
     /// Command the Java command is appended to.
     pub wrapper: Option<Vec<String>>,
     /// Command spawned after the server exits, whether it stopped or
     /// crashed. It is not waited on, like the client's post-exit hook.
     pub post_exit: Option<String>,
+}
+
+/// Runs the pre-launch hook to completion, like client launches do, but
+/// kills it after [`PRE_LAUNCH_TIMEOUT`].
+async fn run_pre_launch_hook(
+    hook: &str,
+    env: &[(String, String)],
+    working_dir: &std::path::Path,
+) -> crate::Result<()> {
+    let mut parts = shlex::split(hook)
+        .ok_or(ErrorKind::LauncherError(format!(
+            "invalid pre-launch command {hook}",
+        )))?
+        .into_iter();
+    let Some(program) = parts.next() else {
+        return Ok(());
+    };
+    tracing::info!("running local server pre-launch hook...");
+    let mut child = Command::new(program)
+        .args(parts)
+        .envs(env.iter().cloned())
+        .current_dir(working_dir)
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|error| IOError::with_path(error, working_dir))?;
+    let Ok(result) =
+        tokio::time::timeout(PRE_LAUNCH_TIMEOUT, child.wait()).await
+    else {
+        tracing::warn!(
+            error_kind = "launcher_error",
+            timeout_secs = PRE_LAUNCH_TIMEOUT.as_secs(),
+            "local server pre-launch hook timed out."
+        );
+        bail!(ErrorKind::LauncherError(format!(
+            "pre-launch hook did not finish within {} minutes",
+            PRE_LAUNCH_TIMEOUT.as_secs() / 60
+        )));
+    };
+    let result = result.map_err(IOError::from)?;
+    if !result.success() {
+        bail!(ErrorKind::LauncherError(format!(
+            "non-zero exit code for pre-launch hook ({})",
+            result.code().unwrap_or(-1)
+        )));
+    }
+    tracing::info!("local server pre-launch hook finished.");
+    Ok(())
 }
 
 fn run_post_exit_hook(

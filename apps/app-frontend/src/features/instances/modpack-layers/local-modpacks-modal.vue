@@ -37,6 +37,7 @@ import type {
 } from '@/platform/app-lib/modpack-layers/types'
 import { pickModpackSavePath } from '@/platform/dialogs'
 
+import { modpackLayerErrorMessage } from './layer-plan'
 import LocalModpackRevisions from './local-modpack-revisions.vue'
 import { MODPACK_LAYER_ERROR_CODES } from './modpack-layer'
 import {
@@ -183,6 +184,8 @@ const preparingDeleteId = ref<string | null>(null)
 const pendingDelete = ref<PendingDelete | null>(null)
 const submitting = ref(false)
 const runningError = ref<string | null>(null)
+/** Shown when the backend refused or only partly did the last confirmed deletion. */
+const deleteNotice = ref<{ code: string; detail: string | null } | null>(null)
 
 const localModpacksQuery = useQuery(
 	computed(() => ({ ...localModpacksQueryOptions(), enabled: isOpen.value })),
@@ -208,6 +211,11 @@ const affectedUsers = computed(() => {
 	return revisions
 		.flatMap((entry) => entry.usedBy.map((user) => ({ ...user, revision: entry.revision })))
 		.sort((a, b) => a.instanceName.localeCompare(b.instanceName) || a.revision - b.revision)
+})
+
+const deleteNoticeMessage = computed(() => {
+	const descriptor = modpackLayerErrorMessage(deleteNotice.value?.code ?? null)
+	return descriptor ? formatMessage(descriptor) : ''
 })
 
 const header = computed(() => {
@@ -248,6 +256,7 @@ function reset() {
 	pendingDelete.value = null
 	submitting.value = false
 	runningError.value = null
+	deleteNotice.value = null
 }
 
 /** Opens the list of modpacks kept by the app. */
@@ -304,6 +313,28 @@ async function exportFile(pack: LocalModpackSummary, revision?: number) {
 	}
 }
 
+function fetchRevisions(packId: string): Promise<LocalModpackRevisionSummary[]> {
+	return queryClient.fetchQuery({ ...localModpackRevisionsQueryOptions(packId), staleTime: 0 })
+}
+
+/** Refetches the revisions of an open confirmation so its list of affected instances is current. */
+async function refreshPendingDelete(target: PendingDelete) {
+	try {
+		const revisions = await fetchRevisions(target.pack.id)
+		if (pendingDelete.value !== target) return
+		pendingDelete.value = {
+			...target,
+			revision: target.revision
+				? (revisions.find((entry) => entry.revision === target.revision?.revision) ??
+					target.revision)
+				: null,
+			revisions,
+		}
+	} catch (error) {
+		handleError(toError(error))
+	}
+}
+
 /**
  * Opens the confirmation for deleting a revision, or the whole pack without one. The revisions
  * are fetched again so the list of affected instances is current.
@@ -313,10 +344,7 @@ async function askDelete(pack: LocalModpackSummary, revision: LocalModpackRevisi
 
 	preparingDeleteId.value = pack.id
 	try {
-		const revisions = await queryClient.fetchQuery({
-			...localModpackRevisionsQueryOptions(pack.id),
-			staleTime: 0,
-		})
+		const revisions = await fetchRevisions(pack.id)
 		if (!isOpen.value) return
 
 		pendingDelete.value = {
@@ -327,6 +355,7 @@ async function askDelete(pack: LocalModpackSummary, revision: LocalModpackRevisi
 			revisions,
 		}
 		runningError.value = null
+		deleteNotice.value = null
 		stage.value = 'confirm'
 	} catch (error) {
 		handleError(toError(error))
@@ -340,19 +369,26 @@ function cancelDelete() {
 	stage.value = 'list'
 	pendingDelete.value = null
 	runningError.value = null
+	deleteNotice.value = null
 }
 
 async function confirmDelete() {
 	const target = pendingDelete.value
 	if (!target || submitting.value) return
 
+	const confirmedInstanceIds = [...new Set(affectedUsers.value.map((user) => user.instanceId))]
 	submitting.value = true
 	runningError.value = null
+	deleteNotice.value = null
 	try {
 		if (target.revision === null) {
-			await deleteLocalModpack(target.pack.id)
+			await deleteLocalModpack(target.pack.id, confirmedInstanceIds)
 		} else {
-			await deleteLocalModpackRevision(target.pack.id, target.revision.revision)
+			await deleteLocalModpackRevision(
+				target.pack.id,
+				target.revision.revision,
+				confirmedInstanceIds,
+			)
 		}
 		addNotification({
 			type: 'success',
@@ -370,8 +406,15 @@ async function confirmDelete() {
 		stage.value = 'list'
 		pendingDelete.value = null
 	} catch (error) {
-		if (getAppLibErrorCode(error) === MODPACK_LAYER_ERROR_CODES.localModpackInUseRunning) {
+		const code = getAppLibErrorCode(error)
+		if (code === MODPACK_LAYER_ERROR_CODES.localModpackInUseRunning) {
 			runningError.value = toError(error).message
+		} else if (code === MODPACK_LAYER_ERROR_CODES.localModpackUsersChanged) {
+			deleteNotice.value = { code, detail: null }
+			await refreshPendingDelete(target)
+		} else if (code === MODPACK_LAYER_ERROR_CODES.localModpackDeleteIncomplete) {
+			deleteNotice.value = { code, detail: toError(error).message }
+			await refreshPendingDelete(target)
 		} else {
 			handleError(toError(error))
 		}
@@ -427,6 +470,13 @@ defineExpose({ show, hide })
 				:header="formatMessage(messages.runningHeader)"
 				:body="runningError"
 			/>
+			<Admonition
+				v-if="deleteNotice?.detail"
+				type="critical"
+				:header="deleteNoticeMessage"
+				:body="deleteNotice.detail"
+			/>
+			<Admonition v-else-if="deleteNotice" type="warning" :body="deleteNoticeMessage" />
 			<div v-if="submitting" class="flex items-center gap-2 text-secondary">
 				<SpinnerIcon class="size-5 shrink-0 animate-spin" />
 				<span>{{ formatMessage(messages.deleting) }}</span>

@@ -4,7 +4,8 @@
 //!
 //! A running server keeps these lists in memory and overwrites the files, so
 //! changes go through its console then. A stopped server reads them on the
-//! next start, so the files are edited directly.
+//! next start, so the files are edited directly. A change made while the
+//! server stops is written to the files once it has exited.
 use super::{local_server_dir, properties, read_server_file};
 use crate::ErrorKind;
 use crate::State;
@@ -15,14 +16,21 @@ use md5::{Digest, Md5};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::borrow::Cow;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-/// How long a running server gets to rewrite a list after a console command.
-const CONSOLE_APPLY_TIMEOUT: Duration = Duration::from_secs(3);
-/// How often a list file is checked while waiting for the server.
-const CONSOLE_APPLY_POLL: Duration = Duration::from_millis(100);
+/// How long a running server gets to rewrite a file after a console command.
+pub(super) const CONSOLE_APPLY_TIMEOUT: Duration = Duration::from_secs(3);
+/// How often a file is checked while waiting for the server.
+pub(super) const CONSOLE_APPLY_POLL: Duration = Duration::from_millis(100);
+/// How often a change is routed again when the server starts or stops while
+/// it is applied.
+const MAX_ROUTE_ATTEMPTS: usize = 3;
+/// Longest key accepted for list entries that have no valid player name or
+/// IP, such as entries written by other tools.
+const MAX_LISTED_KEY_CHARS: usize = 64;
 /// How long looking up a player's UUID may take, retries included.
 const PLAYER_LOOKUP_TIMEOUT: Duration = Duration::from_secs(10);
 const MOJANG_PROFILE_URL: &str =
@@ -30,6 +38,8 @@ const MOJANG_PROFILE_URL: &str =
 const MAX_PLAYER_NAME_CHARS: usize = 16;
 const MAX_REASON_CHARS: usize = 256;
 const DEFAULT_BAN_REASON: &str = "Banned by an operator.";
+/// Fullwidth commercial at, which reads like `@` but starts no selector.
+const SELECTOR_SAFE_AT: char = '\u{FF20}';
 const BAN_SOURCE: &str = "Saikinth";
 const BAN_EXPIRES_NEVER: &str = "forever";
 /// Format of `created` in ban files, Java's `yyyy-MM-dd HH:mm:ss Z`.
@@ -38,10 +48,6 @@ const DEFAULT_OP_LEVEL: u8 = 4;
 const OP_LEVELS: std::ops::RangeInclusive<u8> = 1..=4;
 /// Prefix the server hashes a name with to get an offline player's UUID.
 const OFFLINE_PLAYER_PREFIX: &str = "OfflinePlayer:";
-
-/// Serializes direct edits of the list files.
-static ACCESS_LIST_WRITES: tokio::sync::Mutex<()> =
-    tokio::sync::Mutex::const_new(());
 
 /// Every access list of a server.
 #[derive(Serialize, Clone, Debug)]
@@ -135,8 +141,9 @@ pub struct AccessListAdd {
     pub reason: Option<String>,
 }
 
-/// Removes a player or IP from a list. `key` is the player name, or the IP
-/// for `banned_ips`.
+/// Removes a player or IP from a list. `key` is the player name or UUID, or
+/// the IP for `banned_ips`. Entries without a valid player name or IP, as
+/// other tools may write them, are matched by their UUID or stored value.
 #[derive(Deserialize, Clone, Debug)]
 pub struct AccessListRemove {
     pub kind: AccessListKind,
@@ -185,16 +192,16 @@ fn log_failure(error: &crate::Error) {
 
 /// One change to one list, with its input validated so that it is safe to
 /// send to the server console.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum Change {
     Whitelist(PlayerName),
-    Unwhitelist(PlayerName),
+    Unwhitelist(PlayerKey),
     Op { name: PlayerName, level: u8 },
-    Deop(PlayerName),
+    Deop(PlayerKey),
     Ban { name: PlayerName, reason: String },
-    Pardon(PlayerName),
+    Pardon(PlayerKey),
     BanIp { ip: IpAddr, reason: String },
-    PardonIp(IpAddr),
+    PardonIp(IpKey),
 }
 
 impl Change {
@@ -205,11 +212,10 @@ impl Change {
             AccessListKind::Ops => {
                 let level = entry.level.unwrap_or(DEFAULT_OP_LEVEL);
                 if !OP_LEVELS.contains(&level) {
-                    bail!(ErrorKind::InputError(format!(
-                        "operator level must be between {} and {}",
-                        OP_LEVELS.start(),
-                        OP_LEVELS.end()
-                    )));
+                    bail!(ErrorKind::InvalidOpLevel {
+                        min: *OP_LEVELS.start(),
+                        max: *OP_LEVELS.end(),
+                    });
                 }
                 Self::Op {
                     name: name()?,
@@ -230,13 +236,15 @@ impl Change {
     fn from_remove(entry: AccessListRemove) -> crate::Result<Self> {
         Ok(match entry.kind {
             AccessListKind::Whitelist => {
-                Self::Unwhitelist(PlayerName::parse(&entry.key)?)
+                Self::Unwhitelist(PlayerKey::parse(&entry.key)?)
             }
-            AccessListKind::Ops => Self::Deop(PlayerName::parse(&entry.key)?),
+            AccessListKind::Ops => Self::Deop(PlayerKey::parse(&entry.key)?),
             AccessListKind::BannedPlayers => {
-                Self::Pardon(PlayerName::parse(&entry.key)?)
+                Self::Pardon(PlayerKey::parse(&entry.key)?)
             }
-            AccessListKind::BannedIps => Self::PardonIp(parse_ip(&entry.key)?),
+            AccessListKind::BannedIps => {
+                Self::PardonIp(IpKey::parse(&entry.key)?)
+            }
         })
     }
 
@@ -267,23 +275,25 @@ impl Change {
 
     /// The vanilla console command making this change. The console cannot
     /// set an operator level, so `op` grants the server's default level.
+    /// Listed keys are written as given; [`AccessFiles::console_change`]
+    /// turns them into player names first.
     fn console_command(&self) -> String {
         match self {
             Self::Whitelist(name) => format!("whitelist add {}", name.0),
-            Self::Unwhitelist(name) => format!("whitelist remove {}", name.0),
+            Self::Unwhitelist(key) => format!("whitelist remove {key}"),
             Self::Op { name, .. } => format!("op {}", name.0),
-            Self::Deop(name) => format!("deop {}", name.0),
+            Self::Deop(key) => format!("deop {key}"),
             Self::Ban { name, reason } => format!("ban {} {reason}", name.0),
-            Self::Pardon(name) => format!("pardon {}", name.0),
+            Self::Pardon(key) => format!("pardon {key}"),
             Self::BanIp { ip, reason } => format!("ban-ip {ip} {reason}"),
-            Self::PardonIp(ip) => format!("pardon-ip {ip}"),
+            Self::PardonIp(key) => format!("pardon-ip {key}"),
         }
     }
 }
 
 /// A name that is valid for a Minecraft account: 1 to 16 ASCII letters,
 /// digits or underscores.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct PlayerName(String);
 
 impl PlayerName {
@@ -305,6 +315,118 @@ impl PlayerName {
     }
 }
 
+/// The key of an entry that has no valid player name or IP: its UUID or
+/// stored value. One token without whitespace, control characters or `@`,
+/// so it can't add console arguments or become a selector.
+#[derive(Clone, Debug)]
+struct ListedKey(String);
+
+impl ListedKey {
+    fn parse(key: &str) -> Option<Self> {
+        let key = key.trim();
+        (!key.is_empty()
+            && key.chars().count() <= MAX_LISTED_KEY_CHARS
+            && !key.chars().any(|character| {
+                character.is_whitespace()
+                    || character.is_control()
+                    || character == '@'
+            }))
+        .then(|| Self(key.to_string()))
+    }
+
+    fn matches_player(&self, uuid: &str, name: &str) -> bool {
+        let same_uuid = match (
+            uuid::Uuid::try_parse(&self.0),
+            uuid::Uuid::try_parse(uuid.trim()),
+        ) {
+            (Ok(key), Ok(uuid)) => key == uuid,
+            (Ok(_) | Err(_), Ok(_) | Err(_)) => {
+                self.0.eq_ignore_ascii_case(uuid.trim())
+            }
+        };
+        same_uuid || self.0.eq_ignore_ascii_case(name.trim())
+    }
+}
+
+/// A player to remove from a list.
+#[derive(Clone, Debug)]
+enum PlayerKey {
+    Name(PlayerName),
+    Listed(ListedKey),
+}
+
+impl PlayerKey {
+    fn parse(key: &str) -> crate::Result<Self> {
+        match PlayerName::parse(key) {
+            Ok(name) => Ok(Self::Name(name)),
+            Err(error) => ListedKey::parse(key).map(Self::Listed).ok_or(error),
+        }
+    }
+
+    fn matches(&self, uuid: &str, name: &str) -> bool {
+        match self {
+            Self::Name(player) => player.matches(name),
+            Self::Listed(key) => key.matches_player(uuid, name),
+        }
+    }
+}
+
+impl std::fmt::Display for PlayerKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Name(name) => f.write_str(&name.0),
+            Self::Listed(key) => f.write_str(&key.0),
+        }
+    }
+}
+
+/// An IP to remove from `banned_ips`.
+#[derive(Clone, Debug)]
+enum IpKey {
+    Ip(IpAddr),
+    Listed(ListedKey),
+}
+
+impl IpKey {
+    fn parse(key: &str) -> crate::Result<Self> {
+        match parse_ip(key) {
+            Ok(ip) => Ok(Self::Ip(ip)),
+            Err(error) => ListedKey::parse(key).map(Self::Listed).ok_or(error),
+        }
+    }
+
+    fn matches(&self, listed: &str) -> bool {
+        match self {
+            Self::Ip(ip) => same_ip(*ip, listed),
+            Self::Listed(key) => key.0 == listed.trim(),
+        }
+    }
+}
+
+impl std::fmt::Display for IpKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Ip(ip) => ip.fmt(f),
+            Self::Listed(key) => f.write_str(&key.0),
+        }
+    }
+}
+
+/// A removal key of a listed entry, as the console can address it: the
+/// entry's player name when it has a valid one.
+fn listed_player<'a>(
+    key: &PlayerKey,
+    mut entries: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Option<PlayerKey> {
+    match key {
+        PlayerKey::Name(_) => Some(key.clone()),
+        PlayerKey::Listed(listed) => entries
+            .find(|(uuid, name)| listed.matches_player(uuid, name))
+            .and_then(|(_, name)| PlayerName::parse(name).ok())
+            .map(PlayerKey::Name),
+    }
+}
+
 fn parse_ip(ip: &str) -> crate::Result<IpAddr> {
     ip.trim().parse().map_err(|_| ErrorKind::InvalidIp.into())
 }
@@ -317,12 +439,18 @@ fn same_ip(ip: IpAddr, listed: &str) -> bool {
 }
 
 /// Drops control characters and newlines and caps the length, so that the
-/// reason stays one console line. Empty reasons become the server's default.
+/// reason stays one console line. `@` becomes [`SELECTOR_SAFE_AT`], so the
+/// console's `ban` / `ban-ip` do not expand `@a` / `@e` selectors and both
+/// routes store the same text. Empty reasons become the server's default.
 fn sanitize_reason(reason: Option<&str>) -> String {
     let reason = reason
         .unwrap_or_default()
         .chars()
         .filter(|character| !character.is_control())
+        .map(|character| match character {
+            '@' => SELECTOR_SAFE_AT,
+            character => character,
+        })
         .take(MAX_REASON_CHARS)
         .collect::<String>();
     match reason.trim() {
@@ -337,63 +465,94 @@ async fn apply(
 ) -> crate::Result<LocalServerAccessLists> {
     let state = State::get().await?;
     let server_dir = local_server_dir(instance_id, &state).await?;
+    let servers = &state.local_servers;
+    let mut profile = None;
 
-    if state.local_servers.is_active(instance_id) {
-        tracing::info!(
-            route = "console",
-            "changing local server access list..."
-        );
-        match apply_through_console(
+    for _ in 0..MAX_ROUTE_ATTEMPTS {
+        if servers.is_active(instance_id) && !servers.is_stopping(instance_id) {
+            tracing::info!(
+                route = "console",
+                "changing local server access list..."
+            );
+            if let Some(lists) = apply_through_console(
+                instance_id,
+                server_dir.clone(),
+                change,
+                &state,
+            )
+            .await?
+            {
+                tracing::info!(
+                    pending = lists.pending,
+                    "local server access list changed."
+                );
+                return Ok(lists);
+            }
+        }
+
+        if !servers.wait_stopped(instance_id).await {
+            bail!(ErrorKind::LauncherError(
+                "the server did not stop in time; the change was not saved"
+                    .to_string()
+            ));
+        }
+        tracing::info!(route = "file", "changing local server access list...");
+        if let Some(files) = apply_to_files(
             instance_id,
             server_dir.clone(),
             change,
+            &mut profile,
             &state,
         )
-        .await
+        .await?
         {
-            Err(error)
-                if crate::error::error_kinds(&error).any(|kind| {
-                    matches!(kind, ErrorKind::LocalServerNotRunning)
-                }) => {}
-            result => {
-                if let Ok(lists) = &result {
-                    tracing::info!(
-                        pending = lists.pending,
-                        "local server access list changed."
-                    );
-                }
-                return result;
-            }
+            tracing::info!(
+                pending = false,
+                "local server access list changed."
+            );
+            return Ok(files.into_lists(false));
         }
     }
-
-    tracing::info!(route = "file", "changing local server access list...");
-    let lists = apply_to_files(server_dir, change, &state)
-        .await?
-        .into_lists(false);
-    tracing::info!(pending = false, "local server access list changed.");
-    Ok(lists)
+    Err(anyhow!(
+        "the server kept starting and stopping while its access list was changed"
+    ))
 }
 
 /// Sends the change to the running server and waits for it to save the
 /// list. When it does not in time, the lists are returned as `pending`.
+/// `None` when the server stopped or began stopping before saving it, so
+/// the change has to go to the files.
 async fn apply_through_console(
     instance_id: &str,
     server_dir: PathBuf,
     change: &Change,
     state: &State,
-) -> crate::Result<LocalServerAccessLists> {
+) -> crate::Result<Option<LocalServerAccessLists>> {
     let files = AccessFiles::read(server_dir.clone()).await?;
     if files.is_applied(change) {
-        return Ok(files.into_lists(false));
+        return Ok(Some(files.into_lists(false)));
     }
+    let Some(console_change) = files.console_change(change) else {
+        bail!(ErrorKind::LocalServerAlreadyRunning);
+    };
 
     let path = server_dir.join(change.kind().file_name());
     let before = fingerprint(&path).await;
-    state
+    match state
         .local_servers
-        .send_command(instance_id, &change.console_command())
-        .await?;
+        .send_command(instance_id, &console_change.console_command())
+        .await
+    {
+        Ok(()) => {}
+        Err(error)
+            if crate::error::error_kinds(&error).any(|kind| {
+                matches!(kind, ErrorKind::LocalServerNotRunning)
+            }) =>
+        {
+            return Ok(None);
+        }
+        Err(error) => return Err(error),
+    }
 
     let deadline = Instant::now() + CONSOLE_APPLY_TIMEOUT;
     let mut last_seen = before;
@@ -402,7 +561,7 @@ async fn apply_through_console(
         let current = fingerprint(&path).await;
         if current != before && current == last_seen {
             match AccessFiles::read(server_dir.clone()).await {
-                Ok(files) => return Ok(files.into_lists(false)),
+                Ok(files) => return Ok(Some(files.into_lists(false))),
                 Err(error) => tracing::debug!(
                     error_kind = crate::error_code(&error),
                     %error,
@@ -413,45 +572,59 @@ async fn apply_through_console(
         last_seen = current;
     }
 
+    if !state.local_servers.is_active(instance_id)
+        || state.local_servers.is_stopping(instance_id)
+    {
+        return Ok(None);
+    }
     tracing::warn!(
-        error_kind = "timeout",
+        error_kind = "launcher_error",
         timeout_ms = CONSOLE_APPLY_TIMEOUT.as_millis() as u64,
         "local server did not save the access list in time."
     );
-    Ok(AccessFiles::read(server_dir).await?.into_lists(true))
+    Ok(Some(AccessFiles::read(server_dir).await?.into_lists(true)))
 }
 
-/// Last modification and size of a list file, `None` while it is missing.
-async fn fingerprint(path: &Path) -> Option<(Option<SystemTime>, u64)> {
+/// Last modification and size of a file, `None` while it is missing.
+pub(super) async fn fingerprint(
+    path: &Path,
+) -> Option<(Option<SystemTime>, u64)> {
     tokio::fs::symlink_metadata(path)
         .await
         .ok()
         .map(|metadata| (metadata.modified().ok(), metadata.len()))
 }
 
-/// Edits the list file of a stopped server.
+/// Edits the list file of a stopped server. An added player is looked up
+/// once into `profile`, which is kept across attempts. `None` when the
+/// server started meanwhile, so the change has to go through its console.
 async fn apply_to_files(
+    instance_id: &str,
     server_dir: PathBuf,
     change: &Change,
+    profile: &mut Option<Profile>,
     state: &State,
-) -> crate::Result<AccessFiles> {
+) -> crate::Result<Option<AccessFiles>> {
     let files = AccessFiles::read(server_dir.clone()).await?;
     if files.is_applied(change) {
-        return Ok(files);
+        return Ok(Some(files));
     }
-    let profile = match change.added_player() {
-        Some(name) => {
-            Some(resolve_player(name, server_dir.clone(), state).await?)
-        }
-        None => None,
-    };
+    if profile.is_none()
+        && let Some(name) = change.added_player()
+    {
+        *profile = Some(resolve_player(name, server_dir.clone(), state).await?);
+    }
 
-    let _guard = ACCESS_LIST_WRITES.lock().await;
+    let Some(_guard) =
+        state.local_servers.lock_files_if_stopped(instance_id).await
+    else {
+        return Ok(None);
+    };
     let mut files = AccessFiles::read(server_dir.clone()).await?;
-    if files.apply(change, profile)? {
+    if files.apply(change, profile.take())? {
         files.write(&server_dir, change.kind(), state).await?;
     }
-    Ok(files)
+    Ok(Some(files))
 }
 
 /// A player's account as stored in the list files.
@@ -670,30 +843,77 @@ impl AccessFiles {
             Change::Whitelist(name) => {
                 self.whitelist.iter().any(|entry| name.matches(&entry.name))
             }
-            Change::Unwhitelist(name) => {
-                !self.whitelist.iter().any(|entry| name.matches(&entry.name))
-            }
+            Change::Unwhitelist(key) => !self
+                .whitelist
+                .iter()
+                .any(|entry| key.matches(&entry.uuid, &entry.name)),
             Change::Op { name, .. } => {
                 self.ops.iter().any(|entry| name.matches(&entry.name))
             }
-            Change::Deop(name) => {
-                !self.ops.iter().any(|entry| name.matches(&entry.name))
-            }
+            Change::Deop(key) => !self
+                .ops
+                .iter()
+                .any(|entry| key.matches(&entry.uuid, &entry.name)),
             Change::Ban { name, .. } => self
                 .banned_players
                 .iter()
                 .any(|entry| name.matches(&entry.name)),
-            Change::Pardon(name) => !self
+            Change::Pardon(key) => !self
                 .banned_players
                 .iter()
-                .any(|entry| name.matches(&entry.name)),
+                .any(|entry| key.matches(&entry.uuid, &entry.name)),
             Change::BanIp { ip, .. } => {
                 self.banned_ips.iter().any(|entry| same_ip(*ip, &entry.ip))
             }
-            Change::PardonIp(ip) => {
-                !self.banned_ips.iter().any(|entry| same_ip(*ip, &entry.ip))
+            Change::PardonIp(key) => {
+                !self.banned_ips.iter().any(|entry| key.matches(&entry.ip))
             }
         }
+    }
+
+    /// The change as the console can make it: a removal keyed by a listed
+    /// entry's UUID or stored name uses that entry's player name. `None`
+    /// when the entry has no valid player name, or for a banned value that
+    /// is not an IP.
+    fn console_change<'a>(
+        &self,
+        change: &'a Change,
+    ) -> Option<Cow<'a, Change>> {
+        Some(match change {
+            Change::Unwhitelist(key @ PlayerKey::Listed(_)) => {
+                Cow::Owned(Change::Unwhitelist(listed_player(
+                    key,
+                    self.whitelist.iter().map(|entry| {
+                        (entry.uuid.as_str(), entry.name.as_str())
+                    }),
+                )?))
+            }
+            Change::Deop(key @ PlayerKey::Listed(_)) => {
+                Cow::Owned(Change::Deop(listed_player(
+                    key,
+                    self.ops.iter().map(|entry| {
+                        (entry.uuid.as_str(), entry.name.as_str())
+                    }),
+                )?))
+            }
+            Change::Pardon(key @ PlayerKey::Listed(_)) => {
+                Cow::Owned(Change::Pardon(listed_player(
+                    key,
+                    self.banned_players.iter().map(|entry| {
+                        (entry.uuid.as_str(), entry.name.as_str())
+                    }),
+                )?))
+            }
+            Change::PardonIp(IpKey::Listed(_)) => return None,
+            Change::Whitelist(_)
+            | Change::Unwhitelist(PlayerKey::Name(_))
+            | Change::Op { .. }
+            | Change::Deop(PlayerKey::Name(_))
+            | Change::Ban { .. }
+            | Change::Pardon(PlayerKey::Name(_))
+            | Change::BanIp { .. }
+            | Change::PardonIp(IpKey::Ip(_)) => Cow::Borrowed(change),
+        })
     }
 
     /// Applies the change, with `profile` resolved for added players.
@@ -779,22 +999,22 @@ impl AccessFiles {
                 }
                 new
             }
-            Change::Unwhitelist(name) => {
+            Change::Unwhitelist(key) => {
                 remove_where(&mut self.whitelist, |entry| {
-                    name.matches(&entry.name)
+                    key.matches(&entry.uuid, &entry.name)
                 })
             }
-            Change::Deop(name) => {
-                remove_where(&mut self.ops, |entry| name.matches(&entry.name))
-            }
-            Change::Pardon(name) => {
+            Change::Deop(key) => remove_where(&mut self.ops, |entry| {
+                key.matches(&entry.uuid, &entry.name)
+            }),
+            Change::Pardon(key) => {
                 remove_where(&mut self.banned_players, |entry| {
-                    name.matches(&entry.name)
+                    key.matches(&entry.uuid, &entry.name)
                 })
             }
-            Change::PardonIp(ip) => {
+            Change::PardonIp(key) => {
                 remove_where(&mut self.banned_ips, |entry| {
-                    same_ip(*ip, &entry.ip)
+                    key.matches(&entry.ip)
                 })
             }
         })

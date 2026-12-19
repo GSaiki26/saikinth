@@ -678,8 +678,12 @@ async fn shared_modpack_toggles(
             .into_iter()
             .map(|file| (file.id.clone(), file))
             .collect::<HashMap<_, _>>();
+    let layer_paths = modpack_layer_paths(&metadata.instance.id, state).await?;
     let mut changes = SharedModpackChanges::default();
     for inherited in inherited {
+        if is_layer_path(&layer_paths, &inherited.relative_path) {
+            continue;
+        }
         let overridden = data.external_files.iter().any(|file| {
             ProjectType::from_name(&file.file_type).is_some_and(|kind| {
                 inherited.relative_path
@@ -1150,26 +1154,11 @@ async fn modpack_layer_paths(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<HashSet<String>> {
-    let (layers, declared) = tokio::try_join!(
-        crate::api::instance::modpack_layers::list_layers(
-            instance_id,
-            &state.pool
-        ),
-        crate::api::instance::modpack_layers::list_declared_files(
-            instance_id,
-            &state.pool
-        ),
-    )?;
-    let upper_layers = layers
-        .into_iter()
-        .filter(|layer| layer.position > 0)
-        .map(|layer| layer.id)
-        .collect::<HashSet<_>>();
-    Ok(declared
-        .into_iter()
-        .filter(|(layer_id, _)| upper_layers.contains(layer_id))
-        .map(|(_, file)| file.relative_path)
-        .collect())
+    crate::api::instance::modpack_layers::upper_layer_paths(
+        instance_id,
+        &state.pool,
+    )
+    .await
 }
 
 fn is_layer_path(layer_paths: &HashSet<String>, path: &str) -> bool {

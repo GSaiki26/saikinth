@@ -3,7 +3,7 @@
 use super::declarations::fetch_modrinth_pack;
 use super::plan::{
     ArchiveRef, Diff, Existing, FileAction, InstallSource, LayerImport,
-    canonical, hash_file, hash_instance_file,
+    PackLayerSource, canonical, hash_file, hash_instance_file,
 };
 use super::storage::{self, ModpackLayer};
 use crate::State;
@@ -11,7 +11,7 @@ use crate::install::{
     DisabledClientOnlyContent, InstallPhaseDetails, InstallPhaseId,
     InstallProgress, InstallProgressReporter,
 };
-use crate::pack::install_from::{PackFileHash, PackFormat};
+use crate::pack::install_from::{CreatePackFile, PackFileHash, PackFormat};
 use crate::pack::install_mrpack::{
     MrpackZipReader, PackSide, ParsedPack, read_pack,
 };
@@ -61,6 +61,7 @@ impl OtherArchives {
                 local_modpack_id,
                 revision,
             } => format!("local:{local_modpack_id}:{revision}"),
+            ArchiveRef::File { layer_id } => format!("file:{layer_id}"),
         };
         if !self.packs.contains_key(&key) {
             let file = match archive {
@@ -79,6 +80,9 @@ impl OtherArchives {
                     .await?
                     .archive
                 }
+                ArchiveRef::File { layer_id } => {
+                    file_layer_archive(layer_id, state).await?
+                }
                 ArchiveRef::Subject => return Ok(None),
             };
             let parsed = read_pack(&file, side).await?;
@@ -93,6 +97,33 @@ impl OtherArchives {
     }
 }
 
+/// The stored archive of a layer imported from a pack file.
+async fn file_layer_archive(
+    layer_id: &str,
+    state: &State,
+) -> crate::Result<CreatePackFile> {
+    let sha512 = crate::state::content_store::retained_blobs(
+        &state.pool,
+        storage::LAYER_ARCHIVE_OWNER_KIND,
+        layer_id,
+    )
+    .await?
+    .into_iter()
+    .next();
+    let stored = match sha512 {
+        Some(sha512) => state.content_store.lookup(Some(&sha512), None).await?,
+        None => None,
+    }
+    .ok_or_else(|| {
+        crate::ErrorKind::ContentStoreError(format!(
+            "the archive of modpack layer {layer_id} is missing or damaged"
+        ))
+    })?;
+    Ok(CreatePackFile::Downloaded(
+        DownloadedFile::from_stored_file(stored, true),
+    ))
+}
+
 /// What an install action downloads.
 struct Download {
     action: usize,
@@ -104,11 +135,15 @@ struct Download {
 
 /// Applies file actions. Every action is checked against the instance
 /// before anything changes; a file that changed since planning fails the
-/// whole change with `modpack_plan_expired`.
+/// whole change with `modpack_plan_expired`. `servers_layer` is the layer
+/// whose modpack servers [`FileAction::MergeServers`] replaces, `None` for
+/// layer 0.
+#[expect(clippy::too_many_arguments)]
 pub(crate) async fn apply_actions(
     instance_id: &str,
     actions: &[FileAction],
     mut subject: Option<SubjectArchive<'_>>,
+    servers_layer: Option<&str>,
     dependent_on: Option<&str>,
     reporter: &InstallProgressReporter,
     details: &InstallPhaseDetails,
@@ -140,12 +175,12 @@ pub(crate) async fn apply_actions(
                     ArchiveRef::Subject => {
                         subject.as_ref().map(|subject| subject.pack)
                     }
-                    ArchiveRef::Modrinth { .. } | ArchiveRef::Local { .. } => {
-                        others
-                            .get(archive, side, state)
-                            .await?
-                            .map(|parsed| &parsed.pack)
-                    }
+                    ArchiveRef::Modrinth { .. }
+                    | ArchiveRef::Local { .. }
+                    | ArchiveRef::File { .. } => others
+                        .get(archive, side, state)
+                        .await?
+                        .map(|parsed| &parsed.pack),
                 };
                 pack.and_then(|pack| {
                     pack.files.iter().find(|file| file.path.as_str() == path)
@@ -300,7 +335,8 @@ pub(crate) async fn apply_actions(
                             InstallSource::PackFile {
                                 archive:
                                     archive @ (ArchiveRef::Modrinth { .. }
-                                    | ArchiveRef::Local { .. }),
+                                    | ArchiveRef::Local { .. }
+                                    | ArchiveRef::File { .. }),
                             } => others
                                 .get(archive, side, state)
                                 .await?
@@ -338,24 +374,27 @@ pub(crate) async fn apply_actions(
                 }
             }
             FileAction::MergeServers { path } => {
-                let Some(subject) = subject.as_mut() else {
-                    continue;
-                };
-                let entry = crate::pack::install_mrpack::side_override_entries(
-                    subject.reader,
-                    side,
-                )
-                .into_iter()
-                .rfind(|entry| entry.relative_path == *path);
-                if let Some(entry) = entry {
-                    let bytes =
-                        subject.reader.read_entry_to_bytes(entry.index).await?;
-                    crate::api::instance::synced_servers::merge_modpack_servers(
-                        instance_id,
-                        bytes,
+                let entry = subject.as_mut().and_then(|subject| {
+                    crate::pack::install_mrpack::side_override_entries(
+                        subject.reader,
+                        side,
                     )
-                    .await?;
-                }
+                    .into_iter()
+                    .rfind(|entry| entry.relative_path == *path)
+                    .map(|entry| (subject, entry.index))
+                });
+                let bytes = match entry {
+                    Some((subject, index)) => {
+                        Some(subject.reader.read_entry_to_bytes(index).await?)
+                    }
+                    None => None,
+                };
+                crate::api::instance::synced_servers::merge_modpack_servers(
+                    instance_id,
+                    servers_layer,
+                    bytes,
+                )
+                .await?;
             }
         }
         reporter
@@ -681,16 +720,70 @@ pub(crate) async fn finish_import(
             &state.pool,
         )
         .await?;
-        write_resolutions(instance_id, &import.diff, None, state).await
+        write_resolutions(instance_id, &import.diff, state).await
     } else {
-        write_resolutions(
+        let archive = store_file_archive(import, state).await?;
+        let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
+        storage::insert_layer(
             instance_id,
-            &import.diff,
-            Some((&import.layer, import.declarations.as_slice())),
-            state,
+            &import.layer,
+            &import.declarations,
+            &mut tx,
         )
-        .await
+        .await?;
+        if let Some(archive) = &archive {
+            state
+                .content_store
+                .retain_in_transaction(
+                    &mut tx,
+                    storage::LAYER_ARCHIVE_OWNER_KIND,
+                    &import.layer.id,
+                    &archive.metadata.sha512,
+                )
+                .await?;
+        }
+        write_resolutions_in(instance_id, &import.diff, &mut tx).await?;
+        tx.commit().await?;
+        Ok(())
     }
+}
+
+/// Stores the pack file a layer is imported from, so its overrides can be
+/// restored from it later like those of other layers. `None` for other
+/// sources, and when the file changed since it was applied or cannot be
+/// stored; the layer then works as before, without restorable overrides.
+async fn store_file_archive(
+    import: &LayerImport,
+    state: &State,
+) -> crate::Result<Option<crate::state::content_store::StoredFileHandle>> {
+    let PackLayerSource::File { path } = &import.source else {
+        return Ok(None);
+    };
+    let stored = match state.content_store.store_file(path).await {
+        Ok(stored) => stored,
+        Err(error) => {
+            tracing::warn!(
+                plan_id = %import.plan_id,
+                error_kind = crate::error_code(&error),
+                error = %format!("{error:#}"),
+                "modpack layer archive could not be kept."
+            );
+            return Ok(None);
+        }
+    };
+    if !stored
+        .metadata
+        .sha512
+        .eq_ignore_ascii_case(&import.source_sha512)
+    {
+        tracing::warn!(
+            plan_id = %import.plan_id,
+            error_kind = "hash_error",
+            "modpack layer file changed since it was applied, archive not kept."
+        );
+        return Ok(None);
+    }
+    Ok(Some(stored))
 }
 
 /// Records an applied update: the layer's new version or revision, its
@@ -723,12 +816,14 @@ pub(crate) async fn finish_update(
 /// Records a removed layer. Layer 0 is removed by unlinking the instance's
 /// modpack, which the link mirror turns into deleting the layer.
 /// Files of the layer no other layer declares, `released_paths`, become
-/// local content.
+/// local content. `attention_layers`, remaining layers with a collision that
+/// kept its current version, are flagged in the same transaction.
 pub(crate) async fn finish_remove(
     instance_id: &str,
     content_set_id: &str,
     layer: &ModpackLayer,
     released_paths: &[String],
+    attention_layers: &[String],
     diff: &Diff,
     state: &State,
 ) -> crate::Result<()> {
@@ -757,6 +852,14 @@ pub(crate) async fn finish_remove(
     .await?;
     storage::delete_layer(instance_id, &layer.id, &mut tx).await?;
     write_resolutions_in(instance_id, diff, &mut tx).await?;
+    for layer_id in attention_layers {
+        storage::set_sync_status(
+            layer_id,
+            storage::LayerSyncStatus::NeedsAttention,
+            &mut *tx,
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(())
 }
@@ -769,9 +872,10 @@ pub(crate) async fn finish_layer_zero_update(
     needs_attention: bool,
     state: &State,
 ) -> crate::Result<()> {
-    write_resolutions(instance_id, diff, None, state).await?;
+    let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
+    write_resolutions_in(instance_id, diff, &mut tx).await?;
     if needs_attention
-        && let Some(layer) = super::list_layers(instance_id, &state.pool)
+        && let Some(layer) = super::list_layers(instance_id, &mut *tx)
             .await?
             .into_iter()
             .find(|layer| layer.position == 0)
@@ -779,24 +883,20 @@ pub(crate) async fn finish_layer_zero_update(
         storage::set_sync_status(
             &layer.id,
             storage::LayerSyncStatus::NeedsAttention,
-            &state.pool,
+            &mut *tx,
         )
         .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 
 async fn write_resolutions(
     instance_id: &str,
     diff: &Diff,
-    new_layer: Option<(&storage::NewLayer, &[storage::DeclaredFile])>,
     state: &State,
 ) -> crate::Result<()> {
     let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
-    if let Some((layer, declarations)) = new_layer {
-        storage::insert_layer(instance_id, layer, declarations, &mut tx)
-            .await?;
-    }
     write_resolutions_in(instance_id, diff, &mut tx).await?;
     tx.commit().await?;
     Ok(())

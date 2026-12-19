@@ -211,6 +211,10 @@ impl State {
                 }
                 crate::api::instance::modpack_layers::check_all_updates(state)
                     .await;
+                crate::api::instance::modpack_layers::release_orphaned_archives(
+                    state,
+                )
+                .await;
                 if let Err(error) =
                     CachedEntry::purge_long_expired(&state.pool).await
                 {

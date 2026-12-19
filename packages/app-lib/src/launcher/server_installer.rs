@@ -291,7 +291,7 @@ async fn run_installer_process(
     if outcome.is_err() {
         if let Err(error) = child.start_kill() {
             tracing::warn!(
-                error_kind = "process_error",
+                error_kind = "local_server_installer_failed",
                 %error,
                 "killing server installer failed."
             );
@@ -301,7 +301,7 @@ async fn run_installer_process(
             .is_err()
         {
             tracing::warn!(
-                error_kind = "timeout",
+                error_kind = "local_server_installer_failed",
                 "killed server installer did not exit."
             );
         }
@@ -313,7 +313,7 @@ async fn run_installer_process(
         {
             reader.abort();
             tracing::warn!(
-                error_kind = "timeout",
+                error_kind = "local_server_installer_failed",
                 "server installer output did not finish."
             );
         }

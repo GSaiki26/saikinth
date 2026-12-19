@@ -7364,6 +7364,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Результати пошуку"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Близько {percentage}% Saikinth App доступно цією мовою."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "Підтримується на {percentage}%"
   },

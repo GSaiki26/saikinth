@@ -138,7 +138,7 @@ async fn check_instance(
                 tracing::warn!(
                     layer_id = %layer.id,
                     timeout_s = CHECK_TIMEOUT.as_secs(),
-                    error_kind = "timeout",
+                    error_kind = "network_error",
                     "modpack layer update check failed."
                 );
             }

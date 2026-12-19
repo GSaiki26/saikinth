@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ascunde nametag-ul"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimizează aplicația Saikinth atunci când Minecraft pornește."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimizează aplicația"
   },
@@ -211,6 +214,9 @@
   },
   "app.behavior-settings.hidden-instances.not-installed": {
     "message": "Nu este instalat"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Afișează aplicația Saikinth în prim-plan la închiderea Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Reactivează aplicația Modrinth la închiderea Minecraft"
@@ -473,8 +479,14 @@
   "app.home.jump-back-in.title": {
     "message": "Dă-i drumul!"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Trebuie să efectuați o actualizare pentru a putea utiliza serviciul Modrinth Hosting prin intermediul aplicației Saikinth"
+  },
   "app.hosting.update-required.download": {
     "message": "Descărcați pentru a actualiza"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Este necesară actualizarea aplicației Saikinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Descărcarea conținutului"
@@ -781,6 +793,12 @@
   },
   "app.settings.tabs.privacy": {
     "message": "Confidențialitate"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Aplicația Saikinth v{version} a terminat descărcarea. Reîncărcați pentru a actualiza acum sau automat când închideți aplicația Saikinth."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Aplicația Saikinth v{version} este disponibil acum! Deoarece sunteți într-o rețea cu contorizare, nu am descărcat-o automat."
   },
   "app.update-popup.changelog": {
     "message": "Jurnalul modificărilor"

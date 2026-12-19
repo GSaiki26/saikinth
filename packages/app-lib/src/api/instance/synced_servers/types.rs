@@ -97,6 +97,9 @@ pub(super) struct LocalServer {
     pub excluded_synced_server_id: Option<String>,
     pub data: NbtCompound,
     pub position: i64,
+    /// For modpack servers, the layer above position 0 whose `servers.dat`
+    /// added it; `None` for layer 0 and other sources.
+    pub modpack_layer_id: Option<String>,
 }
 
 #[derive(Clone)]

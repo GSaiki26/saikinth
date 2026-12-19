@@ -110,8 +110,11 @@ async fn toggle_decorations(b: bool, window: tauri::Window) -> api::Result<()> {
     Ok(())
 }
 
+/// Runs on the main thread, where `restart` skips `RunEvent::ExitRequested`,
+/// so local servers are stopped here.
 #[tauri::command]
 fn restart_app(app: tauri::AppHandle) {
+    tauri::async_runtime::block_on(theseus::local_server::stop_all_for_exit());
     app.restart();
 }
 
@@ -379,6 +382,12 @@ fn main() {
             app.run(|app, event| {
                 #[cfg(not(any(feature = "updater", target_os = "macos")))]
                 let _ = app;
+
+                if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {
+                    tauri::async_runtime::block_on(
+                        theseus::local_server::stop_all_for_exit(),
+                    );
+                }
 
                 if matches!(&event, tauri::RunEvent::ExitRequested { .. })
                     && let Err(error) = tauri::async_runtime::block_on(

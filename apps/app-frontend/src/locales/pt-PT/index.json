@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ocultar crachá"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimizar a Saikinth App quando o Minecraft iniciar."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimizar app"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Instâncias ocultas"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Trazer o Saikinth para primeiro plano ao sair do Minecraft."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Reativar a aplicação quando o Minecraft for encerrado"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Entra"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Precisas de atualizar para usar Modrinth Hosting a partir da aplicação Saikinth"
+  },
   "app.hosting.update-required.download": {
     "message": "Transfere para atualizar"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "É necessária uma atualização da aplicação Saikinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Baixando conteúdo"
@@ -1523,6 +1535,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Ativar telemetria"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "O ID de instalação é um identificador gerado aleatoriamente para esta cópia da aplicação Saikinth. Não está associado ao seu nome, e-mail ou conta."
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "ID da instalação"
   },
@@ -1558,6 +1573,9 @@
   },
   "app.settings.resource-management.app-directory.change": {
     "message": "Mudar de diretório"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Onde a aplicação Saikinth armazena instâncias e outros ficheiros."
   },
   "app.settings.resource-management.app-directory.open-in-explorer": {
     "message": "Abrir no Explorador de ficheiros"
@@ -1840,6 +1858,12 @@
   },
   "app.synced-content.delete.resource-pack-description": {
     "message": "Pode remover {count, plural, one {it} other {them}} apenas desta instância ou de todas as instâncias sincronizadas. A remoção de {count, plural, one{it} other {them}} apenas desta instância ativará as substituições, e esta instância deixará de receber as alterações sincronizadas do pacote de recursos."
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} acabou de ser transferida. Recarrega para atualizar agora, ou automaticamente quando fechares a Saikinth App."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} está disponível! Como estás numa rede com tráfego limitado, não a transferimos automaticamente."
   },
   "app.update-popup.changelog": {
     "message": "Lista de alterações"

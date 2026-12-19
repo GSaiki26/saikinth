@@ -25,6 +25,14 @@ const errorMessages = defineMessages({
 		id: 'app.modpack-layers.import-modal.error.conflict-unresolved',
 		defaultMessage: 'Choose a version for every conflict before importing.',
 	},
+	localModpackUsersChanged: {
+		id: 'app.modpack-layers.local-modpacks.delete.error.users-changed',
+		defaultMessage: 'The list of instances using this changed. Check it and confirm again.',
+	},
+	localModpackDeleteIncomplete: {
+		id: 'app.modpack-layers.local-modpacks.delete.error.incomplete',
+		defaultMessage: 'The modpack was removed from only some of its instances',
+	},
 })
 
 const ERROR_MESSAGES: Record<string, MessageDescriptor> = {
@@ -32,6 +40,9 @@ const ERROR_MESSAGES: Record<string, MessageDescriptor> = {
 	[MODPACK_LAYER_ERROR_CODES.selfImport]: errorMessages.selfImport,
 	[MODPACK_LAYER_ERROR_CODES.notAllowed]: errorMessages.notAllowed,
 	[MODPACK_LAYER_ERROR_CODES.conflictUnresolved]: errorMessages.conflictUnresolved,
+	[MODPACK_LAYER_ERROR_CODES.localModpackUsersChanged]: errorMessages.localModpackUsersChanged,
+	[MODPACK_LAYER_ERROR_CODES.localModpackDeleteIncomplete]:
+		errorMessages.localModpackDeleteIncomplete,
 }
 
 /** Message for a modpack layer error code shown inline, or `undefined` for other errors. */

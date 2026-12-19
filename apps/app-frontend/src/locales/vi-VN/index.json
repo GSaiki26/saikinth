@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Ẩn tên người chơi"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Thu nhỏ Ứng dụng Saikinth khi Minecraft khởi động."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Thu nhỏ ứng dụng"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Các phiên được ẩn"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Đưa Ứng dụng Saikinth ra phía trước khi Minecraft thoát."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Đưa ứng dụng ra trước khi Minecraft đóng"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Chơi tiếp"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Bạn cần cập nhật để sử dụng Modrinth Hosting qua Ứng dụng Saikinth"
+  },
   "app.hosting.update-required.download": {
     "message": "Tải xuống để cập nhật"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Yêu cầu cập nhật Ứng dụng Saikinth"
   },
   "app.install.phase.downloading_content": {
     "message": "Đang tải nội dung"
@@ -1559,6 +1571,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Xuất tệp ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1570,6 +1585,9 @@
   },
   "app.screenshots.sort.name": {
     "message": "Tên"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Ứng dụng Saikinth {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Các biến môi trường được thiết lập khi khởi chạy một bản cài đặt."
@@ -1834,6 +1852,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Một số bản cài đặt của bạn không thể dùng cài đặt này"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Cài đặt này được quản lý bởi cài đặt khởi chạy của Saikinth."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Nhập giá trị"
@@ -2846,6 +2867,9 @@
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Các cài đặt này đã được thay đổi ở nơi khác"
   },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Các cài đặt do mod thêm sẽ xuất hiện tại đây sau khi Saikinth tìm thấy chúng trong một bản cài đặt."
+  },
   "app.settings.synced-options.game-settings.description": {
     "message": "Dùng cùng các tùy chọn trò chơi trên các bản cài đặt."
   },
@@ -3239,6 +3263,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Gói tài nguyên đã đồng bộ"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Ứng dụng Saikinth v{version} đã tải xong. Tải lại để cập nhật ngay hoặc ứng dụng sẽ tự cập nhật khi bạn đóng Saikinth."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Ứng dụng Saikinth v{version} hiện đã có sẵn! Vì bạn đang dùng mạng tính phí theo lưu lượng nên chúng tôi không tự động tải xuống."
+  },
   "app.update-popup.changelog": {
     "message": "Nhật ký thay đổi"
   },
@@ -3280,6 +3310,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Nhấn <shortcut>N</shortcut> để tạo nhanh một bản cài đặt"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Chào mừng đến với Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"
