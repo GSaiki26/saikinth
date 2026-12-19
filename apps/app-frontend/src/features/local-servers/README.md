@@ -149,7 +149,7 @@ Tabs are opened by id (`InstanceSettingsTabId`), never by index. Indices shift b
 
 ```ts
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
-import { injectInstancePage } from '@/pages/instance/instance-context'
+import { injectInstancePage } from '@/features/instances/instance-context'
 
 injectInstancePage().openSettings('players')
 
@@ -292,7 +292,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 import { isLocalServer } from '@/features/local-servers/local-server'
-import { instanceListQueryOptions } from '@/pages/instance/query-options'
+import { instanceListQueryOptions } from '@/features/instances/queries'
 
 const instancesQuery = useQuery(instanceListQueryOptions())
 const clientInstances = computed(() => (instancesQuery.data.value ?? []).filter((instance) => !isLocalServer(instance)))

@@ -14,12 +14,12 @@ import ModpackLayerImportModal from '@/features/instances/modpack-layers/import-
 import LocalModpacksModal from '@/features/instances/modpack-layers/local-modpacks-modal.vue'
 import RemoveModpackLayerModal from '@/features/instances/modpack-layers/remove-layer-modal.vue'
 import UpdateModpackLayerModal from '@/features/instances/modpack-layers/update-layer-modal.vue'
+import { instanceDetailQueryOptions, instanceKeys } from '@/features/instances/queries'
 import InstanceSettingsModal from '@/features/instances/settings-modal/index.vue'
 import type { InstanceSettingsTabId } from '@/features/instances/settings-modal/instance-settings-context'
 import { toError } from '@/helpers/errors'
 import { remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
-import { instanceDetailQueryOptions, instanceKeys } from '@/pages/instance/query-options'
 import type { PackLayer } from '@/platform/app-lib/modpack-layers/types'
 
 const { handleError } = injectNotificationManager()

@@ -45,10 +45,6 @@ const messages = defineMessages({
 		id: 'app.export-modal.modpack-name-placeholder',
 		defaultMessage: 'Modpack name',
 	},
-	versionNumberLabel: {
-		id: 'app.export-modal.version-number-label',
-		defaultMessage: 'Version number',
-	},
 	versionNumberPlaceholder: {
 		id: 'app.export-modal.version-number-placeholder',
 		defaultMessage: '1.0.0',
@@ -388,7 +384,7 @@ function normalizeExportPath(path) {
 		:header="formatMessage(messages.header)"
 		scrollable
 		width="46rem"
-		max-width="calc(100vw - 2rem)"
+		max-width="46rem"
 		:on-hide="() => (isOpen = false)"
 	>
 		<div class="flex flex-col gap-4">
@@ -405,7 +401,7 @@ function normalizeExportPath(path) {
 				</div>
 				<div class="labeled_input w-full">
 					<p class="text-contrast font-semibold">
-						{{ formatMessage(messages.versionNumberLabel) }}
+						{{ formatMessage(commonMessages.versionNumberLabel) }}
 					</p>
 					<Input
 						v-model="versionInput"

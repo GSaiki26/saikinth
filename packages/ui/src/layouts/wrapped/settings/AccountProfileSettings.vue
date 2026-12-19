@@ -1,8 +1,7 @@
 <template>
 	<EmptyState
 		v-if="!auth.user.value"
-		type="empty"
-		class="[&>div:last-child]:!mt-6"
+		:icon="CircleUserIcon"
 		:heading="formatMessage(messages.signInRequiredTitle)"
 		:description="formatMessage(messages.signInRequiredDescription)"
 	>
@@ -122,7 +121,7 @@
 				<h2 class="m-0 text-lg font-semibold text-contrast">
 					{{ formatMessage(messages.bioTitle) }}
 				</h2>
-				<Textarea id="bio-field" v-model="profile.bio" :error="!bioValid" />
+				<Textarea id="bio-field" v-model="profile.bio" :error="!bioValid" class="w-full max-w-xl" />
 				<div class="text-secondary" :class="{ 'text-red': !bioValid }">
 					{{ profile.bio.length }}/{{ BIO_MAX_LENGTH }}
 				</div>
@@ -135,7 +134,14 @@
 </template>
 
 <script setup lang="ts">
-import { LogInIcon, RefreshCwIcon, TrashIcon, UploadIcon, UserPenIcon } from '@modrinth/assets'
+import {
+	CircleUserIcon,
+	LogInIcon,
+	RefreshCwIcon,
+	TrashIcon,
+	UploadIcon,
+	UserPenIcon,
+} from '@modrinth/assets'
 import { useDebounceFn } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'

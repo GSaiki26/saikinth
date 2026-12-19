@@ -150,10 +150,7 @@ fn main() {
             .plugin(
                 "onboarding-checklist",
                 InlinedPlugin::new()
-                    .commands(&[
-                        "get_onboarding_checklist",
-                        "skip_create_instance_onboarding",
-                    ])
+                    .commands(&["get_onboarding_checklist"])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,
                     ),
@@ -276,6 +273,13 @@ fn main() {
                         "local_modpack_delete_revision",
                         "local_modpack_delete",
                         "local_modpack_last_selection",
+                        "instance_get_content_list",
+                        "instance_list_content_groups",
+                        "instance_create_content_group",
+                        "instance_rename_content_group",
+                        "instance_delete_content_group",
+                        "instance_set_content_group_order",
+                        "instance_set_content_group_memberships",
                         "instance_get_optimal_jre_key",
                         "instance_get_recommended_java_version",
                         "instance_get_full_path",

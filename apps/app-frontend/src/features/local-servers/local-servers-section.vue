@@ -4,9 +4,9 @@ import { Button, defineMessages, injectNotificationManager, useVIntl } from '@mo
 import { useQuery } from '@tanstack/vue-query'
 import { computed, watch } from 'vue'
 
-import LibrarySection from '@/components/ui/library/index.vue'
+import { instanceListQueryOptions } from '@/features/instances/queries'
+import LibrarySection from '@/features/library/pages/library-page/components/LibrarySection.vue'
 import { toError } from '@/helpers/errors'
-import { instanceListQueryOptions } from '@/pages/instance/query-options'
 
 import { injectLocalServerActions } from './actions-context'
 import { isLocalServer } from './local-server'
@@ -38,6 +38,7 @@ watch(instancesQuery.error, (error) => {
 		<LibrarySection
 			v-if="localServers.length > 0"
 			:instances="localServers"
+			:shared-instances="[]"
 			scope="local-servers"
 		/>
 		<section

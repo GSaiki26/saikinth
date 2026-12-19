@@ -138,6 +138,7 @@ export interface ProjectSearchResult {
 
 export interface ProjectInstallSelection {
 	versionId?: string
+	versionNumber?: string
 	contentType?: 'mod' | 'plugin' | 'datapack'
 	projectId: string
 	title: string

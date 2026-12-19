@@ -2,8 +2,8 @@ import { BellIcon, BellRingIcon, DownloadIcon, TrashIcon, UnlinkIcon } from '@mo
 import {
 	type ButtonMenuOption,
 	defineMessages,
+	type ManagedContent,
 	type ManagedContentAction,
-	type ManagedContentData,
 	type ManagedContentStatus,
 	summarizeManagedContentCounts,
 	type VIntlFormatters,
@@ -103,6 +103,7 @@ interface ModpackLayerCardOptions {
 	onUpdate: (layer: PackLayer) => void
 	onSetFollow: (layer: PackLayer, follow: boolean) => void
 	onRemove: (layer: PackLayer, keepFiles: boolean) => void
+	onView: (layer: PackLayer) => void
 }
 
 function layerStatus(
@@ -216,10 +217,13 @@ function layerOverflowOptions(
 export function modpackLayerCard(
 	layer: PackLayer,
 	options: ModpackLayerCardOptions,
-): ManagedContentData {
+): ManagedContent {
 	const query = { i: options.instanceId }
+	const disabled = options.disabled || layer.syncStatus === 'applying'
 	return {
 		id: layer.id,
+		locked: true,
+		view: () => options.onView(layer),
 		card: {
 			kind: 'modpack',
 			installing: options.installing,
@@ -236,9 +240,7 @@ export function modpackLayerCard(
 					: undefined,
 			canSwitchVersion: false,
 		},
-		disabled: options.disabled || layer.syncStatus === 'applying',
-		disabledText: options.disabledText,
-		hideSettings: true,
+		disabledReason: disabled ? options.disabledText : undefined,
 		overflowOptions: layerOverflowOptions(layer, options),
 		status: layerStatus(layer, options),
 		action: layerAction(layer, options),

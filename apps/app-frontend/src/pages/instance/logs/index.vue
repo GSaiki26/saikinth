@@ -1,6 +1,6 @@
 <template>
-	<div class="flex flex-col gap-4 h-full">
-		<ConsolePageLayout />
+	<div class="flex flex-1 flex-col gap-4">
+		<ConsolePageLayout min-log-height="550px" />
 	</div>
 </template>
 
@@ -16,12 +16,11 @@ import { computed, ref, shallowRef, triggerRef, watch, watchEffect } from 'vue'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { useInstanceConsole } from '@/composables/useInstanceConsole'
+import { injectInstancePage } from '@/features/instances/instance-context'
+import { instanceKeys } from '@/features/instances/queries'
 import { toError } from '@/helpers/errors'
 import { delete_logs_by_filename, get_output_by_filename } from '@/helpers/logs.js'
 import { sendLocalServerCommand } from '@/platform/app-lib/local-servers/commands'
-
-import { injectInstancePage } from '../instance-context'
-import { instanceKeys } from '../query-options'
 
 const client = injectModrinthClient()
 const { handleError } = injectNotificationManager()

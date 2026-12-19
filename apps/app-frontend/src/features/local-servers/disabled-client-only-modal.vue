@@ -11,8 +11,8 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
+import { instanceKeys } from '@/features/instances/queries'
 import { toError } from '@/helpers/errors'
-import { instanceKeys } from '@/pages/instance/query-options'
 import { enableLocalServerContent } from '@/platform/app-lib/local-servers/commands'
 import type { DisabledClientOnlyContent } from '@/platform/app-lib/local-servers/types'
 

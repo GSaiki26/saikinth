@@ -1,4 +1,4 @@
-import { open, save } from '@tauri-apps/plugin-dialog'
+import { open, save, type SaveDialogOptions } from '@tauri-apps/plugin-dialog'
 
 export async function pickDirectory(title: string): Promise<string | null> {
 	const directory = await open({ multiple: false, directory: true, title })
@@ -34,4 +34,13 @@ export async function pickModpackSavePath(
 		filters: [{ name, extensions: ['mrpack'] }],
 	})
 	return path ?? null
+}
+
+export async function pickFiles(): Promise<string[]> {
+	const files = await open({ multiple: true })
+	return files ?? []
+}
+
+export function pickSaveFile(options: SaveDialogOptions): Promise<string | null> {
+	return save(options)
 }

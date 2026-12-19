@@ -23,9 +23,6 @@
   "app.action-bar.install.inspect-details": {
     "message": "Ispitaj detalje"
   },
-  "app.action-bar.install.open-instance": {
-    "message": "Otvori instancu"
-  },
   "app.action-bar.install.retry": {
     "message": "Probaj ponovo"
   },
@@ -248,9 +245,6 @@
   "app.browse.project-type.shaders": {
     "message": "Shaderi"
   },
-  "app.browse.server.installing": {
-    "message": "Instaliranje"
-  },
   "app.content-install.no-compatible-versions": {
     "message": "Nijedna dostupna verzija ne odgovara {compatibilityLabel}. Izaberite verziju za instaliranje u svakom slučaju. Zavisnosti se neće instalirati automatski."
   },
@@ -260,14 +254,8 @@
   "app.download-manager.attention": {
     "message": "Potrebna je pažnja"
   },
-  "app.download-manager.clear-all": {
-    "message": "Obriši sve"
-  },
   "app.download-manager.modpack": {
     "message": "Modpack"
-  },
-  "app.download-manager.new-instance": {
-    "message": "Nova instanca"
   },
   "app.download-manager.paused": {
     "message": "Pauzirano"
@@ -296,9 +284,6 @@
   "app.export-modal.modpack-name-placeholder": {
     "message": "Ime modpacka"
   },
-  "app.export-modal.version-number-label": {
-    "message": "Broj verzije"
-  },
   "app.export-modal.version-number-placeholder": {
     "message": "1.0.0"
   },
@@ -310,9 +295,6 @@
   },
   "app.features-settings.show-skin-selector.title": {
     "message": "Prikaži odabir skina u bočnoj traci"
-  },
-  "app.features-settings.show-worlds-tab.title": {
-    "message": "Prikaži svetove u instancama"
   },
   "app.features-settings.sidebar.title": {
     "message": "Bočna traka"
@@ -452,9 +434,6 @@
   "app.instance.modpack-already-installed.instance": {
     "message": "Instanca"
   },
-  "app.instance.mods.content-type-project": {
-    "message": "projekat"
-  },
   "app.instance.mods.freeze-content": {
     "message": "Zamrzni verziju"
   },
@@ -466,12 +445,6 @@
   },
   "app.instance.mods.projects-were-added": {
     "message": "{count} projekata je dodato"
-  },
-  "app.instance.mods.share-text": {
-    "message": "Pogledaj ove projekte koje ja koristim u svom modpacku!"
-  },
-  "app.instance.mods.share-title": {
-    "message": "Deljenje sadržaja modpacka"
   },
   "app.instance.mods.successfully-uploaded": {
     "message": "Uspešno otpremljeno"
@@ -508,9 +481,6 @@
   },
   "app.instance.share.locked.signed-out-heading": {
     "message": "Nisi prijavljen"
-  },
-  "app.instance.share.locked.switch-account-button": {
-    "message": "Promeni nalog"
   },
   "app.instance.share.locked.wrong-account-heading": {
     "message": "Krivi nalog"
@@ -596,23 +566,8 @@
   "app.library.actions.label": {
     "message": "Akcije biblioteke"
   },
-  "app.library.filter.add": {
-    "message": "Dodaj filter"
-  },
-  "app.library.filter.clear": {
-    "message": "Ukloni filtere"
-  },
   "app.library.filter.game-version": {
     "message": "Verzija igre"
-  },
-  "app.library.filter.install-state": {
-    "message": "Status instalacije"
-  },
-  "app.library.filter.install-state.installed": {
-    "message": "Instalirano"
-  },
-  "app.library.filter.install-state.not-installed": {
-    "message": "Nije instalirano"
   },
   "app.library.filter.instance-type": {
     "message": "Vrsta instance"
@@ -625,9 +580,6 @@
   },
   "app.library.filter.instance-type.server": {
     "message": "Server"
-  },
-  "app.library.filter.label": {
-    "message": "Filtriraj prema"
   },
   "app.library.filter.loader": {
     "message": "Učitavaču"
@@ -659,20 +611,11 @@
   "app.library.group-by.instance-type": {
     "message": "Vrsti instance"
   },
-  "app.library.group-by.label": {
-    "message": "Grupiši prema"
-  },
   "app.library.group-by.loader": {
     "message": "Učitavaču"
   },
-  "app.library.group-by.none": {
-    "message": "Bez grupisanja"
-  },
   "app.library.group.actions.label": {
     "message": "Grupne akcije"
-  },
-  "app.library.group.collapse": {
-    "message": "Sakrij grupu"
   },
   "app.library.group.context-menu.add-to-group": {
     "message": "Dodaj u grupu"
@@ -683,9 +626,6 @@
   "app.library.group.create.cancel": {
     "message": "Otkaži"
   },
-  "app.library.group.delete": {
-    "message": "Ukloni grupu"
-  },
   "app.library.group.delete-description": {
     "message": "Instance iz ove grupe će biti razdružene."
   },
@@ -694,9 +634,6 @@
   },
   "app.library.group.empty": {
     "message": "Privuci ovde i otpusti za dodavanje instanci."
-  },
-  "app.library.group.expand": {
-    "message": "Proširi grupu"
   },
   "app.library.group.favorites": {
     "message": "Omiljeno"
@@ -722,12 +659,6 @@
   "app.library.group.instances-modal.title": {
     "message": "Dodaj instance u \"{groupName}\""
   },
-  "app.library.group.move-down": {
-    "message": "Pomeri grupu ispod"
-  },
-  "app.library.group.move-up": {
-    "message": "Pomeri grupu iznad"
-  },
   "app.library.group.name": {
     "message": "Ime grupe"
   },
@@ -743,9 +674,6 @@
   "app.library.group.name-too-long": {
     "message": "Imena grupa ne mogu biti duža od {maxLength} karaktera."
   },
-  "app.library.group.new": {
-    "message": "Nova grupa"
-  },
   "app.library.group.no-instances-found": {
     "message": "Nema pronađenih instanci"
   },
@@ -754,9 +682,6 @@
   },
   "app.library.group.search-instance": {
     "message": "Pretraga instance"
-  },
-  "app.library.group.ungrouped": {
-    "message": "Negrupisano"
   },
   "app.library.group.unknown": {
     "message": "Nepoznata grupa"
@@ -775,9 +700,6 @@
   },
   "app.library.instance.action.delete": {
     "message": "Obriši"
-  },
-  "app.library.instance.action.duplicate": {
-    "message": "Dupliraj instancu"
   },
   "app.library.instance.action.hide-from-library": {
     "message": "Ukloni iz biblioteke"
@@ -830,9 +752,6 @@
   "app.library.instance.loading": {
     "message": "Instanca se učitava..."
   },
-  "app.library.instance.new": {
-    "message": "Nova instanca"
-  },
   "app.library.instance.open-with-name": {
     "message": "Otvori {name}"
   },
@@ -872,26 +791,14 @@
   "app.library.search.no-results.title": {
     "message": "Nijedna instanca se ne podudara sa pretragom."
   },
-  "app.library.search.placeholder": {
-    "message": "Pretraga"
-  },
   "app.library.selection.aria-label": {
     "message": "Odabrane instance"
   },
   "app.library.selection.deleting": {
     "message": "Uklanjanje odabranih instanci"
   },
-  "app.library.selection.new-group": {
-    "message": "Nova grupa"
-  },
-  "app.library.selection.remove-from-group": {
-    "message": "Ukloni iz grupe"
-  },
   "app.library.selection.removing-shared-instances": {
     "message": "Uklanjanje odabranih deljenih instanci"
-  },
-  "app.library.selection.selected-count": {
-    "message": "{count} odabrano"
   },
   "app.library.sort.date-created": {
     "message": "Datum kreiranja"
@@ -904,9 +811,6 @@
   },
   "app.library.sort.hours-played": {
     "message": "Odigranih sati"
-  },
-  "app.library.sort.label": {
-    "message": "Sortiraj prema"
   },
   "app.library.sort.last-played": {
     "message": "Poslednjem igranju"
@@ -1009,12 +913,6 @@
   },
   "app.settings.tabs.privacy": {
     "message": "Privatnost"
-  },
-  "app.skins.add-button": {
-    "message": "Dodaj skin"
-  },
-  "app.skins.add-button.drag-and-drop": {
-    "message": "Prevuci i ispusti"
   },
   "app.skins.apply-button": {
     "message": "Primeni"
@@ -1172,9 +1070,6 @@
   "app.world.server-modal.placeholder-address": {
     "message": "primer.modrinth.gg"
   },
-  "app.world.server-modal.select-an-option": {
-    "message": "Izaberi opciju"
-  },
   "app.world.world-item.incompatible-version": {
     "message": "Nekompatibilna verzija {version}"
   },
@@ -1187,23 +1082,8 @@
   "friends.action.add-friend": {
     "message": "Dodaj prijatelja/prijateljicu"
   },
-  "friends.action.view-friend-requests": {
-    "message": "{count} {count, plural, one {zahtev} other {zahteva}} za prijateljstva"
-  },
-  "friends.add-friend.submit": {
-    "message": "Pošaljite zahtev za prijateljstvo"
-  },
   "friends.add-friend.title": {
     "message": "Dodavanje prijatelja"
-  },
-  "friends.add-friend.username.description": {
-    "message": "Možda se razlikuje od njihovog korisničkog imena za Minecraft!"
-  },
-  "friends.add-friend.username.placeholder": {
-    "message": "Unesite korisničko ime za Modrinthu..."
-  },
-  "friends.add-friend.username.title": {
-    "message": "Koje je korisničko ime tvog prijatelja u Modrinthu?"
   },
   "friends.add-friends-to-share": {
     "message": "<link>Dodaj prijatelje</link> da vidiš šta igraju!"
@@ -1240,9 +1120,6 @@
   },
   "friends.search-friends-placeholder": {
     "message": "Traži prijatelje..."
-  },
-  "friends.section.heading": {
-    "message": "{title} - {count}"
   },
   "friends.sign-in-to-add-friends": {
     "message": "<link>Prijavi se na Modrinth račun</link> da bi dodao prijatelje i vidio šta igraju!"
@@ -1327,9 +1204,6 @@
   },
   "instance.settings.tabs.general.duplicate-button.tooltip.installing": {
     "message": "Nije moguće napraviti kopiju tokom instalacije."
-  },
-  "instance.settings.tabs.general.duplicate-instance": {
-    "message": "Dupliciraj instancu"
   },
   "instance.settings.tabs.general.duplicate-instance.description": {
     "message": "Pravi kopiju ove instance, uključujući svetove, konfiguracije, modove itd."

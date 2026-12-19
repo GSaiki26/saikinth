@@ -49,6 +49,8 @@ const emit = defineEmits<{
 	'view-content': []
 	settings: []
 	'primary-action': [event: MouseEvent]
+	'prefetch-view-content': []
+	'prefetch-primary-action': []
 }>()
 
 const { formatMessage } = useVIntl()
@@ -114,7 +116,7 @@ const title = computed(() =>
 				</AutoLink>
 				<div class="flex min-w-0 flex-1 flex-col gap-1.5">
 					<div class="flex min-w-0 flex-wrap items-center gap-2">
-						<h2 class="m-0 text-xl font-semibold text-contrast">{{ title }}</h2>
+						<h2 class="m-0 text-2xl font-semibold leading-8 text-contrast">{{ title }}</h2>
 						<span
 							v-if="status"
 							v-tooltip="status.tooltip"
@@ -141,12 +143,15 @@ const title = computed(() =>
 					:disabled="disabled"
 					class="grow"
 					@click="emit('view-content')"
+					@mouseenter="emit('prefetch-view-content')"
+					@focus="emit('prefetch-view-content')"
 				>
 					<EyeIcon aria-hidden="true" />
 					{{ formatMessage(messages.viewContent) }}
 				</Button>
 				<IconButton
 					v-if="showSettings"
+					v-tooltip="formatMessage(messages.settings)"
 					type="outlined"
 					size="lg"
 					:disabled="disabled"
@@ -177,6 +182,7 @@ const title = computed(() =>
 			:show-primary-action="showPrimaryAction"
 			:action="action"
 			@primary-action="emit('primary-action', $event)"
+			@prefetch-primary-action="emit('prefetch-primary-action')"
 		/>
 	</section>
 </template>

@@ -1,24 +1,17 @@
 import {
 	commonMessages,
-	type ContentItem,
 	injectNotificationManager,
-	type ManagedContentData,
-	type ManagedContentProject,
-	type ManagedContentVersion,
-	summarizeManagedContentCounts,
+	type ManagedContent,
 	useVIntl,
 } from '@modrinth/ui'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, type MaybeRefOrGetter, type Ref, ref, toValue, watch } from 'vue'
+import { computed, type Ref, watch } from 'vue'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
-import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
+import type { InstancePageContext } from '@/features/instances/instance-context'
 import { toError } from '@/helpers/errors'
-import { getInstanceIconUrl } from '@/helpers/instance'
-import type { InstanceContentModpackData } from '@/helpers/instance-content'
-import type { InstancePageContext } from '@/pages/instance/instance-context'
-import type { SharedInstanceContext } from '@/pages/instance/shared-instance-context'
+import type { GameInstance } from '@/helpers/types'
 import { setModpackLayerFollow } from '@/platform/app-lib/modpack-layers/commands'
 import type { PackLayer } from '@/platform/app-lib/modpack-layers/types'
 
@@ -29,24 +22,23 @@ import {
 	modrinthProjectVersionsQueryOptions,
 } from './queries'
 
-interface ManagedContentCardsOptions {
+interface ModpackLayerCardsOptions {
+	instance: Readonly<Ref<GameInstance>>
 	instancePage: InstancePageContext
-	sharedInstance: SharedInstanceContext
-	/** Content provided by a server project or shared instance rather than a modpack. */
-	sourcedItems: MaybeRefOrGetter<ContentItem[]>
 	/** Whether the linked modpack is being switched to another version. */
 	isModpackUpdating: Readonly<Ref<boolean>>
 	/** Whether the instance is installing or updating. */
 	isInstanceBusy: Readonly<Ref<boolean>>
+	/** Opens the files a layer provides. */
+	onView: (layer: PackLayer) => void
 }
 
 /**
- * Managed content cards of the instance content page: the card of the instance link (linked
- * modpack, server project or shared instance) followed by one card per additional modpack layer.
+ * Managed content cards of the additional modpack layers of an instance, shown after the card of
+ * the instance link (linked modpack, server project or shared instance).
  */
-export function useManagedContentCards(options: ManagedContentCardsOptions) {
-	const { instancePage, sharedInstance, isModpackUpdating, isInstanceBusy } = options
-	const instance = instancePage.instance
+export function useModpackLayerCards(options: ModpackLayerCardsOptions) {
+	const { instance, instancePage, isModpackUpdating, isInstanceBusy } = options
 	const { formatMessage } = useVIntl()
 	const { handleError } = injectNotificationManager()
 	const queryClient = useQueryClient()
@@ -63,32 +55,6 @@ export function useManagedContentCards(options: ManagedContentCardsOptions) {
 		}
 	}
 
-	const linkedModpackProject = ref<ManagedContentProject | null>(null)
-	const linkedModpackVersion = ref<ManagedContentVersion | null>(null)
-	const localImportedModpackUnlinked = ref(false)
-
-	watch(
-		() => instance.value.link,
-		() => {
-			localImportedModpackUnlinked.value = false
-		},
-	)
-
-	/** Whether the linked modpack's content can be listed. */
-	const linkedContentEnabled = computed(
-		() =>
-			!!instance.value?.id &&
-			!!instance.value?.link &&
-			instance.value.install_stage === 'installed',
-	)
-
-	const linkedContentCountsQuery = useQuery(
-		computed(() => ({
-			...linkedModpackContentCountsQueryOptions(instance.value.id),
-			enabled: linkedContentEnabled.value,
-		})),
-	)
-
 	const layersQuery = useQuery(
 		computed(() => ({
 			...modpackLayersQueryOptions(instance.value.id),
@@ -104,132 +70,6 @@ export function useManagedContentCards(options: ManagedContentCardsOptions) {
 		if (event.instance_id !== instance.value?.id) return
 		if (event.event !== 'edited' && event.event !== 'synced') return
 		await queryClient.invalidateQueries({ queryKey: modpackLayerKeys.instance(event.instance_id) })
-	})
-
-	const localImportedModpackProject = computed<ManagedContentProject | null>(() => {
-		const link = instance.value.link
-		if (localImportedModpackUnlinked.value || link?.type !== 'imported_modpack') return null
-
-		return {
-			id: link.filename ?? instance.value.id,
-			slug: link.filename ?? instance.value.id,
-			title: link.name ?? instance.value.name,
-			icon_url: getInstanceIconUrl(instance.value.icon_path) ?? undefined,
-			filename: link.filename ?? undefined,
-		}
-	})
-
-	/** The modpack shown on the instance link's card. */
-	const displayedModpackProject = computed(
-		() => linkedModpackProject.value ?? localImportedModpackProject.value,
-	)
-
-	const summary = computed(() =>
-		linkedContentCountsQuery.isLoading.value
-			? undefined
-			: summarizeManagedContentCounts(
-					instance.value.link ? (linkedContentCountsQuery.data.value ?? {}) : {},
-					toValue(options.sourcedItems),
-				),
-	)
-
-	/** Card of the instance link. */
-	const managedContent = computed<ManagedContentData | null>(() => {
-		const attachment = instance.value.shared_instance
-		const sharedManager = sharedInstance.manager.value
-		const linkedProject = instancePage.linkedProject.value
-		const linkType = instance.value.link?.type
-		const isSharedOwner = attachment?.role === 'owner'
-
-		if (
-			(linkType === 'server_project' || linkType === 'server_project_modpack') &&
-			!summary.value?.length
-		) {
-			return null
-		}
-
-		if (
-			!isSharedOwner &&
-			(attachment || linkType === 'server_project' || linkType === 'server_project_modpack')
-		) {
-			const serverManaged =
-				sharedManager?.type === 'server' ||
-				!!attachment?.server_manager_name ||
-				linkType === 'server_project' ||
-				linkType === 'server_project_modpack' ||
-				(!attachment && instancePage.isServerInstance.value)
-			const managerName = serverManaged
-				? (sharedManager?.name ??
-					attachment?.server_manager_name ??
-					linkedProject?.name ??
-					instance.value.name)
-				: (sharedManager?.name ?? instance.value.name)
-			const managerIcon = serverManaged
-				? (sharedManager?.avatarUrl ??
-					getInstanceIconUrl(attachment?.server_manager_icon_url) ??
-					linkedProject?.icon_url ??
-					undefined)
-				: (sharedManager?.avatarUrl ?? getInstanceIconUrl(instance.value.icon_path) ?? undefined)
-			const managerLink = serverManaged
-				? linkedProject
-					? {
-							path: `/project/${linkedProject.slug ?? linkedProject.id}`,
-							query: { i: instancePage.instanceId.value },
-						}
-					: undefined
-				: sharedManager?.type === 'user'
-					? `/user/${encodeURIComponent(sharedManager.name)}`
-					: undefined
-
-			return {
-				card: {
-					kind: serverManaged ? 'server' : 'shared-instance',
-					installing: isInstanceBusy.value,
-					manager: {
-						name: managerName,
-						iconUrl: managerIcon,
-						link: managerLink,
-					},
-					summary: summary.value,
-					syncedAt: sharedInstance.lastUpdateCheckAt.value,
-					updateAvailable: instancePage.sharedInstanceUpdateAvailable.value,
-				},
-				disabled: attachment?.status === 'applying' || isInstanceBusy.value,
-				disabledText: formatMessage(commonMessages.updatingLabel),
-			}
-		}
-
-		const project = displayedModpackProject.value
-		if (!project) return null
-
-		return {
-			card: {
-				kind: 'modpack',
-				installing: isInstanceBusy.value,
-				manager: {
-					name: project.title,
-					iconUrl: project.icon_url ?? undefined,
-					link: linkedModpackProject.value
-						? {
-								path: `/project/${project.slug ?? project.id}`,
-								query: { i: instancePage.instanceId.value },
-							}
-						: undefined,
-				},
-				summary: summary.value,
-				versionNumber: linkedModpackVersion.value?.version_number,
-				versionLink:
-					linkedModpackProject.value && linkedModpackVersion.value
-						? {
-								path: `/project/${linkedModpackProject.value.slug ?? linkedModpackProject.value.id}/version/${linkedModpackVersion.value.id}`,
-								query: { i: instancePage.instanceId.value },
-							}
-						: undefined,
-				updatedAt: linkedModpackVersion.value?.date_published,
-			},
-			disabled: isModpackUpdating.value || isInstanceBusy.value,
-			disabledText: formatMessage(commonMessages.updatingLabel),
-		}
 	})
 
 	/**
@@ -270,9 +110,8 @@ export function useManagedContentCards(options: ManagedContentCardsOptions) {
 			),
 	)
 
-	const managedContents = computed<ManagedContentData[]>(() => {
-		const linkCard = managedContent.value
-		const layerCards = additionalLayers.value.map((layer) =>
+	const layerCards = computed<ManagedContent[]>(() =>
+		additionalLayers.value.map((layer) =>
 			modpackLayerCard(layer, {
 				instanceId: instancePage.instanceId.value,
 				installing: isInstanceBusy.value,
@@ -287,38 +126,10 @@ export function useManagedContentCards(options: ManagedContentCardsOptions) {
 				onUpdate: (target) => reviewModpackLayerUpdate(instance.value, target),
 				onSetFollow: (target, follow) => void setLayerFollow(target, follow),
 				onRemove: (target, keepFiles) => removeModpackLayer(instance.value, target, keepFiles),
+				onView: options.onView,
 			}),
-		)
-		return linkCard ? [linkCard, ...layerCards] : layerCards
-	})
+		),
+	)
 
-	/** The additional layer a card belongs to, or `undefined` for the instance link's card. */
-	function layerOfCard(managed: ManagedContentData | undefined): PackLayer | undefined {
-		if (!managed?.id) return undefined
-		return additionalLayers.value.find((layer) => layer.id === managed.id)
-	}
-
-	/** Applies the linked modpack resolved by the instance content load. */
-	function setLinkedModpack(modpack: InstanceContentModpackData | null) {
-		linkedModpackProject.value = modpack?.project ?? null
-		linkedModpackVersion.value = modpack?.version ?? null
-	}
-
-	/** Hides the linked modpack's card right after the instance is unlinked. */
-	function clearLinkedModpack() {
-		setLinkedModpack(null)
-		localImportedModpackUnlinked.value = true
-	}
-
-	return {
-		linkedModpackProject,
-		linkedModpackVersion,
-		displayedModpackProject,
-		linkedContentEnabled,
-		managedContent,
-		managedContents,
-		layerOfCard,
-		setLinkedModpack,
-		clearLinkedModpack,
-	}
+	return { additionalLayers, layerCards }
 }

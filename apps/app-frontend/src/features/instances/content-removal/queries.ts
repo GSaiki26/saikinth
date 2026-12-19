@@ -1,6 +1,6 @@
 import { type QueryClient, queryOptions } from '@tanstack/vue-query'
 
-import { instanceKeys } from '@/pages/instance/query-options'
+import { instanceKeys } from '@/features/instances/queries'
 
 import { loadRemovableProjectIds } from './use-remove-installed-project'
 

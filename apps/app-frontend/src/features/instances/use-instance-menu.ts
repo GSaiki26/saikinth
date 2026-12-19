@@ -31,9 +31,9 @@ import { injectLocalServerActions } from '@/features/local-servers/actions-conte
 import { isLocalServer, isLocalServerLoader } from '@/features/local-servers/local-server'
 import { toError } from '@/helpers/errors'
 import { edit, edit_icon, get_full_path } from '@/helpers/instance'
-import { FAVORITES_GROUP_ID } from '@/helpers/instance-groups'
 import type { GameInstance } from '@/helpers/types'
 import { createInstanceShortcut } from '@/helpers/utils.js'
+import { FAVORITES_GROUP_ID } from '@/platform/app-lib/instance-groups/types'
 
 import { injectInstanceActions } from './instance-actions/context'
 import { hasLocallyManagedContent } from './modpack-layers/modpack-layer'

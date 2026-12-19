@@ -2,12 +2,12 @@ import type { ContentItem } from '@modrinth/ui'
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { modpackLayerKeys } from '@/features/instances/modpack-layers/queries'
-import { remove_project } from '@/helpers/instance'
 import {
 	instanceContentQueryOptions,
 	instanceDetailQueryOptions,
 	instanceKeys,
-} from '@/pages/instance/query-options'
+} from '@/features/instances/queries'
+import { remove_project } from '@/helpers/instance'
 
 import { removableContentByProject } from './removable-content'
 

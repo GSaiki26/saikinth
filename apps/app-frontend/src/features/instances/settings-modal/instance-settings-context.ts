@@ -10,6 +10,7 @@ export type InstanceSettingsTabId =
 	| 'server-properties'
 	| 'players'
 	| 'sharing'
+	| 'troubleshooting'
 	| 'sandbox'
 	| 'java'
 	| 'window'

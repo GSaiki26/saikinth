@@ -182,9 +182,10 @@ impl DBUser {
     where
         E: crate::database::Executor<'a, Database = sqlx::Postgres>,
     {
+        // get_many also matches usernames, so a user named like this ID's base62 form would be returned
         DBUser::get_many(&[ariadne::ids::UserId::from(id)], executor, redis)
             .await
-            .map(|x| x.into_iter().next())
+            .map(|x| x.into_iter().find(|user| user.id == id))
             .context("getting user by id")
     }
 
@@ -200,9 +201,13 @@ impl DBUser {
             .iter()
             .map(|x| ariadne::ids::UserId::from(*x))
             .collect::<Vec<_>>();
-        DBUser::get_many(&ids, exec, redis)
+        let users = DBUser::get_many(&ids, exec, redis)
             .await
-            .context("getting users by id")
+            .context("getting users by id")?;
+        Ok(users
+            .into_iter()
+            .filter(|user| user_ids.contains(&user.id))
+            .collect())
     }
 
     pub async fn get_many<
@@ -620,6 +625,28 @@ impl DBUser {
         .await?;
 
         Ok(reports)
+    }
+
+    pub async fn update_last_seen<'a, E>(
+        user_id: DBUserId,
+        exec: E,
+    ) -> Result<()>
+    where
+        E: crate::database::Executor<'a, Database = sqlx::Postgres>,
+    {
+        sqlx::query!(
+            "
+            UPDATE users
+            SET last_seen = NOW()
+            WHERE id = $1
+            ",
+            user_id as DBUserId,
+        )
+        .execute(exec)
+        .await
+        .context("updating user last seen time")?;
+
+        Ok(())
     }
 
     pub async fn remove_2fa(
