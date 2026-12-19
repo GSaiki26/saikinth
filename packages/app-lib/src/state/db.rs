@@ -1,5 +1,7 @@
 use crate::ErrorKind;
 use crate::state::DirectoryInfo;
+use sha2::{Digest, Sha384};
+use sqlx::migrate::Migrator;
 use sqlx::sqlite::{
     SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions,
 };
@@ -42,7 +44,16 @@ async fn open_migrated_app_db(db_path: &Path) -> crate::Result<Pool<Sqlite>> {
         );
     }
 
-    sqlx::migrate!().run(&pool).await?;
+    let migrator = sqlx::migrate!();
+    if let Err(error) = reconcile_migration_line_endings(&pool, &migrator).await
+    {
+        tracing::warn!(
+            error_kind = crate::error_code(&error),
+            error = %format!("{error:#}"),
+            "migration checksum reconciliation failed."
+        );
+    }
+    migrator.run(&pool).await?;
     record_current_app_version(&pool).await?;
 
     if let Err(err) = stale_data_cleanup(&pool).await {
@@ -52,6 +63,71 @@ async fn open_migrated_app_db(db_path: &Path) -> crate::Result<Pool<Sqlite>> {
     }
 
     Ok(pool)
+}
+
+/// Rewrites stored migration checksums that differ from the embedded ones
+/// only by line endings.
+///
+/// sqlx checksums the raw migration bytes, and some migrations are excluded
+/// from EOL normalization in `.gitattributes`, so a Windows build embeds them
+/// with CRLF while a Linux build embeds them with LF. A database first migrated
+/// by one build would otherwise be rejected by the other. Any other difference
+/// is left untouched so sqlx still reports a genuinely modified migration.
+async fn reconcile_migration_line_endings(
+    pool: &Pool<Sqlite>,
+    migrator: &Migrator,
+) -> crate::Result<()> {
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+
+    let has_migrations_table: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if !has_migrations_table {
+        return Ok(());
+    }
+
+    let applied: Vec<(i64, Vec<u8>)> =
+        sqlx::query_as("SELECT version, checksum FROM _sqlx_migrations")
+            .fetch_all(&mut *tx)
+            .await?;
+
+    for (version, stored) in applied {
+        let Some(migration) = migrator.iter().find(|migration| {
+            migration.version == version
+                && !migration.migration_type.is_down_migration()
+        }) else {
+            continue;
+        };
+        if stored == *migration.checksum {
+            continue;
+        }
+
+        let lf = migration.sql.as_str().replace("\r\n", "\n");
+        let crlf = lf.replace('\n', "\r\n");
+        if stored != Sha384::digest(&lf).as_slice()
+            && stored != Sha384::digest(&crlf).as_slice()
+        {
+            continue;
+        }
+
+        sqlx::query(
+            "UPDATE _sqlx_migrations SET checksum = ? WHERE version = ?",
+        )
+        .bind(&*migration.checksum)
+        .bind(version)
+        .execute(&mut *tx)
+        .await?;
+        tracing::info!(
+            version,
+            "migration checksum reconciled for line endings."
+        );
+    }
+
+    tx.commit().await?;
+
+    Ok(())
 }
 
 async fn open_app_db_pool(db_path: &Path) -> crate::Result<Pool<Sqlite>> {
