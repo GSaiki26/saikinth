@@ -3,16 +3,27 @@
 		ref="modal"
 		:diffs="publishDiffs"
 		:files="files"
+		:default-selected-paths="defaultSelectedPaths"
+		:files-hint="filesHint"
 		@confirm="confirmPublish"
 		@cancel="finishReview"
 	/>
 </template>
 
 <script setup lang="ts">
-import { type ContentDiffItem, SharedFilesPublishModal } from '@modrinth/ui'
-import { ref } from 'vue'
+import {
+	type ContentDiffItem,
+	defineMessages,
+	SharedFilesPublishModal,
+	useVIntl,
+} from '@modrinth/ui'
+import { computed, ref } from 'vue'
 
 import { trackSharedInstancePublish } from '@/components/ui/download-manager/shared-instance-publishes'
+import {
+	isLocalServer,
+	LOCAL_SERVER_SHARED_SERVERS_FILE,
+} from '@/features/local-servers/local-server'
 import {
 	getErrorMessage,
 	getSharedInstanceUnavailableReason,
@@ -38,11 +49,30 @@ const emit = defineEmits<{
 	'state-change': [state: SharedInstancePublishState]
 }>()
 
+const { formatMessage } = useVIntl()
 const { notifySharedInstanceError, notifySharedInstanceUnavailable } = useSharedInstanceErrors()
 const modal = ref<InstanceType<typeof SharedFilesPublishModal>>()
 const publishDiffs = ref<ContentDiffItem[]>([])
 const files = ref<SharedInstancePublishFile[]>([])
 const state = ref<SharedInstancePublishState>('idle')
+/** A local server's server list is offered ticked, since members need it to reach the server. */
+const defaultSelectedPaths = computed(() =>
+	isLocalServer(props.instance) ? [LOCAL_SERVER_SHARED_SERVERS_FILE] : [],
+)
+const filesHint = computed(() =>
+	isLocalServer(props.instance) &&
+	files.value.some((file) => file.path === LOCAL_SERVER_SHARED_SERVERS_FILE && !file.blocked)
+		? formatMessage(messages.serversFileHint)
+		: undefined,
+)
+
+const messages = defineMessages({
+	serversFileHint: {
+		id: 'app.shared-instance.publish.servers-file-hint',
+		defaultMessage:
+			"Sharing servers.dat replaces your members' server list in this instance with yours.",
+	},
+})
 
 async function show(e?: MouseEvent) {
 	if (state.value !== 'idle') return

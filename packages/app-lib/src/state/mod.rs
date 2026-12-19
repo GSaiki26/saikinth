@@ -264,11 +264,7 @@ impl State {
             });
 
             let res = tokio::try_join!(
-                state.presence.discord_rpc.clear_to_default(
-                    true,
-                    &state.pool,
-                    &state.process_manager,
-                ),
+                state.presence.discord_rpc.clear_to_default(true, state),
                 refresh_all_instances(state),
                 Settings::migrate(&state.pool),
                 ModrinthCredentials::refresh_all(

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT INTO local_modpacks (\n\t\t\tid,\n\t\t\tname,\n\t\t\tsource_instance_id,\n\t\t\tlatest_revision,\n\t\t\tnext_revision,\n\t\t\tlast_selection,\n\t\t\tcreated,\n\t\t\tmodified\n\t\t)\n\t\tVALUES (?, ?, ?, 1, 2, ?, ?, ?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "80ddbef40a115769762a355f4fc51d417fa2069b1ac7c13ebc841065d86f5c26"
+}

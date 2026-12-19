@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT MAX(revision) AS \"revision: i64\"\n\t\tFROM local_modpack_revisions\n\t\tWHERE local_modpack_id = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "revision: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "5a69047ba42048f970c6d00c47e7c2a8fe2e42813d4af6dfbb8ba108fc789b68"
+}

@@ -2951,6 +2951,9 @@
   "instances.content-install.no-instances": {
     "defaultMessage": "No compatible instances found"
   },
+  "instances.content-install.remove-tooltip": {
+    "defaultMessage": "Remove from instance"
+  },
   "instances.content-install.search-placeholder": {
     "defaultMessage": "Search instance"
   },

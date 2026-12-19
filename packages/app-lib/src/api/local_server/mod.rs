@@ -31,6 +31,7 @@ use std::sync::Arc;
 mod access;
 mod icon;
 mod properties;
+mod shared_address;
 pub use access::{
     AccessBannedIp, AccessBannedPlayer, AccessListAdd, AccessListKind,
     AccessListRemove, AccessOp, AccessPlayer, LocalServerAccessLists,
@@ -38,6 +39,8 @@ pub use access::{
 };
 pub use icon::{get_icon, remove_icon, set_icon};
 pub use properties::{ServerProperties, ServerPropertiesWrite, ServerProperty};
+pub(crate) use shared_address::read_shared_address;
+pub use shared_address::{get_shared_address, set_shared_address};
 
 const EULA_FILE_NAME: &str = "eula.txt";
 

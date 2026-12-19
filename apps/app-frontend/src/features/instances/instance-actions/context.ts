@@ -1,6 +1,7 @@
 import { createContext } from '@modrinth/ui'
 import { useTemplateRef } from 'vue'
 
+import type { RemoveInstalledProjectRequest } from '@/features/instances/content-removal/use-remove-installed-project'
 import type { InstanceSettingsTabId } from '@/features/instances/settings-modal/instance-settings-context'
 import type { GameInstance } from '@/helpers/types'
 import type { PackLayer } from '@/platform/app-lib/modpack-layers/types'
@@ -22,15 +23,20 @@ export interface InstanceActionsContext {
 	exportModpack: (instance: GameInstance) => void
 	/** Opens the list of modpacks kept by the app. */
 	openLocalModpacks: () => void
+	/**
+	 * Confirms and removes an installed project's files from an instance, as the Content tab does.
+	 * Resolves `true` once removed; `false` when cancelled, not removable, or failed (already reported).
+	 */
+	removeInstalledProject: (request: RemoveInstalledProjectRequest) => Promise<boolean>
 }
 
 export const [injectInstanceActions, provideInstanceActions] =
 	createContext<InstanceActionsContext>('InstanceActionModals', 'instanceActions')
 
-export function setupInstanceActionsProvider() {
+export function setupInstanceActionsProvider(): InstanceActionsContext {
 	const modals = useTemplateRef<InstanceType<typeof InstanceActionModals>>('instanceActionModals')
 
-	provideInstanceActions({
+	return provideInstanceActions({
 		confirmDelete: (instance) => modals.value?.confirmDelete(instance),
 		editIcon: (instance) => void modals.value?.editIcon(instance),
 		duplicateInstance: (instance) => modals.value?.duplicateInstance(instance),
@@ -42,5 +48,7 @@ export function setupInstanceActionsProvider() {
 			modals.value?.reviewModpackLayerUpdate(instance, layer),
 		exportModpack: (instance) => void modals.value?.exportModpack(instance),
 		openLocalModpacks: () => modals.value?.openLocalModpacks(),
+		removeInstalledProject: async (request) =>
+			(await modals.value?.removeInstalledProject(request)) ?? false,
 	})
 }

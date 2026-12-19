@@ -1,7 +1,7 @@
 use crate::state::instances::adapters::sqlite::{content_rows, instance_rows};
 use crate::state::instances::{
     ContentSetRemoteRef, ContentSetRemoteRefType, ContentSetSyncProvider,
-    ContentSetSyncState, ContentSetSyncStatus, InstanceLink,
+    ContentSetSyncState, ContentSetSyncStatus, InstanceKind, InstanceLink,
     SharedInstanceAttachment, SharedInstanceAttachmentInput,
     SharedInstanceRole,
 };
@@ -19,9 +19,9 @@ pub(crate) async fn attach_shared_instance(
             .ok_or(crate::ErrorKind::InputError(
                 "unknown instance".to_string(),
             ))?;
-    metadata.instance.kind.ensure_client()?;
-    let content_set_id = metadata.applied_content_set.id;
     let attachment = SharedInstanceAttachment::from(input);
+    ensure_attachable(metadata.instance.kind, attachment.role)?;
+    let content_set_id = metadata.applied_content_set.id;
     let sync_state =
         shared_sync_state(&content_set_id, &attachment, Some(Utc::now()));
 
@@ -45,6 +45,25 @@ pub(crate) async fn attach_shared_instance(
     tx.commit().await?;
 
     Ok(())
+}
+
+/// A local server can own a shared instance, publishing its client side, but
+/// never joins one: members install shared versions, which are client
+/// content.
+fn ensure_attachable(
+    kind: InstanceKind,
+    role: SharedInstanceRole,
+) -> crate::Result<()> {
+    match (kind, role) {
+        (
+            InstanceKind::Client,
+            SharedInstanceRole::Owner | SharedInstanceRole::Member,
+        )
+        | (InstanceKind::LocalServer, SharedInstanceRole::Owner) => Ok(()),
+        (InstanceKind::LocalServer, SharedInstanceRole::Member) => {
+            Err(crate::ErrorKind::NotSupportedForLocalServer.into())
+        }
+    }
 }
 
 pub(crate) async fn clear_shared_instance(

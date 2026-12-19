@@ -22,7 +22,14 @@ export const LOCAL_SERVER_ERROR_CODES = {
 	invalidIp: 'invalid_ip',
 	playerNotFound: 'player_not_found',
 	playerLookupFailed: 'player_lookup_failed',
+	invalidServerAddress: 'invalid_server_address',
 } as const
+
+/**
+ * Server list holding the shared address. The local server's publish review ticks it by default so
+ * members get the server listed; sharing it replaces their own server list in that instance.
+ */
+export const LOCAL_SERVER_SHARED_SERVERS_FILE = 'servers.dat'
 
 /** Image types `local_server_set_icon` converts to `server-icon.png`. */
 export const SERVER_ICON_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico'] as const

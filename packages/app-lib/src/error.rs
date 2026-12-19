@@ -316,11 +316,19 @@ pub enum ErrorKind {
     #[error("modpacks cannot be added to or removed from this instance")]
     ModpackLayerNotAllowed,
 
+    #[error("stop {instances} before deleting, they use this local modpack")]
+    LocalModpackInUseRunning { instances: String },
+
     #[error("player names are 1 to 16 letters, digits or underscores")]
     InvalidPlayerName,
 
     #[error("invalid IP address")]
     InvalidIp,
+
+    #[error(
+        "enter a server address such as play.example.com or 203.0.113.5:25565"
+    )]
+    InvalidServerAddress,
 
     #[error("no Minecraft player is named {name}")]
     PlayerNotFound { name: String },
@@ -432,8 +440,12 @@ impl ErrorKind {
             Self::ModpackLayerSelfImport => "modpack_layer_self_import",
             Self::ModpackPlanExpired => "modpack_plan_expired",
             Self::ModpackLayerNotAllowed => "modpack_layer_not_allowed",
+            Self::LocalModpackInUseRunning { .. } => {
+                "local_modpack_in_use_running"
+            }
             Self::InvalidPlayerName => "invalid_player_name",
             Self::InvalidIp => "invalid_ip",
+            Self::InvalidServerAddress => "invalid_server_address",
             Self::PlayerNotFound { .. } => "player_not_found",
             Self::PlayerLookupFailed => "player_lookup_failed",
             Self::JREError(_) => "java_error",

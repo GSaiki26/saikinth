@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM local_modpacks WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "2dc4d3becbcd29db18b7f2c0da30a6480bd1aa0f6e4efc7c07546790f7d92fb4"
+}

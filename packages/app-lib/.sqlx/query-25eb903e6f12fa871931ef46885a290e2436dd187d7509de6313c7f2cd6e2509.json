@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tDELETE FROM local_modpack_revisions\n\t\tWHERE local_modpack_id = ? AND revision = ?\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "25eb903e6f12fa871931ef46885a290e2436dd187d7509de6313c7f2cd6e2509"
+}

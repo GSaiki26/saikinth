@@ -460,7 +460,7 @@ The backend lives in `packages/app-lib/src/api/instance/`:
 | `modpack_layers/declarations.rs`    | Reading the declared files of layers imported before layers existed      |
 | `modpack_layers/membership.rs`      | Which layer an installed file belongs to, and its provenance             |
 | `modpack_layers/storage.rs`         | SQLite rows and queries                                                  |
-| `local_modpacks/mod.rs`, `storage.rs` | Publishing, listing and exporting local modpacks                       |
+| `local_modpacks/mod.rs`, `storage.rs` | Publishing, listing, exporting and deleting local modpacks and revisions |
 | `export_mrpack.rs`                  | The `.mrpack` builder shared by Export and publishing                    |
 
 The Tauri commands are in `apps/app/src/api/instance.rs` (plugin `instance`).
@@ -560,7 +560,7 @@ Files that no layer declares have no `provenance` and appear in the instance's r
 
 ### Local modpacks
 
-A local modpack is a pack published from an instance and kept by the app, so that other instances can import it as a layer and follow it. Each publish adds a numbered **revision** (1, 2, …).
+A local modpack is a pack published from an instance and kept by the app, so that other instances can import it as a layer and follow it. Each publish adds a numbered **revision** (1, 2, …). Revision numbers are never reused, even after a revision is deleted: the pack keeps a `next_revision` counter, and archives are recognized by pack id, revision and hash.
 
 - `local_modpack_publish` exports the instance with the same file selection as Export (`included` / `excluded` export candidate paths). The `.mrpack` is stored in the app's content store and kept for as long as the revision exists. The command returns `{ id, revision }`.
   - Without `localModpackId`, it creates a new pack. With it, it publishes the next revision of that pack.
@@ -568,10 +568,31 @@ A local modpack is a pack published from an instance and kept by the app, so tha
   - If another revision was published in the meantime, the command fails and asks to publish again.
   - Followers on an older revision are marked `update_available`.
   - A pack published from a local server marks its enabled files as required on servers (`env.server: "required"`).
+  - The `included` / `excluded` selection is saved on the pack. `local_modpack_last_selection` returns it as `{ included, excluded }`, or `null` for packs published before it was kept, so the next publish can start from it.
 - `local_modpack_list` lists every local modpack with its latest revision's game version and loader: `{ id, name, latestRevision, sourceInstanceId, gameVersion, loader }[]`.
 - `local_modpack_export_file` copies a stored revision, the latest by default, to a `.mrpack` file. The copy is a one-off: importing it later gives a followable layer only if the file is byte-identical to the stored revision (see below).
+- `local_modpack_revisions` lists a pack's revisions, newest first: `{ revision, versionNumber, created, gameVersion, loader, loaderVersion, usedBy: { instanceId, instanceName, layerId }[] }[]`. `created` is an RFC 3339 timestamp. `usedBy` lists the layers applied from that revision, so the UI can show what a deletion removes.
 
-A local modpack can't be imported into its source instance (`modpack_layer_self_import`), and it can't be imported twice into the same instance. Packs and revisions can't be deleted yet.
+A local modpack can't be imported into its source instance (`modpack_layer_self_import`), and it can't be imported twice into the same instance.
+
+#### Deleting revisions and packs
+
+An imported layer keeps reading its revision's archive (to restore overrides and resolve other layers' removals), so a revision can't go while a layer still uses it. Deleting cascades instead:
+
+- `local_modpack_delete_revision(localModpackId, revision)` deletes one revision.
+- `local_modpack_delete(localModpackId)` deletes the pack with every revision.
+
+Both commands do the following, in order:
+
+1. If any instance with a layer on what is deleted is running, they fail with `local_modpack_in_use_running` before anything changes. The message names the running instances.
+2. They remove every such layer with **Remove** semantics (`keepFiles: false`). Each removal is a normal `remove_modpack_layer` install job, so it shows up in the install jobs UI. The command waits for each job to end: one instance's layers one after another, different instances side by side.
+3. Only when every removal succeeded do they delete the revision rows and release their archives from the content store, in one transaction. The archives themselves are deleted later by the store's cleanup.
+
+If a removal fails, its job rolls the instance back and the command fails after the other removals finish. The revision and its archive stay, so no layer is ever left pointing at a missing archive. Layers already removed stay removed. If a layer started using the revision while the removals ran, the command fails and asks to delete again.
+
+The commands resolve with `null` once everything is done. They don't return the removal jobs.
+
+Deleting the newest revision makes the highest remaining revision the latest (`latestRevision` in `local_modpack_list`). Followed layers of the pack are checked against it again: a layer on that revision becomes `up_to_date`, older ones get `update_available` with the new `latestAvailable`. Layers in `needs_attention` keep their status. Changed instances get the `instance` app event with `edited`. Deleting the only remaining revision deletes the whole pack, which then disappears from `local_modpack_list`.
 
 #### `saikinth-pack.json`
 
@@ -615,6 +636,10 @@ Commands are invoked as `plugin:instance|<command>`. Arguments use camelCase in 
 | `local_modpack_publish`               | `instanceId, localModpackId?, name, versionNumber, included: string[], excluded: string[]` | `{ id, revision }` |
 | `local_modpack_list`                  | –                                                                         | `LocalModpackSummary[]` |
 | `local_modpack_export_file`           | `localModpackId, revision?: number, exportPath`                           | `null`                  |
+| `local_modpack_revisions`             | `localModpackId`                                                          | `LocalModpackRevisionSummary[]` |
+| `local_modpack_delete_revision`       | `localModpackId, revision: number`                                        | `null` (after the removals) |
+| `local_modpack_delete`                | `localModpackId`                                                          | `null` (after the removals) |
+| `local_modpack_last_selection`        | `localModpackId`                                                          | `{ included: string[], excluded: string[] } \| null` |
 
 ```ts
 // PackLayerSource
@@ -636,7 +661,7 @@ Install jobs started by these commands have these `kind` values (`InstallJobKind
 | `kind`                 | Started by                                                   |
 | ---------------------- | ------------------------------------------------------------ |
 | `import_modpack_layer` | `instance_modpack_layer_import`                              |
-| `remove_modpack_layer` | `instance_modpack_layer_remove`                              |
+| `remove_modpack_layer` | `instance_modpack_layer_remove`, `local_modpack_delete_revision`, `local_modpack_delete` |
 | `update_modpack_layer` | `instance_modpack_layer_update` (layers above 0)             |
 
 Error codes specific to modpack layers:
@@ -648,8 +673,9 @@ Error codes specific to modpack layers:
 | `modpack_layer_conflict_unresolved`  | Importing without a choice for every project conflict                         |
 | `modpack_layer_self_import`          | Importing a local modpack into the instance it was published from             |
 | `modpack_plan_expired`               | The plan is unknown, used, older than 15 minutes, or the instance changed     |
+| `local_modpack_in_use_running`       | Deleting a local modpack or revision while an instance using it is running    |
 
-The following failures don't have a specific code and reach the UI as `internal_error`: an unknown instance, layer, local modpack or revision, a pack that is already applied, planning or applying an update while the instance runs, following a file layer, publishing a new revision from another instance, and publishing while another revision was published.
+The following failures don't have a specific code and reach the UI as `internal_error`: an unknown instance, layer, local modpack or revision, a pack that is already applied, planning or applying an update while the instance runs, following a file layer, publishing a new revision from another instance, publishing while another revision was published, and a layer starting to use a revision while it was being deleted. A layer removal that fails during a deletion reaches the UI with the removal job's error.
 
 Example: import a Modrinth pack as a second layer, then publish the instance as a local modpack.
 

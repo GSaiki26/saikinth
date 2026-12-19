@@ -100,11 +100,12 @@
 					v-for="inst in filteredInstances"
 					:key="inst.id"
 					class="flex items-center justify-between px-6 py-1.5"
-					:class="inst.installed ? 'opacity-60' : 'hover:bg-surface-3'"
+					:class="inst.installed ? undefined : 'hover:bg-surface-3'"
 				>
 					<button
 						v-tooltip="!inst.compatible ? formatMessage(messages.incompatibleTooltip) : undefined"
 						class="flex min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden border-0 bg-transparent p-0 text-left"
+						:class="{ 'opacity-60': inst.installed }"
 						@click="emit('navigate', inst)"
 					>
 						<Avatar
@@ -117,10 +118,23 @@
 							inst.name
 						}}</span>
 					</button>
-					<Button v-if="inst.installed" disabled>
-						<CheckIcon />
-						{{ formatMessage(messages.installedBadge) }}
-					</Button>
+					<div v-if="inst.installed" class="flex shrink-0 items-center gap-1">
+						<Button disabled class="opacity-60">
+							<CheckIcon />
+							{{ formatMessage(messages.installedBadge) }}
+						</Button>
+						<IconButton
+							v-if="inst.removable || inst.removing"
+							v-tooltip="formatMessage(messages.removeTooltip)"
+							type="quiet"
+							:label="formatMessage(messages.removeTooltip)"
+							:disabled="inst.removing"
+							@click="(event: MouseEvent) => emit('remove', inst, event)"
+						>
+							<SpinnerIcon v-if="inst.removing" class="animate-spin" />
+							<TrashIcon v-else />
+						</IconButton>
+					</div>
 					<Button
 						v-else
 						v-tooltip="!inst.compatible ? formatMessage(messages.incompatibleTooltip) : undefined"
@@ -284,6 +298,7 @@ import {
 	RefreshCwIcon,
 	SearchIcon,
 	SpinnerIcon,
+	TrashIcon,
 	TriangleAlertIcon,
 	UploadIcon,
 	XIcon,
@@ -342,6 +357,10 @@ const messages = defineMessages({
 		id: 'instances.content-install.install-button',
 		defaultMessage: 'Install',
 	},
+	removeTooltip: {
+		id: 'instances.content-install.remove-tooltip',
+		defaultMessage: 'Remove from instance',
+	},
 	incompatibleTooltip: {
 		id: 'instances.content-install.incompatible-tooltip',
 		defaultMessage:
@@ -392,6 +411,10 @@ export interface ContentInstallInstance {
 	installed: boolean
 	compatible: boolean
 	installing?: boolean
+	/** The installed project can be removed from this instance; shows a remove button. */
+	removable?: boolean
+	/** A removal is running for this instance. */
+	removing?: boolean
 }
 
 export interface ContentInstallProjectOwner {
@@ -424,6 +447,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	install: [instance: ContentInstallInstance]
+	/** Remove the installed project from an instance marked `removable`. */
+	remove: [instance: ContentInstallInstance, event: MouseEvent]
 	'create-and-install': [
 		data: {
 			name: string

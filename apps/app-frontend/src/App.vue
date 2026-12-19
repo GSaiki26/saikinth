@@ -386,6 +386,7 @@ const {
 	handleModpackDuplicateGoToInstance,
 	onboardingChecklist,
 	tags,
+	instanceActions,
 } = setupProviders(
 	tauriApiClient,
 	notificationManager,
@@ -888,7 +889,12 @@ const errorModal = ref()
 const minecraftAuthErrorModal = ref()
 const minecraftRequiredModal = ref()
 
-const contentInstall = createContentInstall({ router, handleError, appEvents })
+const contentInstall = createContentInstall({
+	router,
+	handleError,
+	appEvents,
+	removeInstalledProject: instanceActions.removeInstalledProject,
+})
 provideContentInstall(contentInstall)
 const {
 	instances: contentInstallInstances,
@@ -901,6 +907,7 @@ const {
 	releaseGameVersions: contentInstallReleaseGameVersions,
 	projectInfo: contentInstallProjectInfo,
 	handleInstallToInstance,
+	handleRemoveFromInstance,
 	handleCreateAndInstall,
 	prepareNewInstance,
 	handleNavigate: handleContentInstallNavigate,
@@ -2225,6 +2232,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		:randomize-icon="randomizeCreationIcon"
 		:customize-icon="customizeContentInstallIcon"
 		@install="handleInstallToInstance"
+		@remove="handleRemoveFromInstance"
 		@create-and-install="handleCreateAndInstall"
 		@navigate="handleContentInstallNavigate"
 		@cancel="handleContentInstallCancel"

@@ -296,6 +296,9 @@
   "app.browse.project-type.shaders": {
     "message": "Shaders"
   },
+  "app.browse.remove-from-instance": {
+    "message": "Remove from instance"
+  },
   "app.browse.server-instance-content-warning": {
     "message": "Adding content may prevent you from joining this server. Any content you add will be removed when the managed server content is updated."
   },
@@ -304,6 +307,12 @@
   },
   "app.content-install.no-compatible-versions": {
     "message": "No available versions match {compatibilityLabel}. Select a version to install anyway. Dependencies will not be installed automatically."
+  },
+  "app.content-removal.not-removable.text": {
+    "message": "It is managed by a modpack, a shared instance, or pack syncing. Manage it from the instance’s Content tab."
+  },
+  "app.content-removal.not-removable.title": {
+    "message": "Can’t remove this project here"
   },
   "app.content.desync-pack": {
     "message": "Desync"
@@ -913,6 +922,30 @@
   },
   "app.instance.share.remove-user-modal.warning-body": {
     "message": "If you revoke {username}'s access to this shared instance, you'll need to invite them again before they can receive updates."
+  },
+  "app.instance.share.server-address.description": {
+    "message": "Friends you invite get this server in their server list. The address must be reachable from their network; setting up port forwarding or a tunnel is up to you."
+  },
+  "app.instance.share.server-address.heading": {
+    "message": "Server address to share"
+  },
+  "app.instance.share.server-address.invalid": {
+    "message": "Enter a server address such as play.example.com or 203.0.113.5:25565. Ports go from 1 to 65535."
+  },
+  "app.instance.share.server-address.placeholder": {
+    "message": "play.example.com:25565"
+  },
+  "app.instance.share.server-address.publish-reminder.body-v2": {
+    "message": "Your friends get the new address with the next update you push. Keep servers.dat selected in its Files tab."
+  },
+  "app.instance.share.server-address.publish-reminder.header": {
+    "message": "Push an update to share the new address"
+  },
+  "app.instance.share.server-address.publish-reminder.push-button": {
+    "message": "Push update"
+  },
+  "app.instance.share.server-address.required": {
+    "message": "Set the address your friends join with before inviting them."
   },
   "app.instance.share.sign-in.button": {
     "message": "Sign in"
@@ -1826,6 +1859,51 @@
   "app.modpack-layers.import-modal.version.placeholder": {
     "message": "Select a version"
   },
+  "app.modpack-layers.local-modpacks.delete-modpack": {
+    "message": "Delete modpack"
+  },
+  "app.modpack-layers.local-modpacks.delete.button": {
+    "message": "Delete"
+  },
+  "app.modpack-layers.local-modpacks.delete.deleted-pack": {
+    "message": "Deleted {name}"
+  },
+  "app.modpack-layers.local-modpacks.delete.deleted-revision": {
+    "message": "Deleted revision {revision} of {name}"
+  },
+  "app.modpack-layers.local-modpacks.delete.deleting": {
+    "message": "Removing the modpack from its instances. This can take a while."
+  },
+  "app.modpack-layers.local-modpacks.delete.no-users": {
+    "message": "No instance uses it, so no instance changes."
+  },
+  "app.modpack-layers.local-modpacks.delete.pack-body": {
+    "message": "{name} and all of its revisions will be deleted."
+  },
+  "app.modpack-layers.local-modpacks.delete.pack-header": {
+    "message": "Delete {name}?"
+  },
+  "app.modpack-layers.local-modpacks.delete.revision-body": {
+    "message": "Revision {revision} ({version}) of {name} will be deleted."
+  },
+  "app.modpack-layers.local-modpacks.delete.revision-header": {
+    "message": "Delete revision {revision} of {name}?"
+  },
+  "app.modpack-layers.local-modpacks.delete.running-header": {
+    "message": "Stop these instances first"
+  },
+  "app.modpack-layers.local-modpacks.delete.sole-revision-body": {
+    "message": "Revision {revision} is the only revision of {name}, so the whole modpack will be deleted."
+  },
+  "app.modpack-layers.local-modpacks.delete.user-revision": {
+    "message": "Revision {revision}"
+  },
+  "app.modpack-layers.local-modpacks.delete.users-heading": {
+    "message": "{count, plural, one {It is removed from this instance:} other {It is removed from these instances:}}"
+  },
+  "app.modpack-layers.local-modpacks.delete.users-removal": {
+    "message": "The modpack and the files only it provides are deleted from each instance. Files another modpack also provides switch to that modpack’s version."
+  },
   "app.modpack-layers.local-modpacks.description": {
     "message": "Modpacks published from your instances. Instances that import one follow its new revisions."
   },
@@ -1852,6 +1930,30 @@
   },
   "app.modpack-layers.local-modpacks.header": {
     "message": "Your modpacks"
+  },
+  "app.modpack-layers.local-modpacks.hide-revisions": {
+    "message": "Hide revisions of {name}"
+  },
+  "app.modpack-layers.local-modpacks.revisions.delete": {
+    "message": "Delete revision {revision}"
+  },
+  "app.modpack-layers.local-modpacks.revisions.details": {
+    "message": "{date} · {gameVersion} {loader}"
+  },
+  "app.modpack-layers.local-modpacks.revisions.empty": {
+    "message": "This modpack has no revisions."
+  },
+  "app.modpack-layers.local-modpacks.revisions.export": {
+    "message": "Export revision {revision} to a file"
+  },
+  "app.modpack-layers.local-modpacks.revisions.title": {
+    "message": "Revision {revision} · {version}"
+  },
+  "app.modpack-layers.local-modpacks.revisions.used-by": {
+    "message": "{count, plural, =0 {Not used by any instance} one {Used by # instance} other {Used by # instances}}"
+  },
+  "app.modpack-layers.local-modpacks.show-revisions": {
+    "message": "Show revisions of {name}"
   },
   "app.modpack-layers.remove-modal.detach.alternative": {
     "message": "To delete its files as well, use Remove instead."
@@ -3886,6 +3988,9 @@
   },
   "app.shared-instance.lock-notice.title": {
     "message": "Shared instance locked"
+  },
+  "app.shared-instance.publish.servers-file-hint": {
+    "message": "Sharing servers.dat replaces your members' server list in this instance with yours."
   },
   "app.sidebar.playing-as": {
     "message": "Playing as"

@@ -58,6 +58,10 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             local_modpack_publish,
             local_modpack_list,
             local_modpack_export_file,
+            local_modpack_revisions,
+            local_modpack_delete_revision,
+            local_modpack_delete,
+            local_modpack_last_selection,
             instance_get_optimal_jre_key,
             instance_get_recommended_java_version,
             instance_get_full_path,
@@ -882,6 +886,47 @@ pub async fn local_modpack_export_file(
         export_path,
     )
     .await?)
+}
+
+/// Lists a local modpack's revisions, newest first, with the layers using
+/// each.
+#[tauri::command]
+pub async fn local_modpack_revisions(
+    local_modpack_id: &str,
+) -> Result<Vec<theseus::instance::LocalModpackRevisionSummary>> {
+    Ok(theseus::instance::local_modpack_revisions(local_modpack_id).await?)
+}
+
+/// Deletes a local modpack revision after removing the layers using it.
+/// Resolves once the removals finished and the revision is gone.
+#[tauri::command]
+pub async fn local_modpack_delete_revision(
+    local_modpack_id: &str,
+    revision: i64,
+) -> Result<()> {
+    Ok(theseus::instance::delete_local_modpack_revision(
+        local_modpack_id,
+        revision,
+    )
+    .await?)
+}
+
+/// Deletes a local modpack after removing the layers using any of its
+/// revisions. Resolves once the removals finished and the pack is gone.
+#[tauri::command]
+pub async fn local_modpack_delete(local_modpack_id: &str) -> Result<()> {
+    Ok(theseus::instance::delete_local_modpack(local_modpack_id).await?)
+}
+
+/// The export selection a local modpack was last published with.
+#[tauri::command]
+pub async fn local_modpack_last_selection(
+    local_modpack_id: &str,
+) -> Result<Option<theseus::instance::LocalModpackSelection>> {
+    Ok(
+        theseus::instance::local_modpack_last_selection(local_modpack_id)
+            .await?,
+    )
 }
 
 #[tauri::command]

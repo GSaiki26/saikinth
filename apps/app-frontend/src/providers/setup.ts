@@ -29,7 +29,7 @@ export function setupProviders(
 	setupImageViewerEditorProvider()
 	setupInstanceImportProvider(notificationManager)
 	const onboardingChecklist = setupOnboardingChecklistProvider(appEvents)
-	setupInstanceActionsProvider()
+	const instanceActions = setupInstanceActionsProvider()
 	setupSharedInstanceActionsProvider()
 	setupLocalServerActionsProvider(notificationManager, appEvents)
 
@@ -37,5 +37,6 @@ export function setupProviders(
 		...setupCreationModal(notificationManager, getGeneratedIconConfig),
 		onboardingChecklist,
 		tags,
+		instanceActions,
 	}
 }

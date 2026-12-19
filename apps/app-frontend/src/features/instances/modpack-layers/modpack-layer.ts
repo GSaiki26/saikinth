@@ -7,6 +7,7 @@ export const MODPACK_LAYER_ERROR_CODES = {
 	selfImport: 'modpack_layer_self_import',
 	planExpired: 'modpack_plan_expired',
 	notAllowed: 'modpack_layer_not_allowed',
+	localModpackInUseRunning: 'local_modpack_in_use_running',
 } as const
 
 const REMOTELY_MANAGED_LINKS = new Set([

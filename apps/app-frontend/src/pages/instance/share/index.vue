@@ -44,7 +44,18 @@
 		<SharedInstancePublishModal
 			ref="publishModal"
 			:instance="instance"
+			@published="sharedAddressSection?.clearPublishReminder()"
 			@state-change="publishState = $event"
+		/>
+
+		<SharedAddressSection
+			v-if="localServer && !sharedInstanceActionsLocked"
+			ref="sharedAddressSection"
+			:instance-id="instance.id"
+			:published="instance.shared_instance?.role === 'owner'"
+			:publish-disabled="pushUpdateDisabled"
+			:publish-pending="publishState !== 'idle'"
+			@publish="reviewUpdate"
 		/>
 
 		<SharedInstanceShareEmptyState
@@ -150,7 +161,7 @@ import {
 	type InvitePlayersUser,
 	useVIntl,
 } from '@modrinth/ui'
-import { useQueryClient } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -158,6 +169,9 @@ import ModrinthAccountRequiredModal from '@/components/ui/modal/ModrinthAccountR
 import SharedInstancePublishModal from '@/components/ui/shared-instances/SharedInstancePublishModal.vue'
 import { OWNED_SHARED_INSTANCES_FILTER } from '@/features/library/library-instance'
 import { useOwnedSharedInstanceLimit } from '@/features/library/shared-instances/use-owned-shared-instance-limit'
+import { isLocalServer } from '@/features/local-servers/local-server'
+import { localServerSharedAddressQueryOptions } from '@/features/local-servers/queries'
+import SharedAddressSection from '@/features/local-servers/shared-address-section.vue'
 import {
 	getSharedInstanceUnavailableReason,
 	isSharedInstanceLimitReachedError,
@@ -203,9 +217,21 @@ const invitePlayersModal = ref<InstanceType<typeof InvitePlayersModal>>()
 const unlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
 const removeMemberModal = ref<InstanceType<typeof SharedInstanceRemoveMemberModal>>()
 const publishModal = ref<InstanceType<typeof SharedInstancePublishModal>>()
+const sharedAddressSection = ref<InstanceType<typeof SharedAddressSection>>()
 const publishState = ref<'idle' | 'reviewing' | 'publishing'>('idle')
 const pendingRemovalRow = ref<ShareRow | null>(null)
 const importedModpackUnlinked = ref(false)
+const localServer = computed(() => isLocalServer(instance.value))
+const sharedAddressQuery = useQuery(
+	computed(() => ({
+		...localServerSharedAddressQueryOptions(instance.value.id),
+		enabled: localServer.value,
+	})),
+)
+const pushUpdateDisabled = computed(
+	() =>
+		instance.value.install_stage !== 'installed' || publishState.value !== 'idle' || offline.value,
+)
 
 function notifyOperationError(error: unknown) {
 	if (isSharedInstanceLimitReachedError(error)) {
@@ -390,6 +416,9 @@ async function showInvitePlayers(event?: MouseEvent) {
 	if (actionsLocked.value) return
 	if (!isSignedIn.value) return signInToShare(event)
 	if (!hasRemainingUserSlots.value) return
+	if (localServer.value && !sharedAddressQuery.data.value) {
+		return sharedAddressSection.value?.requireAddress()
+	}
 	if (requiresUnlink.value) return unlinkModal.value?.show()
 	if (await inviteLink.ensure()) invitePlayersModal.value?.show(event)
 }
@@ -436,12 +465,7 @@ provideSharedInstanceManagement({
 	actionsLocked: sharedInstanceActionsLocked,
 	inviteDisabled: computed(() => !hasRemainingUserSlots.value),
 	invitePending: inviteLink.pending,
-	pushUpdateDisabled: computed(
-		() =>
-			instance.value.install_stage !== 'installed' ||
-			publishState.value !== 'idle' ||
-			offline.value,
-	),
+	pushUpdateDisabled,
 	pushUpdatePending: computed(() => publishState.value !== 'idle'),
 	invite: (event) => void showInvitePlayers(event),
 	remove: showRemoveMemberModal,

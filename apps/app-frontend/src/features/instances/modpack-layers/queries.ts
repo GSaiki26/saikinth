@@ -5,6 +5,7 @@ import { get_project_many, get_project_versions } from '@/helpers/cache.js'
 import type { CacheBehaviour } from '@/helpers/types'
 import {
 	getModpackLayerContent,
+	listLocalModpackRevisions,
 	listLocalModpacks,
 	listModpackLayers,
 } from '@/platform/app-lib/modpack-layers/commands'
@@ -41,7 +42,10 @@ export function modpackLayerContentQueryOptions(
 }
 
 export const localModpackKeys = {
-	list: () => ['local-modpacks', 'list'] as const,
+	all: ['local-modpacks'] as const,
+	list: () => [...localModpackKeys.all, 'list'] as const,
+	revisions: (localModpackId: string) =>
+		[...localModpackKeys.all, 'revisions', localModpackId] as const,
 }
 
 export function localModpacksQueryOptions() {
@@ -49,6 +53,17 @@ export function localModpacksQueryOptions() {
 		queryKey: localModpackKeys.list(),
 		networkMode: 'always',
 		queryFn: listLocalModpacks,
+		staleTime: 30_000,
+		retry: false,
+	})
+}
+
+/** A kept modpack's revisions, newest first, with the layers applied from each. */
+export function localModpackRevisionsQueryOptions(localModpackId: string) {
+	return queryOptions({
+		queryKey: localModpackKeys.revisions(localModpackId),
+		networkMode: 'always',
+		queryFn: () => listLocalModpackRevisions(localModpackId),
 		staleTime: 30_000,
 		retry: false,
 	})

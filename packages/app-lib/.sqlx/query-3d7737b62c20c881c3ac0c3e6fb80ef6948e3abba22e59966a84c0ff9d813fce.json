@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT COUNT(*)\n\t\tFROM instance_modpack_layers\n\t\tWHERE local_modpack_id = ?\n\t\t\tAND (? IS NULL OR local_revision = ?)\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "COUNT(*)",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d7737b62c20c881c3ac0c3e6fb80ef6948e3abba22e59966a84c0ff9d813fce"
+}

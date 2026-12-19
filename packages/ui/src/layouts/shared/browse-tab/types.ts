@@ -56,7 +56,8 @@ export interface CardAction {
 	type?: 'standard' | 'outlined' | 'transparent'
 	circular?: boolean
 	tooltip?: string
-	onClick: () => void | Promise<void>
+	/** Receives the click event, e.g. to read modifier keys. */
+	onClick: (event?: MouseEvent) => void | Promise<void>
 }
 
 export interface ServerModpackContent {

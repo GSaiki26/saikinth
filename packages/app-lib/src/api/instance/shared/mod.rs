@@ -8,7 +8,7 @@ use crate::install::{
 use crate::state::instances::{InstanceLink, SharedInstanceAttachment};
 use crate::state::{
     AppliedContentSetPatch, CacheBehaviour, CachedEntry, ContentSetSyncStatus,
-    ContentSourceKind, EditInstance, IconConfig, ModLoader,
+    ContentSourceKind, EditInstance, IconConfig, InstanceKind, ModLoader,
     ModrinthCredentials, ProjectType, SharedInstanceRole, State,
 };
 use crate::util::fetch::{
@@ -82,15 +82,34 @@ pub(crate) fn is_supported_config_file(path: &std::path::Path) -> bool {
         })
 }
 
+/// Folders of a local server whose files reach its members' clients.
+/// Everything else in a server folder (worlds, the server jar, libraries,
+/// `server.properties`, access lists) is server data and never shared.
+const LOCAL_SERVER_SHAREABLE_FOLDERS: [&str; 1] = [CONFIG_DIRECTORY];
+
+/// Server list a local server shares with its members, pointing them at the
+/// address players join with. Shared by default, but the owner can leave it
+/// out so members keep their own server list.
+pub(crate) const LOCAL_SERVER_SHARED_SERVERS_FILE: &str = "servers.dat";
+
 /// Whether members can install a shared file at this instance-relative path.
 /// Content folders are shared through the content set instead.
-pub(crate) fn is_shareable_file_path(path: &str) -> bool {
+pub(crate) fn is_shareable_file_path(kind: InstanceKind, path: &str) -> bool {
     crate::state::content_store::validate_relative(path).is_ok()
         && is_shareable_path(path)
         && !is_executable_file(path)
         && path
             .split_once('/')
             .is_none_or(|(root, _)| !is_content_folder(root))
+        && match kind {
+            InstanceKind::Client => true,
+            InstanceKind::LocalServer => {
+                path == LOCAL_SERVER_SHARED_SERVERS_FILE
+                    || path.split_once('/').is_some_and(|(root, _)| {
+                        LOCAL_SERVER_SHAREABLE_FOLDERS.contains(&root)
+                    })
+            }
+        }
 }
 
 fn is_executable_file(path: &str) -> bool {
@@ -123,8 +142,16 @@ pub(super) fn is_executable_content(head: &[u8]) -> bool {
 
 /// Whether a directory can hold shareable files, so the rest can be skipped
 /// while walking the instance.
-pub(super) fn is_shareable_directory(path: &str) -> bool {
-    is_shareable_path(path) && !is_content_folder(path)
+pub(super) fn is_shareable_directory(kind: InstanceKind, path: &str) -> bool {
+    is_shareable_path(path)
+        && !is_content_folder(path)
+        && match kind {
+            InstanceKind::Client => true,
+            InstanceKind::LocalServer => {
+                let root = path.split_once('/').map_or(path, |(root, _)| root);
+                LOCAL_SERVER_SHAREABLE_FOLDERS.contains(&root)
+            }
+        }
 }
 
 fn is_shareable_path(path: &str) -> bool {

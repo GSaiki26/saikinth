@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\trevision,\n\t\t\tversion_number,\n\t\t\tgame_version,\n\t\t\tloader,\n\t\t\tloader_version,\n\t\t\tcreated\n\t\tFROM local_modpack_revisions\n\t\tWHERE local_modpack_id = ?\n\t\tORDER BY revision DESC\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "revision",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "name": "version_number",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "version_number"
+          }
+        }
+      },
+      {
+        "name": "game_version",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "game_version"
+          }
+        }
+      },
+      {
+        "name": "loader",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "loader"
+          }
+        }
+      },
+      {
+        "name": "loader_version",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "loader_version"
+          }
+        }
+      },
+      {
+        "name": "created",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "local_modpack_revisions",
+            "name": "created"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "6121c5c382b66472f36b233351b9e364315ae7b81c567fda55a44e51c980feb2"
+}

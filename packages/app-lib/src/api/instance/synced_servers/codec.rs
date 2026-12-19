@@ -15,7 +15,7 @@ pub(crate) async fn read_servers(
     servers_from_root(read_nbt_file(path).await?)
 }
 
-pub(super) fn servers_from_bytes(
+pub(crate) fn servers_from_bytes(
     bytes: Vec<u8>,
 ) -> crate::Result<Vec<NbtCompound>> {
     servers_from_root(nbt_from_bytes(bytes)?)
@@ -49,7 +49,7 @@ pub(crate) async fn write_servers(
     Ok(())
 }
 
-pub(super) fn servers_to_bytes(
+pub(crate) fn servers_to_bytes(
     servers: &[NbtCompound],
 ) -> crate::Result<Vec<u8>> {
     let mut list = NbtList::new();

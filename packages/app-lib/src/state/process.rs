@@ -1178,7 +1178,7 @@ impl Process {
         let _ = state
             .presence
             .discord_rpc
-            .clear_to_default(true, &state.pool, &state.process_manager)
+            .clear_to_default(true, &state)
             .await;
 
         let _ = state.presence.friends_socket.update_status(None).await;

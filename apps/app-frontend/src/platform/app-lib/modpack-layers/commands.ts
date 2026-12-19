@@ -8,6 +8,8 @@ import type {
 	ConflictChoice,
 	LocalModpackPublishRequest,
 	LocalModpackRevision,
+	LocalModpackRevisionSummary,
+	LocalModpackSelection,
 	LocalModpackSummary,
 	PackLayer,
 	PackLayerContentItem,
@@ -95,6 +97,44 @@ export function exportLocalModpackFile(
 		revision,
 		exportPath,
 	})
+}
+
+/** Lists a kept modpack's revisions, newest first, with the layers applied from each. */
+export function listLocalModpackRevisions(
+	localModpackId: string,
+): Promise<LocalModpackRevisionSummary[]> {
+	return invoke('plugin:instance|local_modpack_revisions', { localModpackId })
+}
+
+/**
+ * Deletes one revision of a kept modpack, removing its layers (and the files only they provide)
+ * from every instance using it. Deleting the only remaining revision deletes the whole pack.
+ * Resolves once every removal has finished. Rejects with `local_modpack_in_use_running` when an
+ * affected instance is running, or with the error of a failed removal.
+ */
+export function deleteLocalModpackRevision(
+	localModpackId: string,
+	revision: number,
+): Promise<void> {
+	return invoke('plugin:instance|local_modpack_delete_revision', { localModpackId, revision })
+}
+
+/**
+ * Deletes a kept modpack with every revision, removing its layers from every instance using it.
+ * Resolves once every removal has finished. Rejects like `deleteLocalModpackRevision`.
+ */
+export function deleteLocalModpack(localModpackId: string): Promise<void> {
+	return invoke('plugin:instance|local_modpack_delete', { localModpackId })
+}
+
+/**
+ * The file selection a kept modpack was last published with, or `null` for packs published before
+ * it was saved.
+ */
+export function getLocalModpackLastSelection(
+	localModpackId: string,
+): Promise<LocalModpackSelection | null> {
+	return invoke('plugin:instance|local_modpack_last_selection', { localModpackId })
 }
 
 /**

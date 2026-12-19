@@ -4,6 +4,7 @@ use super::install::*;
 use super::report::{PublishReport, PublishReportFile};
 use super::types::*;
 use super::*;
+use crate::state::VersionEnvironment;
 use async_walkdir::{Filtering, WalkDir};
 use futures::{FutureExt, StreamExt, TryStreamExt};
 use sha2::Digest;
@@ -130,15 +131,9 @@ pub async fn publish_shared_instance(
     on_progress: &(dyn Fn(u64, u64) + Send + Sync),
 ) -> crate::Result<SharedInstanceAttachment> {
     let state = State::get().await?;
-    crate::state::get_instance(instance_id, &state.pool)
-        .await?
-        .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?
-        .instance
-        .kind
-        .ensure_client()?;
     publish_shared_instance_inner(
         instance_id,
-        &file_paths,
+        SharedFileSelection::Explicit(&file_paths),
         on_progress,
         &state,
     )
@@ -161,7 +156,6 @@ pub async fn get_shared_instance_publish_preview(
     let metadata = crate::state::get_instance(instance_id, &state.pool)
         .await?
         .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?;
-    metadata.instance.kind.ensure_client()?;
     let Some(attachment) = metadata.shared_instance.clone() else {
         return Ok(None);
     };
@@ -184,8 +178,14 @@ pub async fn get_shared_instance_publish_preview(
             return Err(shared_instance_unavailable_error(reason));
         }
     };
-    ensure_owner_up_to_date(instance_id, &attachment, version.version, &state)
-        .await?;
+    ensure_owner_up_to_date(
+        instance_id,
+        metadata.instance.kind,
+        &attachment,
+        version.version,
+        &state,
+    )
+    .await?;
     let diffs =
         shared_instance_publish_diffs(&metadata, &version, &snapshot, &state)
             .await?;
@@ -349,7 +349,7 @@ pub(super) async fn collect_publish_snapshot(
                 None,
                 state,
             ),
-            collect_shareable_files(&instance_path),
+            collect_shareable_files(&instance_path, metadata.instance.kind),
         )?
     } else {
         (
@@ -382,6 +382,10 @@ pub(super) async fn collect_publish_snapshot(
     };
     let mut seen_paths = HashSet::new();
     items.retain(|item| seen_paths.insert(item.file_path.clone()));
+    let items = match metadata.instance.kind {
+        InstanceKind::Client => items,
+        InstanceKind::LocalServer => client_side_content(items),
+    };
     let enabled_versions = items
         .iter()
         .filter(|item| item.enabled)
@@ -517,6 +521,38 @@ pub(super) async fn collect_publish_snapshot(
     })
 }
 
+/// The content of a local server as its members' clients install it. Mods
+/// the server can't run are kept on it disabled (a server-side modpack
+/// install and duplicating a client as a server both do this), so they are
+/// shared enabled; content that only runs on a dedicated server is left out.
+fn client_side_content(
+    items: Vec<crate::state::ContentItem>,
+) -> Vec<crate::state::ContentItem> {
+    items
+        .into_iter()
+        .filter_map(|mut item| {
+            match item.environment.unwrap_or(VersionEnvironment::Unknown) {
+                VersionEnvironment::DedicatedServerOnly => return None,
+                VersionEnvironment::ClientOnly
+                | VersionEnvironment::SingleplayerOnly => {
+                    if !item.enabled {
+                        item.enabled = true;
+                        item.file_name = enabled_file_name(&item.file_name);
+                    }
+                }
+                VersionEnvironment::ClientAndServer
+                | VersionEnvironment::ClientOnlyServerOptional
+                | VersionEnvironment::ServerOnly
+                | VersionEnvironment::ServerOnlyClientOptional
+                | VersionEnvironment::ClientOrServer
+                | VersionEnvironment::ClientOrServerPrefersBoth
+                | VersionEnvironment::Unknown => {}
+            }
+            Some(item)
+        })
+        .collect()
+}
+
 pub(super) async fn shared_versions_by_id(
     version_ids: &[String],
     state: &State,
@@ -598,16 +634,37 @@ pub(super) async fn set_shared_instance_publish_status(
     .await
 }
 
+/// Which instance files a publish shares besides its content.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum SharedFileSelection<'a> {
+    /// No one picked files, as when an invite publishes the instance for the
+    /// first time. A local server shares its server list so members get its
+    /// address; a client shares no files.
+    Default,
+    /// The files the owner picked, shared exactly as picked.
+    Explicit(&'a [String]),
+}
+
+impl SharedFileSelection<'_> {
+    fn explicit_paths(&self) -> &[String] {
+        match self {
+            Self::Default => &[],
+            Self::Explicit(paths) => paths,
+        }
+    }
+}
+
 pub(super) async fn publish_shared_instance_inner(
     instance_id: &str,
-    file_paths: &[String],
+    selection: SharedFileSelection<'_>,
     on_progress: &(dyn Fn(u64, u64) + Send + Sync),
     state: &State,
 ) -> crate::Result<()> {
-    let mut report = PublishReport::new(instance_id, file_paths);
+    let mut report =
+        PublishReport::new(instance_id, selection.explicit_paths());
     let result = publish_shared_instance_reported(
         instance_id,
-        file_paths,
+        selection,
         on_progress,
         &mut report,
         state,
@@ -619,16 +676,20 @@ pub(super) async fn publish_shared_instance_inner(
 
 async fn publish_shared_instance_reported(
     instance_id: &str,
-    file_paths: &[String],
+    selection: SharedFileSelection<'_>,
     on_progress: &(dyn Fn(u64, u64) + Send + Sync),
     report: &mut PublishReport,
     state: &State,
 ) -> crate::Result<()> {
-    let attachment = shared_attachment(instance_id, state).await?.ok_or(
-        crate::ErrorKind::InputError(
-            "instance is not attached to a shared instance".to_string(),
-        ),
-    )?;
+    let metadata = crate::state::get_instance(instance_id, &state.pool)
+        .await?
+        .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?;
+    let attachment =
+        metadata
+            .shared_instance
+            .ok_or(crate::ErrorKind::InputError(
+                "instance is not attached to a shared instance".to_string(),
+            ))?;
     report.shared_instance_id = Some(attachment.id.clone());
     report.applied_version = attachment.applied_version;
     report.latest_version = attachment.latest_version;
@@ -643,6 +704,7 @@ async fn publish_shared_instance_reported(
     {
         ensure_owner_up_to_date(
             instance_id,
+            metadata.instance.kind,
             &attachment,
             version.version,
             state,
@@ -669,7 +731,7 @@ async fn publish_shared_instance_reported(
     let result = publish_current_content(
         instance_id,
         &attachment.id,
-        file_paths,
+        selection,
         on_progress,
         report,
         state,
@@ -725,7 +787,7 @@ async fn publish_shared_instance_reported(
 pub(super) async fn publish_current_content(
     instance_id: &str,
     shared_instance_id: &str,
-    file_paths: &[String],
+    selection: SharedFileSelection<'_>,
     on_progress: &(dyn Fn(u64, u64) + Send + Sync),
     report: &mut PublishReport,
     state: &State,
@@ -756,7 +818,7 @@ pub(super) async fn publish_current_content(
         shared_file_candidates(
             &metadata.instance.path,
             &snapshot.shared_files,
-            file_paths,
+            &shared_file_paths(metadata.instance.kind, selection, &snapshot),
             state,
         )
         .await?
@@ -882,8 +944,29 @@ pub(super) async fn publish_current_content(
     Ok(response.version)
 }
 
+/// The instance files a publish shares for `selection`.
+fn shared_file_paths(
+    kind: InstanceKind,
+    selection: SharedFileSelection<'_>,
+    snapshot: &CurrentPublishSnapshot,
+) -> Vec<String> {
+    match selection {
+        SharedFileSelection::Explicit(paths) => paths.to_vec(),
+        SharedFileSelection::Default => match kind {
+            InstanceKind::Client => Vec::new(),
+            InstanceKind::LocalServer => snapshot
+                .shared_files
+                .iter()
+                .filter(|file| file.path == LOCAL_SERVER_SHARED_SERVERS_FILE)
+                .map(|file| file.path.clone())
+                .collect(),
+        },
+    }
+}
+
 pub(super) async fn collect_shareable_files(
     instance_path: &std::path::Path,
+    kind: InstanceKind,
 ) -> crate::Result<Vec<SharedInstancePublishFile>> {
     let mut files = Vec::new();
     let root = instance_path.to_path_buf();
@@ -898,6 +981,7 @@ pub(super) async fn collect_shareable_files(
             let skip_dir = is_dir
                 && entry_path.strip_prefix(&root).is_ok_and(|relative| {
                     !is_shareable_directory(
+                        kind,
                         &relative.to_string_lossy().replace('\\', "/"),
                     )
                 });
@@ -918,7 +1002,7 @@ pub(super) async fn collect_shareable_files(
         let entry_path = entry.path();
         let relative_path = entry_path.strip_prefix(instance_path)?;
         let path = relative_path.to_string_lossy().replace('\\', "/");
-        if !is_shareable_file_path(&path) {
+        if !is_shareable_file_path(kind, &path) {
             continue;
         }
         let size = entry.metadata().await?.len();
@@ -1550,8 +1634,13 @@ pub(super) async fn shared_instance_for_invites(
                 shared_instance_id = %remote.id,
                 "Attached local instance as shared instance owner"
             );
-            publish_shared_instance_inner(instance_id, &[], &|_, _| {}, state)
-                .await?;
+            publish_shared_instance_inner(
+                instance_id,
+                SharedFileSelection::Default,
+                &|_, _| {},
+                state,
+            )
+            .await?;
             shared_attachment(instance_id, state).await?.ok_or(
                 crate::ErrorKind::InputError(
                     "shared instance attachment was not persisted".to_string(),
@@ -1572,12 +1661,19 @@ pub(super) async fn shared_instance_for_invites(
     Ok((metadata, attachment))
 }
 
+/// A local server never installs shared versions, so what it publishes next
+/// always replaces any version published from elsewhere.
 async fn ensure_owner_up_to_date(
     instance_id: &str,
+    kind: InstanceKind,
     attachment: &SharedInstanceAttachment,
     latest_version: i32,
     state: &State,
 ) -> crate::Result<()> {
+    match kind {
+        InstanceKind::Client => {}
+        InstanceKind::LocalServer => return Ok(()),
+    }
     if attachment
         .applied_version
         .is_none_or(|applied| applied >= latest_version)

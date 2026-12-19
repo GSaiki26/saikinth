@@ -57,9 +57,13 @@ pub use self::install::{get_optimal_jre_key, get_recommended_java_version};
 pub(crate) use self::lifecycle::create;
 pub use self::lifecycle::{edit, remove, set_synced_option};
 pub use self::local_modpacks::{
-    LocalModpackSummary, PublishedLocalModpack,
-    export_file as export_local_modpack_file, list as list_local_modpacks,
-    publish as publish_local_modpack,
+    LocalModpackLayerUser, LocalModpackRevisionSummary, LocalModpackSelection,
+    LocalModpackSummary, PublishedLocalModpack, delete as delete_local_modpack,
+    delete_revision as delete_local_modpack_revision,
+    export_file as export_local_modpack_file,
+    last_selection as local_modpack_last_selection,
+    list as list_local_modpacks, publish as publish_local_modpack,
+    revisions as local_modpack_revisions,
 };
 pub use self::modpack_layers::{
     AutoResolved as ModpackLayerAutoResolved,
@@ -102,9 +106,10 @@ pub use self::screenshots::{
 };
 pub(crate) use self::shared::{
     CONFIG_BUNDLE_FILE_TYPE, CONFIG_DIRECTORY, CONFIG_FILE_EXTENSIONS,
-    CONFIG_FILE_TYPE, CONFIG_SYNC_ENABLED, MAX_CONFIG_BUNDLE_ENTRIES,
-    is_supported_config_file, read_bounded_config_bundle_entry,
-    shared_instance_update_data, shared_modpack_files,
+    CONFIG_FILE_TYPE, CONFIG_SYNC_ENABLED, LOCAL_SERVER_SHARED_SERVERS_FILE,
+    MAX_CONFIG_BUNDLE_ENTRIES, is_supported_config_file,
+    read_bounded_config_bundle_entry, shared_instance_update_data,
+    shared_modpack_files,
 };
 pub use self::shared::{
     SharedInstanceExternalFilePreview, SharedInstanceInstallPreview,

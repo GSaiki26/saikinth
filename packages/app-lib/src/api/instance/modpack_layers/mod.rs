@@ -1500,6 +1500,7 @@ mod tests {
             name: "Pack".to_string(),
             source_instance_id: Some(INSTANCE.to_string()),
             latest_revision: 1,
+            next_revision: 2,
         };
         let error = ensure_local_importable(INSTANCE, &pack, &[]).unwrap_err();
         assert_eq!(crate::error_code(&error), "modpack_layer_self_import");

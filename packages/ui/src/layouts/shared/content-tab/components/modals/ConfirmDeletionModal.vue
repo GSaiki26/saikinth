@@ -8,7 +8,7 @@
 		"
 		fade="warning"
 		max-width="500px"
-		:on-hide="() => backupCreator?.cancelBackup()"
+		:on-hide="handleHide"
 	>
 		<div class="flex flex-col gap-6">
 			<Admonition class="shadow-none" type="warning" :header="admonitionHeader">
@@ -97,7 +97,9 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-	(e: 'delete'): void
+	delete: []
+	/** The modal closed without confirming. */
+	cancel: []
 }>()
 
 const modal = ref<InstanceType<typeof NewModal>>()
@@ -137,9 +139,18 @@ async function show() {
 	modal.value?.show()
 }
 
+let confirming = false
+
+function handleHide() {
+	backupCreator.value?.cancelBackup()
+	if (!confirming) emit('cancel')
+}
+
 function confirm() {
 	if (props.actionDisabled) return
+	confirming = true
 	modal.value?.hide()
+	confirming = false
 	emit('delete')
 }
 

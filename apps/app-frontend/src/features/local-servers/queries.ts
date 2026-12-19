@@ -4,6 +4,7 @@ import {
 	getLocalServerAccessLists,
 	getLocalServerIcon,
 	getLocalServerProperties,
+	getLocalServerSharedAddress,
 	getLocalServerStatus,
 } from '@/platform/app-lib/local-servers/commands'
 
@@ -14,6 +15,7 @@ export const localServerKeys = {
 	properties: (instanceId: string) => ['local-servers', 'properties', instanceId] as const,
 	icon: (instanceId: string) => ['local-servers', 'icon', instanceId] as const,
 	accessLists: (instanceId: string) => ['local-servers', 'access-lists', instanceId] as const,
+	sharedAddress: (instanceId: string) => ['local-servers', 'shared-address', instanceId] as const,
 }
 
 /** Kept current by `local_server` app events; see `setupLocalServerActionsProvider`. */
@@ -51,5 +53,14 @@ export function localServerAccessListsQueryOptions(instanceId: string) {
 		networkMode: 'always',
 		queryFn: () => getLocalServerAccessLists(instanceId),
 		staleTime: 0,
+	})
+}
+
+/** The address members of the server's shared instance join with, `null` when it shares none. */
+export function localServerSharedAddressQueryOptions(instanceId: string) {
+	return queryOptions({
+		queryKey: localServerKeys.sharedAddress(instanceId),
+		networkMode: 'always',
+		queryFn: () => getLocalServerSharedAddress(instanceId),
 	})
 }

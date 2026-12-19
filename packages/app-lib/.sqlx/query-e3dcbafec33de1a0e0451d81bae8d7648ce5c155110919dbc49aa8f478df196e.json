@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE local_modpacks\n\t\tSET\n\t\t\tname = ?,\n\t\t\tlatest_revision = ?,\n\t\t\tnext_revision = ?,\n\t\t\tlast_selection = ?,\n\t\t\tmodified = ?\n\t\tWHERE id = ? AND next_revision = ?\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "e3dcbafec33de1a0e0451d81bae8d7648ce5c155110919dbc49aa8f478df196e"
+}

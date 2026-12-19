@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tUPDATE instance_modpack_layers\n\t\tSET\n\t\t\tsync_status = CASE\n\t\t\t\tWHEN local_revision IS NULL OR local_revision < ?\n\t\t\t\tTHEN 'update_available'\n\t\t\t\tELSE 'up_to_date'\n\t\t\tEND,\n\t\t\tlatest_available = CASE\n\t\t\t\tWHEN local_revision IS NULL OR local_revision < ?\n\t\t\t\tTHEN ?\n\t\t\t\tELSE NULL\n\t\t\tEND\n\t\tWHERE local_modpack_id = ?\n\t\t\tAND follow_updates = 1\n\t\t\tAND sync_status IN ('up_to_date', 'update_available')\n\t\tRETURNING instance_id\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "instance_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "instance_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "620684a9061a5a1b5c7273f2188ba8d86566d91910c30d3202599ee0cc6aa6a5"
+}

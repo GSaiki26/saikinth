@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT\n\t\t\tlayer.id AS layer_id,\n\t\t\tlayer.instance_id,\n\t\t\tinstance.name AS instance_name,\n\t\t\tlayer.local_revision\n\t\tFROM instance_modpack_layers layer\n\t\tINNER JOIN instances instance ON instance.id = layer.instance_id\n\t\tWHERE layer.local_modpack_id = ?\n\t\t\tAND (? IS NULL OR layer.local_revision = ?)\n\t\tORDER BY instance.name COLLATE NOCASE, layer.instance_id, layer.position\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "layer_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "instance_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "instance_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instances",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "local_revision",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instance_modpack_layers",
+            "name": "local_revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "ca05543bd97131000086afd05258cefd852a4df7754dee2396d26934171a6003"
+}

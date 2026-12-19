@@ -105,3 +105,28 @@ export interface LocalModpackRevision {
 	id: string
 	revision: number
 }
+
+/** A layer applied from a local modpack revision. */
+export interface LocalModpackLayerUser {
+	instanceId: string
+	instanceName: string
+	layerId: string
+}
+
+/** A revision of a local modpack with the layers applied from it. */
+export interface LocalModpackRevisionSummary {
+	revision: number
+	versionNumber: string
+	/** RFC 3339 timestamp. */
+	created: string
+	gameVersion: string
+	loader: string
+	loaderVersion: string | null
+	usedBy: LocalModpackLayerUser[]
+}
+
+/** The export selection a local modpack was last published with. */
+export interface LocalModpackSelection {
+	included: string[]
+	excluded: string[]
+}

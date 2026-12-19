@@ -511,6 +511,7 @@ pub async fn update_shared_instance(
     let metadata = crate::state::get_instance(instance_id, &state.pool)
         .await?
         .ok_or(crate::ErrorKind::InputError("unknown instance".to_string()))?;
+    metadata.instance.kind.ensure_client()?;
     member_attachment(&metadata)?;
     crate::install::update_shared_instance(instance_id.to_string()).await
 }
@@ -605,8 +606,13 @@ pub(super) async fn ensure_ready_remote_version_for_invite(
                 shared_instance_id = %attachment.id,
                 "Shared instance has no ready version before invite; publishing current content"
             );
-            publish_shared_instance_inner(instance_id, &[], &|_, _| {}, state)
-                .await
+            publish_shared_instance_inner(
+                instance_id,
+                SharedFileSelection::Default,
+                &|_, _| {},
+                state,
+            )
+            .await
         }
         SharedInstanceRemoteResponse::Unavailable(reason) => {
             handle_unavailable_shared_instance_if_current_user(

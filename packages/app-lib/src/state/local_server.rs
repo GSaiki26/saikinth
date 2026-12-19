@@ -203,12 +203,13 @@ impl LocalServerManager {
     }
 
     /// Moves a live server from `from` to `to`, leaving other states alone.
+    /// Returns whether the server moved.
     fn transition(
         &self,
         instance_id: &str,
         from: &[LocalServerState],
         to: LocalServerState,
-    ) {
+    ) -> bool {
         let changed =
             self.statuses.get_mut(instance_id).and_then(|mut status| {
                 from.contains(&status.state).then(|| {
@@ -216,9 +217,11 @@ impl LocalServerManager {
                     status.clone()
                 })
             });
-        if let Some(status) = changed {
-            emit_status(&status);
-        }
+        let Some(status) = changed else {
+            return false;
+        };
+        emit_status(&status);
+        true
     }
 
     /// Spawns the server process, wrapped by the `wrapper` hook when set,
@@ -337,11 +340,7 @@ impl LocalServerManager {
     ) -> crate::Result<LocalServerStatus> {
         let handle = self.handle(instance_id)?;
         handle.stop_requested.store(true, Ordering::Release);
-        self.transition(
-            instance_id,
-            &[LocalServerState::Starting, LocalServerState::Running],
-            LocalServerState::Stopping,
-        );
+        self.begin_stopping(instance_id);
 
         let stopped = match handle.write_line("stop").await {
             Ok(()) => handle.wait_exited(STOP_TIMEOUT).await,
@@ -373,13 +372,21 @@ impl LocalServerManager {
         instance_id: &str,
     ) -> crate::Result<LocalServerStatus> {
         let handle = self.handle(instance_id)?;
-        self.transition(
+        self.begin_stopping(instance_id);
+        self.kill_handle(instance_id, &handle).await?;
+        Ok(self.status(instance_id))
+    }
+
+    /// Marks a live server as stopping. A running server stops being shown
+    /// as hosted in the Discord presence.
+    fn begin_stopping(&self, instance_id: &str) {
+        if self.transition(
             instance_id,
             &[LocalServerState::Starting, LocalServerState::Running],
             LocalServerState::Stopping,
-        );
-        self.kill_handle(instance_id, &handle).await?;
-        Ok(self.status(instance_id))
+        ) {
+            crate::state::refresh_presence();
+        }
     }
 
     async fn kill_handle(
@@ -559,12 +566,14 @@ async fn read_output<R>(
 
                 emit_console_line(instance_id, line);
 
-                if READY_MARKERS.iter().all(|marker| line.contains(marker)) {
-                    state.local_servers.transition(
+                if READY_MARKERS.iter().all(|marker| line.contains(marker))
+                    && state.local_servers.transition(
                         instance_id,
                         &[LocalServerState::Starting],
                         LocalServerState::Running,
-                    );
+                    )
+                {
+                    crate::state::refresh_presence();
                 }
             }
             Err(error) => {
@@ -660,6 +669,7 @@ async fn supervise(
         .local_servers
         .set_status(instance_id, final_state, exit_code);
     state.local_servers.handles.remove(instance_id);
+    crate::state::refresh_presence();
     tracing::info!(
         instance_id,
         state = ?final_state,

@@ -5,6 +5,22 @@ import type { GameInstance } from '@/helpers/types'
 
 const managedSourceKinds = new Set(['shared_instance', 'modrinth_modpack', 'imported_modpack'])
 
+/**
+ * Whether an item belongs to a source the user doesn't manage in this instance: everything in a
+ * content-locked instance, or shared/modpack content for a shared instance member.
+ */
+export function isManagedInstanceContent(
+	instance: Pick<GameInstance, 'content_locked' | 'shared_instance'>,
+	item: ContentItem,
+) {
+	return (
+		instance.content_locked ||
+		(instance.shared_instance?.role === 'member' &&
+			!!item.source_kind &&
+			managedSourceKinds.has(item.source_kind))
+	)
+}
+
 export function useManagedContentPolicy(instance: Ref<GameInstance>) {
 	const { formatMessage } = useVIntl()
 	const isManagedModpack = computed(() => instance.value.shared_instance?.role === 'member')
@@ -18,10 +34,7 @@ export function useManagedContentPolicy(instance: Ref<GameInstance>) {
 	}))
 
 	function isManagedContent(item: ContentItem) {
-		return (
-			isContentLocked.value ||
-			(isManagedModpack.value && !!item.source_kind && managedSourceKinds.has(item.source_kind))
-		)
+		return isManagedInstanceContent(instance.value, item)
 	}
 
 	function canMutateContent(item: ContentItem) {

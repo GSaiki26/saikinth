@@ -8,6 +8,7 @@ import {
 	PlusIcon,
 	ServerStackIcon,
 	SpinnerIcon,
+	TrashIcon,
 } from '@modrinth/assets'
 import type {
 	BrowseInstallContentType,
@@ -51,7 +52,9 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { removableProjectIdsQueryOptions } from '@/features/instances/content-removal/queries'
 import { get_project, get_search_results_v3, get_version_many } from '@/helpers/cache.js'
+import { toError } from '@/helpers/errors'
 import {
 	get_installed_project_ids as getInstalledProjectIds,
 	getInstanceIconUrl,
@@ -78,7 +81,7 @@ const { handleError } = injectNotificationManager()
 const { formatMessage } = useVIntl()
 const { installingServerProjects, playServerProject, showAddServerToInstanceModal } =
 	injectServerInstall()
-const { install: installVersion } = injectContentInstall()
+const { install: installVersion, removeInstalledProject } = injectContentInstall()
 const queryClient = useQueryClient()
 const debugLog = useDebugLogger('Browse')
 
@@ -298,6 +301,21 @@ enforceServerSetupRoute(route.params.projectType as string | undefined)
 const allInstalledIds = computed(
 	() => new Set([...newlyInstalled.value, ...(installedProjectIds.value ?? [])]),
 )
+/** Projects removed from the instance on this page; search hits still carry `installed`. */
+const removedProjectIds = ref<Set<string>>(new Set())
+const removingProjectIds = ref<Set<string>>(new Set())
+const removableInstanceId = computed(() =>
+	instance.value && !isFromWorlds.value && !isServerContext.value ? instance.value.id : '',
+)
+const removableProjectIdsQuery = useQuery(
+	computed(() => ({
+		...removableProjectIdsQueryOptions(queryClient, removableInstanceId.value),
+		enabled: !!removableInstanceId.value,
+	})),
+)
+watch(removableProjectIdsQuery.error, (error) => {
+	if (error) handleError(toError(error))
+})
 
 function syncHiddenInstanceProjectIds() {
 	hiddenInstanceProjectIds.value = new Set([
@@ -704,6 +722,10 @@ const messages = defineMessages({
 		id: 'search.filter.locked.instance.sync',
 		defaultMessage: 'Sync with instance',
 	},
+	removeFromInstance: {
+		id: 'app.browse.remove-from-instance',
+		defaultMessage: 'Remove from instance',
+	},
 })
 
 const projectType = ref<ProjectType>(route.params.projectType as ProjectType)
@@ -711,6 +733,7 @@ const projectType = ref<ProjectType>(route.params.projectType as ProjectType)
 function resetInstanceContext() {
 	debugLog('instance context removed, resetting')
 	installedProjectIds.value = null
+	removedProjectIds.value = new Set()
 	instanceHideInstalled.value = false
 	newlyInstalled.value = []
 	hiddenInstanceProjectIds.value = new Set()
@@ -761,6 +784,7 @@ watch(
 		}
 
 		installedProjectIds.value = null
+		removedProjectIds.value = new Set()
 		hiddenInstanceProjectIdsInitialized.value = false
 		await Promise.all([instanceQuery.suspense().catch(handleError), refreshInstalledProjectIds()])
 		if (instance.value?.link?.project_id) {
@@ -1055,7 +1079,7 @@ function getCardActions(
 		installing?: boolean
 	}
 	const isInstalled =
-		projectResult.installed ||
+		(projectResult.installed && !removedProjectIds.value.has(projectResult.project_id)) ||
 		allInstalledIds.value.has(projectResult.project_id || '') ||
 		serverContentProjectIds.value.has(projectResult.project_id || '') ||
 		serverContextServerData.value?.upstream?.project_id === projectResult.project_id
@@ -1159,6 +1183,24 @@ function getCardActions(
 
 	const isModpack = projectResult.project_types?.includes('modpack')
 	const shouldUseInstallIcon = !!instance.value || isModpack
+	const isRemoving = removingProjectIds.value.has(projectResult.project_id)
+	const removeAction: CardAction[] =
+		showAsInstalled &&
+		(isRemoving || removableProjectIdsQuery.data.value?.has(projectResult.project_id))
+			? [
+					{
+						key: 'remove',
+						label: formatMessage(messages.removeFromInstance),
+						icon: isRemoving ? SpinnerIcon : TrashIcon,
+						iconClass: isRemoving ? 'animate-spin' : undefined,
+						disabled: isRemoving,
+						type: 'transparent',
+						circular: true,
+						tooltip: formatMessage(messages.removeFromInstance),
+						onClick: (event) => removeFromInstance(projectResult.project_id, event),
+					},
+				]
+			: []
 
 	return [
 		{
@@ -1216,7 +1258,33 @@ function getCardActions(
 				}
 			},
 		},
+		...removeAction,
 	]
+}
+
+async function removeFromInstance(projectId: string, event?: MouseEvent) {
+	const instanceId = removableInstanceId.value
+	if (!instanceId || removingProjectIds.value.has(projectId)) return
+
+	removingProjectIds.value = new Set([...removingProjectIds.value, projectId])
+	try {
+		const removed = await removeInstalledProject({ instanceId, projectId, event })
+		if (!removed || removableInstanceId.value !== instanceId) return
+		removedProjectIds.value = new Set([...removedProjectIds.value, projectId])
+		newlyInstalled.value = newlyInstalled.value.filter((id) => id !== projectId)
+		installedProjectIds.value = installedProjectIds.value?.filter((id) => id !== projectId) ?? null
+	} finally {
+		const next = new Set(removingProjectIds.value)
+		next.delete(projectId)
+		removingProjectIds.value = next
+	}
+}
+
+function forgetRemovedProjects(ids: string[]) {
+	if (!ids.some((id) => removedProjectIds.value.has(id))) return
+	const next = new Set(removedProjectIds.value)
+	for (const id of ids) next.delete(id)
+	removedProjectIds.value = next
 }
 
 function onSearchResultInstalled(id: string) {
@@ -1224,9 +1292,11 @@ function onSearchResultInstalled(id: string) {
 		markServerProjectInstalled(id)
 		return
 	}
+	forgetRemovedProjects([id])
 	if (!newlyInstalled.value.includes(id)) {
 		newlyInstalled.value = [...newlyInstalled.value, id]
 	}
+	invalidateRemovableProjects()
 }
 
 function onSearchResultsInstalled(ids: string[]) {
@@ -1236,7 +1306,14 @@ function onSearchResultsInstalled(ids: string[]) {
 		}
 		return
 	}
+	forgetRemovedProjects(ids)
 	newlyInstalled.value = Array.from(new Set([...newlyInstalled.value, ...ids]))
+	invalidateRemovableProjects()
+}
+
+function invalidateRemovableProjects() {
+	if (!removableInstanceId.value) return
+	void queryClient.invalidateQueries({ queryKey: instanceKeys.content(removableInstanceId.value) })
 }
 
 async function search(requestParams: string) {

@@ -53,7 +53,8 @@ These decisions shape the UI. Change them only together with the backend.
 | `features/instances/modpack-layers/plan-review.vue`              | feature  | Shared plan summary, auto-resolved mods, conflict pickers and incompatibility notice. `v-model:selections`.                     |
 | `features/instances/modpack-layers/update-layer-modal.vue`       | feature  | Plans and applies a layer update with the same review.                                                                          |
 | `features/instances/modpack-layers/remove-layer-modal.vue`       | feature  | Confirms Detach or Remove.                                                                                                      |
-| `features/instances/modpack-layers/local-modpacks-modal.vue`     | feature  | "Your modpacks": published packs with Export file.                                                                              |
+| `features/instances/modpack-layers/local-modpacks-modal.vue`     | feature  | "Your modpacks": published packs, Export file, revision lists and the in-modal delete confirmation.                             |
+| `features/instances/modpack-layers/local-modpack-revisions.vue`  | feature  | One pack's revisions with "Used by", Export and Delete per revision.                                                            |
 | `features/instances/instance-actions/context.ts`                 | feature  | `InstanceActionsContext` entries that open the modals above.                                                                    |
 | `features/instances/instance-actions/instance-action-modals.vue` | feature  | Hosts the modals and a root `ExportModal`; mounted once in `App.vue`.                                                           |
 | `features/instances/use-instance-menu.ts`                        | feature  | "Import modpack…" and "Export to modpack…" menu entries.                                                                        |
@@ -67,19 +68,25 @@ The shared card UI lives in `packages/ui/src/layouts/shared/content-tab/` (`mana
 
 Every command is on the `instance` plugin. Arguments are camelCase, and the modpack-layer types are camelCase too, because the backend serializes them that way.
 
-| Wrapper                  | Command                              | Returns                  |
-| ------------------------ | ------------------------------------ | ------------------------ |
-| `listModpackLayers`      | `instance_modpack_layers_list`       | `PackLayer[]`            |
-| `getModpackLayerContent` | `instance_modpack_layer_content`     | `PackLayerContentItem[]` |
-| `planModpackLayerImport` | `instance_modpack_layer_plan_import` | `PackLayerPlan`          |
-| `importModpackLayer`     | `instance_modpack_layer_import`      | `InstallJobSnapshot`     |
-| `planModpackLayerUpdate` | `instance_modpack_layer_plan_update` | `PackLayerPlan`          |
-| `updateModpackLayer`     | `instance_modpack_layer_update`      | `InstallJobSnapshot`     |
-| `removeModpackLayer`     | `instance_modpack_layer_remove`      | `InstallJobSnapshot`     |
-| `setModpackLayerFollow`  | `instance_modpack_layer_set_follow`  | `void`                   |
-| `listLocalModpacks`      | `local_modpack_list`                 | `LocalModpackSummary[]`  |
-| `publishLocalModpack`    | `local_modpack_publish`              | `LocalModpackRevision`   |
-| `exportLocalModpackFile` | `local_modpack_export_file`          | `void`                   |
+| Wrapper                        | Command                              | Returns                         |
+| ------------------------------ | ------------------------------------ | ------------------------------- |
+| `listModpackLayers`            | `instance_modpack_layers_list`       | `PackLayer[]`                   |
+| `getModpackLayerContent`       | `instance_modpack_layer_content`     | `PackLayerContentItem[]`        |
+| `planModpackLayerImport`       | `instance_modpack_layer_plan_import` | `PackLayerPlan`                 |
+| `importModpackLayer`           | `instance_modpack_layer_import`      | `InstallJobSnapshot`            |
+| `planModpackLayerUpdate`       | `instance_modpack_layer_plan_update` | `PackLayerPlan`                 |
+| `updateModpackLayer`           | `instance_modpack_layer_update`      | `InstallJobSnapshot`            |
+| `removeModpackLayer`           | `instance_modpack_layer_remove`      | `InstallJobSnapshot`            |
+| `setModpackLayerFollow`        | `instance_modpack_layer_set_follow`  | `void`                          |
+| `listLocalModpacks`            | `local_modpack_list`                 | `LocalModpackSummary[]`         |
+| `publishLocalModpack`          | `local_modpack_publish`              | `LocalModpackRevision`          |
+| `exportLocalModpackFile`       | `local_modpack_export_file`          | `void`                          |
+| `listLocalModpackRevisions`    | `local_modpack_revisions`            | `LocalModpackRevisionSummary[]` |
+| `deleteLocalModpackRevision`   | `local_modpack_delete_revision`      | `void`                          |
+| `deleteLocalModpack`           | `local_modpack_delete`               | `void`                          |
+| `getLocalModpackLastSelection` | `local_modpack_last_selection`       | `LocalModpackSelection \| null` |
+
+`exportLocalModpackFile(id, path, revision?)` writes the latest revision when `revision` is omitted. The delete commands resolve only once every removal job has finished, so they can take a while.
 
 `PackLayer.syncStatus` is one of `up_to_date`, `update_available`, `pending`, `applying`, `needs_attention` or `error`. `latestAvailable` is a Modrinth version id, or a revision number for local packs.
 
@@ -173,8 +180,11 @@ A layer card shows the pack's name, icon, project and version links and a conten
 `components/ui/ExportModal.vue` is mounted on the instance page, on the Content tab and in `instance-action-modals.vue`. It injects `injectInstanceActions()`, so it must render under the root provider.
 
 - **Export file** writes a one-off `.mrpack`, as before.
-- **Publish as followable pack** calls `publishLocalModpack({ instanceId, localModpackId?, name, versionNumber, included, excluded })` with the same file selection. Without `localModpackId` it creates a new pack; with one, a new revision. "Publish to" offers a new pack or a new revision of a pack whose source is this instance or a deleted instance. On success it toasts "Published {name} revision {n}" and invalidates `localModpackKeys.list()` and `modpackLayerKeys.all`; instances following the pack get `update_available`. The description goes into exported files only.
+- **Publish as followable pack** calls `publishLocalModpack({ instanceId, localModpackId?, name, versionNumber, included, excluded })` with the same file selection. Without `localModpackId` it creates a new pack; with one, a new revision. "Publish to" offers a new pack or a new revision of a pack whose source is this instance or a deleted instance. On success it toasts "Published {name} revision {n}" and invalidates `localModpackKeys.all` and `modpackLayerKeys.all`; instances following the pack get `update_available`. The description goes into exported files only.
+- **Remembered selection.** The backend saves `included` / `excluded` on the pack at every publish. Picking "Publish new revision of X" calls `getLocalModpackLastSelection(X)` and, once the default selection has loaded, replaces it with the saved one. Saved paths that are no longer export candidates (or are disabled, for included paths) are dropped; the folders they live in are listed to check. A `null` result (packs published before this existed) keeps the default. The preselect is skipped when another target was picked or the user changed the selection while it loaded; picking "New pack" or using Export file keeps the current selection.
 - **Your modpacks** (`local-modpacks-modal.vue`) lists the packs the app keeps (name, game version, loader, latest revision). "Export file" asks for a path with `pickModpackSavePath`, calls `exportLocalModpackFile(id, path)`, then shows a popup with "Open in folder".
+  - **Revisions.** Clicking a pack expands its revisions (`local-modpack-revisions.vue`, `localModpackKeys.revisions(id)`, loaded only while expanded): revision number, version, date, game version and loader, and "Used by N instances" with the instance names as a tooltip. Each row has Export (same flow, passing the revision) and Delete.
+  - **Delete.** "Delete modpack" on a pack, or Delete on a revision, switches the modal to a confirmation stage instead of stacking a second modal. It fetches the pack's revisions again (`staleTime: 0`) and lists every affected instance with the revision it is on: that revision's `usedBy`, or `usedBy` across all revisions for a pack delete. Deleting the only remaining revision says the whole modpack is deleted. The text states that the pack's files are deleted from those instances (Remove semantics). Delete calls `deleteLocalModpackRevision` or `deleteLocalModpack`, shows a spinner and blocks closing until it resolves. `local_modpack_in_use_running` shows inline as "Stop these instances first" with the backend message, which names them; other errors go to `handleError(toError(error))`. Success or failure, it then invalidates `localModpackKeys.all` and `modpackLayerKeys.all`, since there is no local-modpack event.
 
 ```ts
 import { localModpackKeys, modpackLayerKeys } from '@/features/instances/modpack-layers/queries'
@@ -207,23 +217,25 @@ The kinds have their own stage weights in `download-manager/install-job-progress
 
 ## Query keys and invalidation
 
-| Key                                                  | Holds                                    | `staleTime` |
-| ---------------------------------------------------- | ---------------------------------------- | ----------- |
-| `modpackLayerKeys.list(instanceId)`                  | `PackLayer[]`                            | 30 s        |
-| `modpackLayerKeys.content(instanceId, layerId)`      | `PackLayerContentItem[]`                 | 30 s        |
-| `localModpackKeys.list()`                            | `LocalModpackSummary[]` (`retry: false`) | 30 s        |
-| `modrinthModpackKeys.search(q, gameVersion, loader)` | Modrinth search results                  | 60 s        |
-| `modrinthModpackKeys.versions(projectId)`            | Project versions from the app cache      | 60 s        |
-| `modrinthModpackKeys.titles(projectIds)`             | Project titles from the app cache        | 60 s        |
+| Key                                                  | Holds                                            | `staleTime`                                    |
+| ---------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
+| `modpackLayerKeys.list(instanceId)`                  | `PackLayer[]`                                    | 30 s                                           |
+| `modpackLayerKeys.content(instanceId, layerId)`      | `PackLayerContentItem[]`                         | 30 s                                           |
+| `localModpackKeys.list()`                            | `LocalModpackSummary[]` (`retry: false`)         | 30 s                                           |
+| `localModpackKeys.revisions(localModpackId)`         | `LocalModpackRevisionSummary[]` (`retry: false`) | 30 s; fetched with 0 for a delete confirmation |
+| `modrinthModpackKeys.search(q, gameVersion, loader)` | Modrinth search results                          | 60 s                                           |
+| `modrinthModpackKeys.versions(projectId)`            | Project versions from the app cache              | 60 s                                           |
+| `modrinthModpackKeys.titles(projectIds)`             | Project titles from the app cache                | 60 s                                           |
 
-Keys are hierarchical: `modpackLayerKeys.instance(id)` matches the list and every layer's content, and `modpackLayerKeys.contents(id)` matches every layer's content.
+Keys are hierarchical: `localModpackKeys.all` matches the list and every pack's revisions, `modpackLayerKeys.instance(id)` matches the list and every layer's content, and `modpackLayerKeys.contents(id)` matches every layer's content.
 
 | Trigger                                           | Invalidates                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
 | `instance` event `edited` or `synced`             | `modpackLayerKeys.instance(id)`                                      |
 | Content tab refresh, unlink                       | `modpackLayerKeys.instance(id)`                                      |
 | Follow toggle                                     | `modpackLayerKeys.list(id)`                                          |
-| Publish                                           | `localModpackKeys.list()` and `modpackLayerKeys.all`                 |
+| Publish                                           | `localModpackKeys.all` and `modpackLayerKeys.all`                    |
+| Delete a revision or a pack (success or failure)  | `localModpackKeys.all` and `modpackLayerKeys.all`                    |
 | Optimistic content edits (toggle, update, delete) | Patch, then roll back or invalidate, `modpackLayerKeys.contents(id)` |
 
 Modal queries are gated by an `isOpen` ref, so nothing loads while a modal is closed.
@@ -232,15 +244,16 @@ Modal queries are gated by an `isOpen` ref, so nothing loads while a modal is cl
 
 Branch with `getAppLibErrorCode(error)` (from `features/local-servers/local-server.ts`) against `MODPACK_LAYER_ERROR_CODES`:
 
-| Key                  | Code                                | Handling                                               |
-| -------------------- | ----------------------------------- | ------------------------------------------------------ |
-| `incompatible`       | `modpack_layer_incompatible`        | Inline: different game version or loader               |
-| `conflictUnresolved` | `modpack_layer_conflict_unresolved` | Inline: a conflict has no choice                       |
-| `selfImport`         | `modpack_layer_self_import`         | Inline: a pack can't go into the instance it came from |
-| `planExpired`        | `modpack_plan_expired`              | Plans again automatically and shows a notice           |
-| `notAllowed`         | `modpack_layer_not_allowed`         | Inline: content managed by a server or shared instance |
+| Key                        | Code                                | Handling                                                                                |
+| -------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `incompatible`             | `modpack_layer_incompatible`        | Inline: different game version or loader                                                |
+| `conflictUnresolved`       | `modpack_layer_conflict_unresolved` | Inline: a conflict has no choice                                                        |
+| `selfImport`               | `modpack_layer_self_import`         | Inline: a pack can't go into the instance it came from                                  |
+| `planExpired`              | `modpack_plan_expired`              | Plans again automatically and shows a notice                                            |
+| `notAllowed`               | `modpack_layer_not_allowed`         | Inline: content managed by a server or shared instance                                  |
+| `localModpackInUseRunning` | `local_modpack_in_use_running`      | Inline in the delete confirmation: "Stop these instances first" and the backend message |
 
-`modpackLayerErrorMessage(code)` returns the inline message, or `undefined` for anything else, which then goes to `handleError(toError(error))`.
+`modpackLayerErrorMessage(code)` returns the inline message, or `undefined` for anything else, which then goes to `handleError(toError(error))`. `local_modpack_in_use_running` is handled by `local-modpacks-modal.vue` itself because it shows the backend message. A failed removal during a delete rejects with that job's error (often `launcher_error`) and a concurrent new user with `internal_error`; both go to `handleError`.
 
 ## Adding a layer action
 
@@ -275,9 +288,10 @@ Example: a "Repair" entry on layer cards.
 
 - The backend never sets `applying` or `pending`. A running instance is refused rather than queued, so cards don't show "Updating…" or "Waiting to update" today; the UI relies on the instance busy state and the "Stop the instance to update" tooltip.
 - The backend refuses an import or update for a running instance without an error code, so it shows as a generic toast. The menu entry is disabled while playing, but the instance can start after the modal opened.
-- Published packs and their revisions can't be deleted, so their archives are kept forever.
 - "Your modpacks" opened from the import or export modal stacks a second modal on top of the first.
 - The UI always updates to the latest version; there is no way to pick an older target.
-- Modrinth search, version list and "Your modpacks" query errors are silent and render as empty lists.
+- Modrinth search, version list and "Your modpacks" list query errors are silent and render as empty lists. Revision list errors are toasted.
+- A delete confirmation lists the users at the time it opened. A layer that starts using the revision after it opened is removed without being listed; one that appears while the removals run makes the backend fail the delete with `internal_error`.
+- When a delete fails partway, the layers already removed stay removed while the revision stays; the toast shows only the failure.
 - Job failures after a modal closed are visible only in the download manager.
 - The layer content modal reports load errors with `error as Error` instead of `toError`.

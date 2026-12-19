@@ -7,14 +7,20 @@ import {
 	defineMessage,
 	getLatestMatchingInstallVersion,
 	newestVersionForChannel,
+	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'
 import { nextTick, type Ref, ref } from 'vue'
 import type { Router } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import {
+	loadRemovableProjectItems,
+	type RemoveInstalledProjectRequest,
+} from '@/features/instances/content-removal/use-remove-installed-project'
 import {
 	get_organization,
 	get_project,
@@ -148,6 +154,10 @@ export interface ContentInstallContext {
 	releaseGameVersions: Ref<Set<string>>
 	projectInfo: Ref<ContentInstallProjectInfo | null>
 	handleInstallToInstance: (instance: ContentInstallInstance) => Promise<void>
+	/** Removes the current project from an instance the modal lists as installed. */
+	handleRemoveFromInstance: (instance: ContentInstallInstance, event?: MouseEvent) => Promise<void>
+	/** Confirms and removes an installed project; resolves `true` once removed. */
+	removeInstalledProject: (request: RemoveInstalledProjectRequest) => Promise<boolean>
 	handleCreateAndInstall: (data: {
 		name: string
 		iconPath: string | null
@@ -196,8 +206,12 @@ export function createContentInstall(opts: {
 	router: Router
 	handleError: (err: unknown) => void
 	appEvents: AppEvents
+	/** Confirms and removes an installed project; resolves `true` once removed. */
+	removeInstalledProject: (request: RemoveInstalledProjectRequest) => Promise<boolean>
 }): ContentInstallContext {
 	const { formatMessage } = useVIntl()
+	const queryClient = useQueryClient()
+	const debug = useDebugLogger('ContentInstall')
 	const appSettings = useAppSettings()
 	const instances = ref<ContentInstallInstance[]>([])
 	const compatibleLoaders = ref<string[]>([])
@@ -614,8 +628,47 @@ export function createContentInstall(opts: {
 		} finally {
 			loading.value = false
 		}
-		await gameVersionMetadataPromise
-		await projectInfoPromise
+		await Promise.all([gameVersionMetadataPromise, projectInfoPromise])
+		if (hints?.showModal !== false) {
+			for (const instance of instances.value) {
+				if (instance.installed) void refreshRemovable(project.id, instance.id)
+			}
+		}
+	}
+
+	/**
+	 * Marks a listed instance removable when the Content tab would let the user delete the project.
+	 * A failed lookup only hides the remove button, so it is logged instead of shown.
+	 */
+	async function refreshRemovable(projectId: string, instanceId: string) {
+		const removable = await loadRemovableProjectItems(queryClient, instanceId, projectId)
+			.then((items) => items.length > 0)
+			.catch((err: unknown) => {
+				debug('removable lookup failed', { instanceId, projectId, err })
+				return false
+			})
+		const storeInstance = instances.value.find((i) => i.id === instanceId)
+		if (storeInstance && currentProject?.id === projectId) storeInstance.removable = removable
+	}
+
+	async function handleRemoveFromInstance(instance: ContentInstallInstance, event?: MouseEvent) {
+		const storeInstance = instances.value.find((i) => i.id === instance.id)
+		if (!currentProject || !storeInstance || storeInstance.removing) return
+
+		storeInstance.removing = true
+		try {
+			const removed = await opts.removeInstalledProject({
+				instanceId: instance.id,
+				projectId: currentProject.id,
+				event,
+			})
+			if (removed) {
+				storeInstance.installed = false
+				storeInstance.removable = false
+			}
+		} finally {
+			storeInstance.removing = false
+		}
 	}
 
 	async function prepareNewInstance(projectId: string) {
@@ -666,6 +719,7 @@ export function createContentInstall(opts: {
 				const onIncompatibleInstall = (versionId?: string) => {
 					if (versionId && storeInstance) {
 						storeInstance.installed = true
+						if (currentProject) void refreshRemovable(currentProject.id, storeInstance.id)
 					}
 					currentCallback(versionId, versionId && currentProject ? [currentProject.id] : undefined)
 				}
@@ -712,6 +766,7 @@ export function createContentInstall(opts: {
 				storeInstance.installed = true
 				storeInstance.installing = false
 			}
+			void refreshRemovable(currentProject.id, instance.id)
 			currentCallback(version.id, installedProjectIds)
 		} catch (err) {
 			installWaiter.cancel()
@@ -977,6 +1032,8 @@ export function createContentInstall(opts: {
 		releaseGameVersions,
 		projectInfo,
 		handleInstallToInstance,
+		handleRemoveFromInstance,
+		removeInstalledProject: opts.removeInstalledProject,
 		handleCreateAndInstall,
 		prepareNewInstance,
 		handleNavigate,

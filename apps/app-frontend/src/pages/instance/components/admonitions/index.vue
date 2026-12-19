@@ -38,6 +38,7 @@
 import { injectNotificationManager, StackedAdmonitions } from '@modrinth/ui'
 import { computed, ref, watch } from 'vue'
 
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { toError } from '@/helpers/errors'
 import type { SharedInstanceUnavailableReason } from '@/helpers/install'
 import type { GameInstance } from '@/helpers/types'
@@ -90,6 +91,7 @@ const showSharedInstancePublishAdmonition = computed(
 )
 const showSharedInstanceOwnerUpdateAdmonition = computed(
 	() =>
+		!isLocalServer(props.instance) &&
 		!sharedInstanceWrongAccount.value &&
 		!props.instance.quarantined &&
 		props.instance.install_stage === 'installed' &&

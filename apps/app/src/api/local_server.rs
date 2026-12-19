@@ -34,6 +34,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             local_server_get_access_lists,
             local_server_access_add,
             local_server_access_remove,
+            local_server_get_shared_address,
+            local_server_set_shared_address,
         ])
         .build()
 }
@@ -172,6 +174,25 @@ pub async fn local_server_set_icon(
 #[tauri::command]
 pub async fn local_server_remove_icon(instance_id: String) -> Result<()> {
     Ok(local_server::remove_icon(&instance_id).await?)
+}
+
+/// The address members of the server's shared instance join with, or `None`
+/// when it shares none.
+#[tauri::command]
+pub async fn local_server_get_shared_address(
+    instance_id: String,
+) -> Result<Option<String>> {
+    Ok(local_server::get_shared_address(&instance_id).await?)
+}
+
+/// Sets the address members join with, or stops sharing one with `None`.
+/// Members get it with the next published version.
+#[tauri::command]
+pub async fn local_server_set_shared_address(
+    instance_id: String,
+    address: Option<String>,
+) -> Result<()> {
+    Ok(local_server::set_shared_address(&instance_id, address).await?)
 }
 
 /// Whitelist, operators and bans of the server.

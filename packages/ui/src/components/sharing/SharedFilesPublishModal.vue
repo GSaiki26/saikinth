@@ -43,6 +43,7 @@
 				>
 					<Button @click="emit('retry-files')">{{ formatMessage(messages.retry) }}</Button>
 				</Admonition>
+				<p v-else-if="filesHint" class="m-0 text-sm text-secondary">{{ filesHint }}</p>
 			</template>
 		</div>
 
@@ -153,6 +154,10 @@ const props = defineProps<{
 	/** Pushing loads server-side changes, so the primary action also restarts the server. */
 	requiresRestart?: boolean
 	restartDisabled?: boolean
+	/** Files ticked whenever the review opens with a fresh selection; the user can untick them. */
+	defaultSelectedPaths?: string[]
+	/** Extra note shown under the Files tab description. */
+	filesHint?: string
 	/** Allows pushing when nothing changed and no files are selected. */
 	allowEmpty?: boolean
 	disabled?: boolean
@@ -218,7 +223,7 @@ const restartOptions = computed<ButtonMenuOption[]>(() => [
 /** Opens the review. Pass `keepSelection` to reopen it without losing the picked files. */
 function show(options?: { event?: MouseEvent; keepSelection?: boolean }) {
 	if (!options?.keepSelection) {
-		includedFilePaths.value = []
+		includedFilePaths.value = [...(props.defaultSelectedPaths ?? [])]
 		excludedFilePaths.value = []
 		activeTab.value = 'changes'
 	}

@@ -7,6 +7,8 @@ import { computed, nextTick, ref } from 'vue'
 import ExportModal from '@/components/ui/ExportModal.vue'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
+import RemoveInstalledProjectModal from '@/features/instances/content-removal/remove-installed-project-modal.vue'
+import type { RemoveInstalledProjectRequest } from '@/features/instances/content-removal/use-remove-installed-project'
 import DuplicateInstanceModal from '@/features/instances/duplicate-instance-modal.vue'
 import ModpackLayerImportModal from '@/features/instances/modpack-layers/import-modal.vue'
 import LocalModpacksModal from '@/features/instances/modpack-layers/local-modpacks-modal.vue'
@@ -34,6 +36,7 @@ const removeLayerModal = ref<InstanceType<typeof RemoveModpackLayerModal>>()
 const updateLayerModal = ref<InstanceType<typeof UpdateModpackLayerModal>>()
 const exportModal = ref<InstanceType<typeof ExportModal>>()
 const localModpacksModal = ref<InstanceType<typeof LocalModpacksModal>>()
+const removeInstalledProjectModal = ref<InstanceType<typeof RemoveInstalledProjectModal>>()
 const exportInstance = ref<GameInstance | null>(null)
 const instanceToDelete = ref<GameInstance | null>(null)
 const iconEditorInstance = ref<GameInstance | null>(null)
@@ -113,6 +116,10 @@ function openLocalModpacks() {
 	localModpacksModal.value?.show()
 }
 
+async function removeInstalledProject(request: RemoveInstalledProjectRequest) {
+	return (await removeInstalledProjectModal.value?.removeInstalledProject(request)) ?? false
+}
+
 defineExpose({
 	confirmDelete,
 	editIcon,
@@ -123,6 +130,7 @@ defineExpose({
 	reviewModpackLayerUpdate,
 	exportModpack,
 	openLocalModpacks,
+	removeInstalledProject,
 })
 </script>
 
@@ -148,6 +156,7 @@ defineExpose({
 	<LocalModpacksModal ref="localModpacksModal" />
 	<RemoveModpackLayerModal ref="removeLayerModal" />
 	<UpdateModpackLayerModal ref="updateLayerModal" />
+	<RemoveInstalledProjectModal ref="removeInstalledProjectModal" />
 	<InstanceSettingsModal
 		v-if="settingsInstance"
 		:key="settingsInstance.id"

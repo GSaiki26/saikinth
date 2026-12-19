@@ -148,3 +148,23 @@ export function removeLocalServerAccess(
 ): Promise<LocalServerAccessLists> {
 	return invoke('plugin:local-server|local_server_access_remove', { instanceId, entry })
 }
+
+/**
+ * The address members of the server's shared instance join with, or `null` when it shares none.
+ * Rejects with `not_local_server`.
+ */
+export function getLocalServerSharedAddress(instanceId: string): Promise<string | null> {
+	return invoke('plugin:local-server|local_server_get_shared_address', { instanceId })
+}
+
+/**
+ * Sets the address members join with (`host`, `host:port`, `[ipv6]` or `[ipv6]:port`), or stops
+ * sharing one with `null`. Members get it with the next published version. Rejects with
+ * `invalid_server_address`, `not_local_server` or `filesystem_error`.
+ */
+export function setLocalServerSharedAddress(
+	instanceId: string,
+	address: string | null,
+): Promise<null> {
+	return invoke('plugin:local-server|local_server_set_shared_address', { instanceId, address })
+}

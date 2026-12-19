@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n\t\tSELECT id, name, source_instance_id, latest_revision\n\t\tFROM local_modpacks\n\t\tWHERE id = ?\n\t\t",
+  "query": "\n\t\tSELECT id, name, source_instance_id, latest_revision, next_revision\n\t\tFROM local_modpacks\n\t\tWHERE id = ?\n\t\t",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "latest_revision"
           }
         }
+      },
+      {
+        "name": "next_revision",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "local_modpacks",
+            "name": "next_revision"
+          }
+        }
       }
     ],
     "parameters": {
@@ -55,8 +66,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "f98ea3ff412a3017e22530abf8609870e165b9afe89f43d548447100d12fc57a"
+  "hash": "0cc16ab92d4b15bcdcd59b71138aad8e7086a568ff55ef072032eb668672dcb4"
 }

@@ -36,6 +36,17 @@ impl ContentStore {
         catalog::retain(tx, kind, owner, stored_file).await
     }
 
+    /// Releases `owner`'s references within the caller's transaction, so
+    /// they go with the row that owned them.
+    pub(crate) async fn release_in_transaction(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+        kind: &str,
+        owner: &str,
+    ) -> crate::Result<()> {
+        catalog::release(tx, kind, owner).await
+    }
+
     pub(crate) async fn replace_retained(
         &self,
         kind: &str,

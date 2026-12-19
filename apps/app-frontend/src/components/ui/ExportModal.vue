@@ -27,7 +27,10 @@ import {
 import { toError } from '@/helpers/errors'
 import { export_instance_mrpack, get_pack_export_candidates } from '@/helpers/instance'
 import { highlightInFolder } from '@/helpers/utils'
-import { publishLocalModpack } from '@/platform/app-lib/modpack-layers/commands'
+import {
+	getLocalModpackLastSelection,
+	publishLocalModpack,
+} from '@/platform/app-lib/modpack-layers/commands'
 
 const { handleError, addNotification } = injectNotificationManager()
 const queryClient = useQueryClient()
@@ -114,7 +117,7 @@ defineExpose({
 		resetExportState()
 		isOpen.value = true
 		exportModal.value.show()
-		void initFiles().catch(handleError)
+		filesLoaded = initFiles().catch(handleError)
 	},
 })
 
@@ -134,6 +137,9 @@ const fileTreeKey = ref(0)
 const filesLoadId = ref(0)
 const directoryEntries = new Map()
 const currentDirectory = ref('')
+let filesLoaded = Promise.resolve()
+let selectionRequest = 0
+let selectionEdits = 0
 
 async function initFiles() {
 	const loadId = ++filesLoadId.value
@@ -166,9 +172,81 @@ const publishTargetOptions = computed(() => [
 ])
 
 function selectPublishTarget(target) {
+	if (target === publishTarget.value) return
 	publishTarget.value = target
+	selectionRequest += 1
 	const pack = instancePacks.value.find((entry) => entry.id === target)
-	if (pack) nameInput.value = pack.name
+	if (pack) {
+		nameInput.value = pack.name
+		void preselectLastSelection(pack.id)
+	}
+}
+
+function updateIncludedPaths(paths) {
+	selectionEdits += 1
+	includedFilePaths.value = paths
+}
+
+function updateExcludedPaths(paths) {
+	selectionEdits += 1
+	excludedFilePaths.value = paths
+}
+
+/**
+ * Preselects the files a pack was last published with, once the default selection is loaded.
+ * Paths that are no longer export candidates are dropped. Skipped when the pack has no saved
+ * selection, another target was picked, or the user changed the selection meanwhile.
+ */
+async function preselectLastSelection(localModpackId) {
+	const request = selectionRequest
+	const edits = selectionEdits
+	const isCurrent = () => request === selectionRequest && edits === selectionEdits
+	try {
+		const [selection] = await Promise.all([
+			getLocalModpackLastSelection(localModpackId),
+			filesLoaded,
+		])
+		if (!selection || !isCurrent()) return
+
+		const candidates = await loadCandidatesFor([...selection.included, ...selection.excluded])
+		if (!isCurrent()) return
+
+		includedFilePaths.value = selection.included.filter((path) => {
+			const candidate = candidates.get(normalizeExportPath(path))
+			return candidate !== undefined && !candidate.disabled
+		})
+		excludedFilePaths.value = selection.excluded.filter((path) =>
+			candidates.has(normalizeExportPath(path)),
+		)
+	} catch (error) {
+		handleError(toError(error))
+	}
+}
+
+/** The export candidates of every folder containing one of `paths`, by normalized path. */
+async function loadCandidatesFor(paths) {
+	const parents = new Set(
+		paths.map((path) => normalizeExportPath(path).split('/').slice(0, -1).join('/')),
+	)
+	const listings = await Promise.all([...parents].map(loadDirectoryCandidates))
+	const candidates = new Map()
+	for (const entry of listings.flat()) candidates.set(normalizeExportPath(entry.path), entry)
+	return candidates
+}
+
+/** A folder's export candidates, cached like navigation. A folder that is gone has none. */
+async function loadDirectoryCandidates(path) {
+	const cachedEntries = directoryEntries.get(path)
+	if (cachedEntries) return cachedEntries
+
+	const loadId = filesLoadId.value
+	try {
+		const entries = await get_pack_export_candidates(props.instance.id, path || undefined)
+		if (loadId === filesLoadId.value) directoryEntries.set(path, entries)
+		return entries
+	} catch {
+		return []
+	}
 }
 
 async function publishPack() {
@@ -195,7 +273,7 @@ async function publishPack() {
 			text: formatMessage(messages.publishCompleteDescription),
 		})
 		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: localModpackKeys.list() }),
+			queryClient.invalidateQueries({ queryKey: localModpackKeys.all }),
 			queryClient.invalidateQueries({ queryKey: modpackLayerKeys.all }),
 		])
 	} catch (error) {
@@ -256,6 +334,7 @@ const exportPack = async () => {
 }
 
 function resetExportState() {
+	selectionRequest += 1
 	publishTarget.value = NEW_PACK_TARGET
 	publishing.value = false
 	nameInput.value = props.instance.name
@@ -360,12 +439,14 @@ function normalizeExportPath(path) {
 			</div>
 			<FileTreeSelect
 				:key="fileTreeKey"
-				v-model="includedFilePaths"
-				v-model:excluded-paths="excludedFilePaths"
+				:model-value="includedFilePaths"
+				:excluded-paths="excludedFilePaths"
 				class="min-w-0"
 				:items="files"
 				lazy
 				no-shadow
+				@update:model-value="updateIncludedPaths"
+				@update:excluded-paths="updateExcludedPaths"
 				@navigate="loadExportDirectory"
 			/>
 			<p class="m-0 text-sm leading-normal text-secondary">

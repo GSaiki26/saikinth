@@ -454,6 +454,7 @@ const sharedInstanceUpdateKey = computed(() => {
 })
 const sharedInstanceUpdateAvailable = computed(
 	() =>
+		!localServer.value &&
 		sharedInstanceUpdatePreview.value?.updateAvailable === true &&
 		sharedInstanceUpdateKey.value !== hiddenSharedInstanceUpdateKey.value,
 )
@@ -551,7 +552,6 @@ const showShareTab = computed(() => {
 	const linkType = instance.value?.link?.type
 
 	return (
-		!localServer.value &&
 		currentUserCanUseSharedInstances.value &&
 		!instance.value?.quarantined &&
 		instance.value?.shared_instance?.role !== 'member' &&
@@ -610,7 +610,7 @@ const tabs = computed(() => {
 	return instanceTabs
 })
 
-const localServerHiddenRoutes = new Set(['InstanceShare', 'InstanceWorlds', 'InstanceScreenshots'])
+const localServerHiddenRoutes = new Set(['InstanceWorlds', 'InstanceScreenshots'])
 
 watch(
 	() => ({
@@ -661,7 +661,7 @@ async function handleSharedInstanceUnavailable(
 
 async function reviewSharedInstanceUpdate(event?: MouseEvent) {
 	const currentInstance = instance.value
-	if (!currentInstance?.shared_instance) return
+	if (!currentInstance?.shared_instance || localServer.value) return
 
 	let preview = sharedInstanceUpdatePreview.value
 	if (!preview?.updateAvailable) {

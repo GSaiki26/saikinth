@@ -9,15 +9,21 @@ use super::export_mrpack::{
     MrpackExtras, MrpackSelection, validate_export_destination,
     write_instance_mrpack,
 };
-use super::modpack_layers::{LayerSourceType, list_layers};
+use super::modpack_layers::{
+    LayerSourceType, list_layers, remove as remove_layer,
+};
 use crate::ErrorKind;
 use crate::State;
+use crate::event::{InstancePayloadType, emit::emit_instance};
 use crate::pack::install_from::CreatePackFile;
 use crate::state::InstanceKind;
 use crate::util::fetch::DownloadedFile;
+use anyhow::Context;
+use chrono::{DateTime, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use storage::{LocalModpackRevision, NewRevision};
+use storage::{LayerUser, LocalModpackRevision, NewRevision};
 
 /// File at the archive root naming the local pack and the layers it was
 /// built from (decision #10).
@@ -47,6 +53,37 @@ pub struct LocalModpackSummary {
     pub source_instance_id: Option<String>,
     pub game_version: String,
     pub loader: String,
+}
+
+/// The export selection a local modpack was last published with, offered
+/// again on its next publish.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModpackSelection {
+    pub included: Vec<String>,
+    pub excluded: Vec<String>,
+}
+
+/// A revision of a local modpack with the layers applied from it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModpackRevisionSummary {
+    pub revision: i64,
+    pub version_number: String,
+    pub created: DateTime<Utc>,
+    pub game_version: String,
+    pub loader: String,
+    pub loader_version: Option<String>,
+    pub used_by: Vec<LocalModpackLayerUser>,
+}
+
+/// A modpack layer applied from a local modpack revision.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModpackLayerUser {
+    pub instance_id: String,
+    pub instance_name: String,
+    pub layer_id: String,
 }
 
 /// Contents of [`SAIKINTH_PACK_FILE`].
@@ -131,9 +168,11 @@ pub async fn publish(
         || uuid::Uuid::new_v4().to_string(),
         |existing| existing.id.clone(),
     );
-    let revision = existing
-        .as_ref()
-        .map_or(1, |existing| existing.latest_revision + 1);
+    let revision = existing.as_ref().map_or(1, |existing| {
+        existing.next_revision.max(existing.latest_revision + 1)
+    });
+    let selection = LocalModpackSelection { included, excluded };
+    let selection_json = serde_json::to_string(&selection)?;
 
     let layers = list_layers(instance_id, &state.pool)
         .await?
@@ -161,7 +200,10 @@ pub async fn publish(
     write_instance_mrpack(
         instance_id,
         temporary.to_path_buf(),
-        MrpackSelection { included, excluded },
+        MrpackSelection {
+            included: selection.included,
+            excluded: selection.excluded,
+        },
         version_number.clone(),
         None,
         Some(name.clone()),
@@ -181,8 +223,9 @@ pub async fn publish(
             if !storage::advance_local_modpack(
                 &id,
                 &name,
-                existing.latest_revision,
+                existing.next_revision,
                 revision,
+                &selection_json,
                 &mut tx,
             )
             .await?
@@ -196,8 +239,14 @@ pub async fn publish(
             }
         }
         None => {
-            storage::insert_local_modpack(&id, &name, instance_id, &mut tx)
-                .await?;
+            storage::insert_local_modpack(
+                &id,
+                &name,
+                instance_id,
+                &selection_json,
+                &mut tx,
+            )
+            .await?;
         }
     }
     storage::insert_revision(
@@ -218,7 +267,7 @@ pub async fn publish(
         .retain_in_transaction(
             &mut tx,
             REVISION_OWNER_KIND,
-            &format!("{id}:{revision}"),
+            &revision_owner(&id, revision),
             &stored.metadata.sha512,
         )
         .await?;
@@ -252,6 +301,339 @@ pub async fn list() -> crate::Result<Vec<LocalModpackSummary>> {
             loader: pack.loader,
         })
         .collect())
+}
+
+/// The export selection the pack was last published with, `None` when
+/// none was recorded (packs published before it was kept).
+#[tracing::instrument]
+pub async fn last_selection(
+    local_modpack_id: &str,
+) -> crate::Result<Option<LocalModpackSelection>> {
+    let state = State::get().await?;
+    let stored = storage::get_last_selection(local_modpack_id, &state.pool)
+        .await?
+        .ok_or_else(|| unknown_pack(local_modpack_id))?;
+    let Some(stored) = stored else {
+        return Ok(None);
+    };
+    match serde_json::from_str(&stored) {
+        Ok(selection) => Ok(Some(selection)),
+        Err(error) => {
+            tracing::warn!(
+                error_kind = "parse_error",
+                error = %error,
+                "local modpack selection unreadable, ignored."
+            );
+            Ok(None)
+        }
+    }
+}
+
+/// Every revision of a local modpack, newest first, with the layers
+/// applied from each.
+#[tracing::instrument]
+pub async fn revisions(
+    local_modpack_id: &str,
+) -> crate::Result<Vec<LocalModpackRevisionSummary>> {
+    let state = State::get().await?;
+    storage::get_local_modpack(local_modpack_id, &state.pool)
+        .await?
+        .ok_or_else(|| unknown_pack(local_modpack_id))?;
+    let (revisions, users) = tokio::try_join!(
+        storage::list_revisions(local_modpack_id, &state.pool),
+        storage::list_layer_users(local_modpack_id, None, &state.pool),
+    )?;
+    let mut users_by_revision: HashMap<i64, Vec<LocalModpackLayerUser>> =
+        HashMap::new();
+    for user in users {
+        let Some(revision) = user.revision else {
+            continue;
+        };
+        users_by_revision.entry(revision).or_default().push(
+            LocalModpackLayerUser {
+                instance_id: user.instance_id,
+                instance_name: user.instance_name,
+                layer_id: user.layer_id,
+            },
+        );
+    }
+    Ok(revisions
+        .into_iter()
+        .map(|revision| LocalModpackRevisionSummary {
+            used_by: users_by_revision
+                .remove(&revision.revision)
+                .unwrap_or_default(),
+            revision: revision.revision,
+            version_number: revision.version_number,
+            created: Utc
+                .timestamp_opt(revision.created, 0)
+                .single()
+                .unwrap_or_else(Utc::now),
+            game_version: revision.game_version,
+            loader: revision.loader,
+            loader_version: revision.loader_version,
+        })
+        .collect())
+}
+
+/// Deletes one revision, first removing every layer applied from it (files
+/// included, like Remove). Deleting the newest revision makes the highest
+/// remaining one the latest and updates followers; deleting the only
+/// revision deletes the pack.
+///
+/// The removals run as the usual `remove_modpack_layer` install jobs, each
+/// awaited to its end, and the revision is deleted only once every one
+/// succeeded. A failed job rolls its instance back and leaves the revision
+/// and its archive in place, so no layer is ever left reading an archive
+/// that is gone. Running the removals through the job engine (instead of
+/// calling the removal directly) keeps its backup, rollback, progress
+/// reporting and recovery after a restart.
+#[tracing::instrument]
+pub async fn delete_revision(
+    local_modpack_id: &str,
+    revision: i64,
+) -> crate::Result<()> {
+    let state = State::get().await?;
+    let pack = storage::get_local_modpack(local_modpack_id, &state.pool)
+        .await?
+        .ok_or_else(|| unknown_pack(local_modpack_id))?;
+    storage::get_revision(local_modpack_id, revision, &state.pool)
+        .await?
+        .ok_or_else(|| unknown_revision(local_modpack_id, revision))?;
+    let only_revision = storage::list_revisions(local_modpack_id, &state.pool)
+        .await?
+        .iter()
+        .all(|listed| listed.revision == revision);
+    let users = storage::list_layer_users(
+        local_modpack_id,
+        (!only_revision).then_some(revision),
+        &state.pool,
+    )
+    .await?;
+
+    tracing::info!(count = users.len(), "deleting local modpack revision...");
+    ensure_users_stopped(&users, &state).await?;
+    remove_layers(&users, &state).await?;
+
+    let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
+    if storage::count_layer_users(local_modpack_id, Some(revision), &mut tx)
+        .await?
+        > 0
+    {
+        tx.rollback().await?;
+        return Err(started_using_meanwhile());
+    }
+    storage::delete_revision(local_modpack_id, revision, &mut tx).await?;
+    state
+        .content_store
+        .release_in_transaction(
+            &mut tx,
+            REVISION_OWNER_KIND,
+            &revision_owner(local_modpack_id, revision),
+        )
+        .await?;
+    let (latest, refreshed) =
+        match storage::highest_revision(local_modpack_id, &mut tx).await? {
+            Some(latest) if latest < revision => {
+                storage::set_latest_revision(local_modpack_id, latest, &mut tx)
+                    .await?;
+                let refreshed = storage::refresh_followers(
+                    local_modpack_id,
+                    latest,
+                    &mut tx,
+                )
+                .await?;
+                (Some(latest), refreshed)
+            }
+            Some(latest) => (Some(latest), Vec::new()),
+            None => {
+                if storage::count_layer_users(local_modpack_id, None, &mut tx)
+                    .await?
+                    > 0
+                {
+                    tx.rollback().await?;
+                    return Err(started_using_meanwhile());
+                }
+                storage::delete_local_modpack(local_modpack_id, &mut tx)
+                    .await?;
+                (None, Vec::new())
+            }
+        };
+    tx.commit().await?;
+    notify_edited(&refreshed).await;
+
+    tracing::info!(
+        latest_revision = latest,
+        previous_latest_revision = pack.latest_revision,
+        pack_deleted = latest.is_none(),
+        count = refreshed.len(),
+        "local modpack revision deleted."
+    );
+    Ok(())
+}
+
+/// Deletes a local modpack with every revision, first removing every layer
+/// applied from it, the same way as [`delete_revision`].
+#[tracing::instrument]
+pub async fn delete(local_modpack_id: &str) -> crate::Result<()> {
+    let state = State::get().await?;
+    storage::get_local_modpack(local_modpack_id, &state.pool)
+        .await?
+        .ok_or_else(|| unknown_pack(local_modpack_id))?;
+    let users =
+        storage::list_layer_users(local_modpack_id, None, &state.pool).await?;
+
+    tracing::info!(count = users.len(), "deleting local modpack...");
+    ensure_users_stopped(&users, &state).await?;
+    remove_layers(&users, &state).await?;
+
+    let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
+    if storage::count_layer_users(local_modpack_id, None, &mut tx).await? > 0 {
+        tx.rollback().await?;
+        return Err(started_using_meanwhile());
+    }
+    let revisions = storage::list_revisions(local_modpack_id, &mut *tx).await?;
+    for revision in &revisions {
+        state
+            .content_store
+            .release_in_transaction(
+                &mut tx,
+                REVISION_OWNER_KIND,
+                &revision_owner(local_modpack_id, revision.revision),
+            )
+            .await?;
+    }
+    storage::delete_local_modpack(local_modpack_id, &mut tx).await?;
+    tx.commit().await?;
+
+    tracing::info!(count = revisions.len(), "local modpack deleted.");
+    Ok(())
+}
+
+/// Refuses a deletion while an instance using what is deleted runs, before
+/// anything changes.
+async fn ensure_users_stopped(
+    users: &[LayerUser],
+    state: &State,
+) -> crate::Result<()> {
+    let instances = users
+        .iter()
+        .map(|user| (user.instance_id.as_str(), user.instance_name.as_str()))
+        .collect::<BTreeMap<_, _>>();
+    let running = futures::future::try_join_all(instances.iter().map(
+        |(instance_id, name)| async move {
+            Ok::<_, crate::Error>(
+                crate::state::instance_has_running_process(instance_id, state)
+                    .await?
+                    .then_some(*name),
+            )
+        },
+    ))
+    .await?
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>();
+    if running.is_empty() {
+        return Ok(());
+    }
+    Err(ErrorKind::LocalModpackInUseRunning {
+        instances: running.join(", "),
+    }
+    .into())
+}
+
+/// Removes every layer in `users` (files included) through
+/// `remove_modpack_layer` jobs and waits for all of them: one instance's
+/// layers one after another, instances side by side. Fails when any
+/// removal failed, after the others finished.
+async fn remove_layers(
+    users: &[LayerUser],
+    state: &State,
+) -> crate::Result<()> {
+    let mut by_instance: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for user in users {
+        by_instance
+            .entry(user.instance_id.as_str())
+            .or_default()
+            .push(user.layer_id.as_str());
+    }
+    let results = futures::future::join_all(by_instance.into_iter().map(
+        |(instance_id, layer_ids)| async move {
+            for layer_id in layer_ids {
+                if let Err(error) =
+                    remove_layer_and_wait(instance_id, layer_id, state).await
+                {
+                    tracing::warn!(
+                        instance_id,
+                        layer_id,
+                        error_kind = crate::error_code(&error),
+                        error = %format!("{error:#}"),
+                        "local modpack layer removal failed."
+                    );
+                    return Err(error);
+                }
+            }
+            Ok(())
+        },
+    ))
+    .await;
+    results.into_iter().collect()
+}
+
+async fn remove_layer_and_wait(
+    instance_id: &str,
+    layer_id: &str,
+    state: &State,
+) -> crate::Result<()> {
+    let job = remove_layer(instance_id, layer_id, false).await?;
+    let job_id = uuid::Uuid::parse_str(&job.job_id).with_context(|| {
+        format!("parsing modpack layer removal job id {}", job.job_id)
+    })?;
+    crate::install::runner::wait_for_job(job_id, &state.pool)
+        .await
+        .with_context(|| format!("removing modpack layer {layer_id}"))
+}
+
+/// Sends `edited` for instances whose layers changed. The change is
+/// committed already, so a failed event only delays the UI refresh.
+async fn notify_edited(instance_ids: &[String]) {
+    for instance_id in instance_ids {
+        if let Err(error) =
+            emit_instance(instance_id, InstancePayloadType::Edited).await
+        {
+            tracing::warn!(
+                instance_id = %instance_id,
+                error_kind = crate::error_code(&error),
+                error = %format!("{error:#}"),
+                "instance edited event failed."
+            );
+        }
+    }
+}
+
+fn started_using_meanwhile() -> crate::Error {
+    ErrorKind::InputError(
+        "a modpack layer started using this local modpack meanwhile; delete it again"
+            .to_string(),
+    )
+    .into()
+}
+
+fn unknown_pack(local_modpack_id: &str) -> crate::Error {
+    ErrorKind::InputError(format!("unknown local modpack {local_modpack_id}"))
+        .into()
+}
+
+fn unknown_revision(local_modpack_id: &str, revision: i64) -> crate::Error {
+    ErrorKind::InputError(format!(
+        "local modpack {local_modpack_id} has no revision {revision}"
+    ))
+    .into()
+}
+
+/// Owner of the store reference that keeps a revision's archive.
+fn revision_owner(local_modpack_id: &str, revision: i64) -> String {
+    format!("{local_modpack_id}:{revision}")
 }
 
 /// Copies a revision's archive, the latest by default, to `export_path`
