@@ -87,6 +87,28 @@ enum Line {
     },
 }
 
+/// Key of the whitelist switch, the one property a running server can
+/// change from its console (`whitelist on|off`).
+pub(super) const WHITELIST_KEY: &str = "white-list";
+
+/// Whether the whitelist is on, as read by [`read`]; off when the key is
+/// missing, like the server's default.
+pub(super) fn whitelist_enabled(properties: &[ServerProperty]) -> bool {
+    properties
+        .iter()
+        .find(|property| property.key == WHITELIST_KEY)
+        .is_some_and(|property| property.value.trim() == "true")
+}
+
+/// The properties other than the whitelist switch.
+pub(super) fn without_whitelist(
+    properties: &[ServerProperty],
+) -> impl Iterator<Item = &ServerProperty> {
+    properties
+        .iter()
+        .filter(|property| property.key != WHITELIST_KEY)
+}
+
 /// Minecraft's defaults for the keys shown before the server first ran.
 pub(super) fn defaults() -> Vec<ServerProperty> {
     DEFAULTS

@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Dölj namnskylt"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimera Saikinth App när Minecraft startar."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimera app"
   },
@@ -211,6 +214,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Dolda instanser"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Ta Saikinth-appen till förgrunden när Minecraft avslutas."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Fokusera på appen igen när Minecraft stängs."
@@ -497,8 +503,14 @@
   "app.home.jump-back-in.title": {
     "message": "Hoppa in"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Du behöver uppdatera för att använda Modrinth Hosting genom Saikinth App"
+  },
   "app.hosting.update-required.download": {
     "message": "Ladda ner för att uppdatera"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth App-uppdatering krävs"
   },
   "app.install.phase.downloading_content": {
     "message": "Laddar ner innehåll"
@@ -1574,6 +1586,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Exportera ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth-skärmdumpar.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance}-skärmdumpar.zip"
   },
@@ -1597,6 +1612,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "Dela servrar med vänner"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Miljövariabler som anges när en instans startas."
@@ -1861,6 +1879,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Några av dina instanser kan inte använda den här inställningen"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Den här inställningen hanteras av Saikinths startinställningar."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Ange ett värde"
@@ -2741,6 +2762,9 @@
   "app.settings.synced-options.game-settings.button": {
     "message": "Ändar spelinställningar"
   },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Inställningar tillagda av moddar kommer att synas här efter att Saikinth hittar dem i någon av dina instanser."
+  },
   "app.settings.synced-options.game-settings.description": {
     "message": "Använd samma spelinställningar mellan dina instanser."
   },
@@ -3137,6 +3161,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Synkroniserade resurspaket"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} har laddats ner. Ladda om för att uppdatera nu, eller automatiskt när du stänger Saikinth App."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} är nu tillgänglig! Eftersom du använder ett nätverk med datatrafikbegränsningar har vi inte laddat ner det automatiskt."
+  },
   "app.update-popup.changelog": {
     "message": "Ändringslogg"
   },
@@ -3178,6 +3208,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Tryck på <shortcut>N</shortcut> för att snabbt skapa en instans"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Välkommen till Saikinth"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "exempel.modrinth.gg"

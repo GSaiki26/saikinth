@@ -7280,6 +7280,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Результаты поиска"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Около {percentage}% Saikinth App переведено на этот язык."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "Поддерживается {percentage}%"
   },

@@ -57,6 +57,9 @@ pub struct EmbeddedContentMetadata {
     pub name: Option<String>,
     pub version: Option<String>,
     pub icon_path: Option<String>,
+    /// The side the mod declares it loads on, when it declares one.
+    #[serde(default)]
+    pub environment: Option<VersionEnvironment>,
 }
 
 impl EmbeddedContentMetadata {
@@ -64,6 +67,7 @@ impl EmbeddedContentMetadata {
         self.name.is_none()
             && self.version.is_none()
             && self.icon_path.is_none()
+            && self.environment.is_none()
     }
 }
 

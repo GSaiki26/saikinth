@@ -5708,6 +5708,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Arama sonuçları"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Saikinth Uygulamasının yaklaşık %{percentage} kadarı bu dilde mevcuttur."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% destekleniyor"
   },

@@ -62,7 +62,6 @@ jobs:
       VERSION: ${{ inputs.version }}
       TARGET: ${{ matrix.target }}
       BUNDLES: ${{ contains(matrix.target, 'windows') && 'nsis' || 'appimage,deb,rpm' }}
-      UPDATER_BUNDLE: ${{ contains(matrix.target, 'windows') && '*-setup.exe' || '*.AppImage' }}
       WINDOWS_SIGNING: ${{ contains(matrix.target, 'windows') && secrets.DIGICERT_ONE_SIGNER_API_KEY != '' }}
       RUSTC_WRAPPER: sccache
       SCCACHE_GHA_ENABLED: 'true'
@@ -166,6 +165,14 @@ jobs:
             find "target/${TARGET}/release/bundle/${bundle}" -maxdepth 1 -type f -name 'Saikinth*' -exec cp {} dist/ \;
           done
 
+          declare -A updater_signature=([nsis]='*-setup.exe.sig' [appimage]='*.AppImage.sig' [deb]='*.deb.sig' [rpm]='*.rpm.sig')
+          for bundle in ${BUNDLES//,/ }; do
+            if ! compgen -G "dist/${updater_signature[${bundle}]}" > /dev/null; then
+              echo "::error::No updater signature for the ${bundle} bundle"
+              exit 1
+            fi
+          done
+
       - name: Publish bundles
         uses: actions/upload-artifact@v7
         with:
@@ -177,7 +184,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: updater-${{ matrix.target }}
-          path: dist/${{ env.UPDATER_BUNDLE }}.sig
+          path: dist/*.sig
           if-no-files-found: error
 
   updater_manifest:
@@ -210,9 +217,20 @@ jobs:
             TARGET="${TARGET#updater-}"
             OS="$([[ "${TARGET}" == *windows* ]] && echo windows || echo linux)"
             FILE="$(basename "${signature%.sig}")"
+            case "${FILE}" in
+              *.deb) INSTALLER='-deb' ;;
+              *.rpm) INSTALLER='-rpm' ;;
+              *) INSTALLER='' ;;
+            esac
+            PLATFORM="${OS}-${TARGET%%-*}${INSTALLER}"
+
+            if jq -e --arg platform "${PLATFORM}" 'has($platform)' <<< "${platforms}" > /dev/null; then
+              echo "::error::More than one updater bundle for ${PLATFORM}"
+              exit 1
+            fi
 
             platforms="$(jq \
-              --arg platform "${OS}-${TARGET%%-*}" \
+              --arg platform "${PLATFORM}" \
               --arg url "${BASE_URL}/${FILE}" \
               --rawfile signature "${signature}" \
               '.[$platform] = {url: $url, signature: $signature}' <<< "${platforms}")"

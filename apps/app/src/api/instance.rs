@@ -905,24 +905,37 @@ pub async fn local_modpack_revisions(
 }
 
 /// Deletes a local modpack revision after removing the layers using it.
-/// Resolves once the removals finished and the revision is gone.
+/// `confirmed_instance_ids` are the instances the user confirmed; a
+/// different set fails with `local_modpack_users_changed`. Resolves once
+/// the removals finished and the revision is gone.
 #[tauri::command]
 pub async fn local_modpack_delete_revision(
     local_modpack_id: &str,
     revision: i64,
+    confirmed_instance_ids: Vec<String>,
 ) -> Result<()> {
     Ok(theseus::instance::delete_local_modpack_revision(
         local_modpack_id,
         revision,
+        &confirmed_instance_ids,
     )
     .await?)
 }
 
 /// Deletes a local modpack after removing the layers using any of its
-/// revisions. Resolves once the removals finished and the pack is gone.
+/// revisions. `confirmed_instance_ids` as for
+/// [`local_modpack_delete_revision`]. Resolves once the removals finished
+/// and the pack is gone.
 #[tauri::command]
-pub async fn local_modpack_delete(local_modpack_id: &str) -> Result<()> {
-    Ok(theseus::instance::delete_local_modpack(local_modpack_id).await?)
+pub async fn local_modpack_delete(
+    local_modpack_id: &str,
+    confirmed_instance_ids: Vec<String>,
+) -> Result<()> {
+    Ok(theseus::instance::delete_local_modpack(
+        local_modpack_id,
+        &confirmed_instance_ids,
+    )
+    .await?)
 }
 
 /// The export selection a local modpack was last published with.

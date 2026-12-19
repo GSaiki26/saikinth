@@ -92,7 +92,7 @@
 						<template #link="{ children }">
 							<a
 								class="font-medium text-blue hover:underline"
-								href="/news/article/server-access/"
+								href="https://modrinth.com/news/article/server-access/"
 								target="_blank"
 							>
 								<component :is="() => children" />

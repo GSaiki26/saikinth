@@ -19,17 +19,21 @@ use std::collections::BTreeMap;
 
 use super::super::synced_options::{
     GlobalSyncedOptions, get_global_options, instance_dir, instance_is_running,
-    instance_option_enabled, sync_files_are_protected,
+    instance_kind_syncs_options, instance_option_enabled,
+    sync_files_are_protected,
 };
 
+/// Whether the instance takes part in `pack`'s sync. Local servers never do,
+/// even when they had pack sync turned on before it was blocked for them.
 pub(super) fn participating(
     metadata: &InstanceMetadata,
     pack: &SyncedPack,
     global: GlobalSyncedOptions,
 ) -> bool {
-    pack_option(pack.item.project_type).is_ok_and(|option| {
-        global.get(option) && instance_option_enabled(metadata, option)
-    })
+    instance_kind_syncs_options(metadata)
+        && pack_option(pack.item.project_type).is_ok_and(|option| {
+            global.get(option) && instance_option_enabled(metadata, option)
+        })
 }
 
 fn local(item: &ContentItem) -> bool {

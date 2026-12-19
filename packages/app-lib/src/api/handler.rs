@@ -12,10 +12,23 @@ use anyhow::{Context, bail};
 use url::form_urlencoded;
 use urlencoding::decode;
 
+/// URL scheme Saikinth registers with the OS and uses for the links it creates.
+pub const URL_SCHEME: &str = "saikinth";
+
+/// Scheme of the official Modrinth App. modrinth.com hardcodes it for install
+/// links and the sign-in fallback, so Saikinth still accepts it.
+const MODRINTH_URL_SCHEME: &str = "modrinth";
+
+/// Whether `scheme` is one of the deep-link schemes Saikinth handles.
+pub fn is_app_url_scheme(scheme: &str) -> bool {
+    scheme.eq_ignore_ascii_case(URL_SCHEME)
+        || scheme.eq_ignore_ascii_case(MODRINTH_URL_SCHEME)
+}
+
 /// Handles external functions (such as through URL deep linkage)
 /// Link is extracted value (link) in somewhat URL format, such as
 /// subdomain1/subdomain2
-/// (Does not include modrinth://)
+/// (Does not include the `saikinth://` / `modrinth://` prefix)
 pub async fn handle_url(sublink: &str) -> crate::Result<CommandPayload> {
     Ok(match sublink.split_once('/') {
         // /mod/{id}   -    Installs a mod of mod id
@@ -129,9 +142,13 @@ pub async fn parse_command(
 ) -> crate::Result<CommandPayload> {
     tracing::debug!("Parsing external command");
 
-    // modrinth://some-command
+    // saikinth://some-command or modrinth://some-command
     // This occurs when following a web redirect link
-    if let Some(sublink) = command_string.strip_prefix("modrinth://") {
+    if let Some(sublink) = command_string
+        .split_once("://")
+        .filter(|(scheme, _)| is_app_url_scheme(scheme))
+        .map(|(_, sublink)| sublink)
+    {
         Ok(handle_url(sublink).await?)
     } else {
         // We assume anything else is a filepath to an .mrpack file

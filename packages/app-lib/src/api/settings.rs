@@ -81,6 +81,10 @@ pub async fn set(settings: Settings) -> crate::Result<()> {
         };
     settings.update(&state.pool).await?;
 
+    if settings.discord_rpc != current_settings.discord_rpc {
+        crate::state::refresh_presence();
+    }
+
     if !settings.telemetry {
         if let Some(analytics) = &state.analytics {
             analytics.opt_out();

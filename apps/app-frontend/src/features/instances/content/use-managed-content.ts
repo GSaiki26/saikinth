@@ -492,9 +492,10 @@ export function useManagedContent({
 		const saved = savedModalState.value
 		savedModalState.value = null
 		if (saved?.instanceId !== instance.value.id) return
-		activeModpackLayer.value = saved.layerId
-			? (modpackLayers.additionalLayers.value.find((layer) => layer.id === saved.layerId) ?? null)
-			: null
+		const layer = saved.layerId ? await modpackLayers.findLayer(saved.layerId) : null
+		if (saved.layerId && !layer) return
+		if (saved.instanceId !== instance.value.id) return
+		activeModpackLayer.value = layer
 		await nextTick()
 		managedContentModal.value?.restore(saved.state)
 	}

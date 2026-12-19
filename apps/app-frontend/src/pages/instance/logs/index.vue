@@ -47,6 +47,8 @@ const consoleHydrationQuery = useQuery({
 	},
 	staleTime: 0,
 	refetchOnMount: 'always',
+	refetchOnWindowFocus: false,
+	refetchOnReconnect: false,
 })
 
 await consoleHydrationQuery.suspense()

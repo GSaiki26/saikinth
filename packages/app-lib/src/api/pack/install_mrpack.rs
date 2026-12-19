@@ -862,7 +862,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         )
         .await?;
 
-    let pack = parse_manifest(&mut zip_reader).await?;
+    let mut pack = parse_manifest(&mut zip_reader).await?;
 
     reporter
         .update(InstallPhaseId::ResolvingPack, None, modpack_details.clone())
@@ -878,6 +878,18 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
             state,
         )
         .await?;
+    let layer_paths = if layered_update.is_none() {
+        crate::api::instance::modpack_layers::upper_layer_paths(
+            &instance_id,
+            &state.pool,
+        )
+        .await?
+    } else {
+        HashSet::new()
+    };
+    let is_layer_path = |path: &str| {
+        layer_paths.contains(path.strip_suffix(".disabled").unwrap_or(path))
+    };
 
     if !icon_exists {
         let icon_entry = zip_reader.entries().iter().enumerate().find_map(
@@ -995,6 +1007,14 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
         dependent_on: version_id.clone(),
     };
 
+    if !layer_paths.is_empty() {
+        let before = pack.files.len();
+        pack.files.retain(|file| !is_layer_path(file.path.as_str()));
+        tracing::info!(
+            count = before - pack.files.len(),
+            "modpack files left to modpack layers."
+        );
+    }
     let num_files = pack.files.len();
     let content_total_bytes = pack
         .files
@@ -1377,6 +1397,9 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
                 && side
                     .override_relative(filename)
                     .is_some_and(|path| MODPACK_SERVER_PATHS.contains(&path));
+            let layer_path = side
+                .override_relative(filename)
+                .is_some_and(is_layer_path);
             let unsupported_path =
                 is_override && !is_supported_override_path(filename);
             if unsupported_path {
@@ -1387,6 +1410,7 @@ async fn install_zipped_mrpack_files_with_reporter_inner(
             (is_override
                 && !shadowed_sync_override
                 && !ignored_servers
+                && !layer_path
                 && !unsupported_path)
                 .then(|| (index, file.clone()))
         })

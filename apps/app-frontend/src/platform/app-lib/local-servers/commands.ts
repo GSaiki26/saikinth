@@ -133,6 +133,7 @@ export function getLocalServerAccessLists(instanceId: string): Promise<LocalServ
  * the console and may report `pending`; a stopped one has its files edited, looking up the player
  * UUID. Rejects with `invalid_player_name`, `invalid_ip`, `player_not_found` or
  * `player_lookup_failed`.
+ * While the server is stopping, the change waits for it to exit, so the call can take about 45 s.
  */
 export function addLocalServerAccess(
 	instanceId: string,
@@ -141,7 +142,11 @@ export function addLocalServerAccess(
 	return invoke('plugin:local-server|local_server_access_add', { instanceId, entry })
 }
 
-/** Removes an entry from an access list and resolves with every list; see `addLocalServerAccess`. */
+/**
+ * Removes an entry from an access list and resolves with every list; see `addLocalServerAccess`.
+ * Rejects with `local_server_already_running` when the running server's console can't address the
+ * entry (it has no valid player name).
+ */
 export function removeLocalServerAccess(
 	instanceId: string,
 	entry: AccessListRemove,

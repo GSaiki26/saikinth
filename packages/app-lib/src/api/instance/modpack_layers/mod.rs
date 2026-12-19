@@ -19,8 +19,9 @@ pub use self::plan::{
     PackLayerSource,
 };
 pub(crate) use self::storage::{
-    DeclaredFile, DeclaredFileKind, ModpackLayer, list_declared_files,
-    list_layers, list_resolutions,
+    DeclaredFile, DeclaredFileKind, LayerSnapshot, ModpackLayer,
+    list_declared_files, list_layers, list_resolutions, restore_layers,
+    snapshot_layers,
 };
 pub use self::storage::{LayerSourceType, LayerSyncStatus};
 pub(crate) use self::update::{
@@ -339,10 +340,9 @@ async fn ensure_not_running(
     state: &State,
 ) -> crate::Result<()> {
     if crate::state::instance_has_running_process(instance_id, state).await? {
-        return Err(ErrorKind::InputError(
-            "stop this instance before installing or updating its content"
-                .to_string(),
-        )
+        return Err(ErrorKind::InstanceRunning {
+            action: "installing or updating its content",
+        }
         .into());
     }
     Ok(())
@@ -794,6 +794,7 @@ pub(crate) async fn apply_import(
             reader: &mut parsed.reader,
             pack: &parsed.pack,
         }),
+        (import.layer.position > 0).then_some(import.layer.id.as_str()),
         import.layer.modrinth_version_id.as_deref(),
         reporter,
         &details,
@@ -947,6 +948,7 @@ impl LayerRemoval {
                 instance_id,
                 &self.diff.actions,
                 None,
+                (self.layer.position > 0).then_some(self.layer.id.as_str()),
                 None,
                 reporter,
                 &InstallPhaseDetails::Modpack {
@@ -963,18 +965,11 @@ impl LayerRemoval {
             &self.content_set_id,
             &self.layer,
             &self.released_paths,
+            &self.attention_layers,
             &self.diff,
             state,
         )
         .await?;
-        for layer_id in &self.attention_layers {
-            storage::set_sync_status(
-                layer_id,
-                LayerSyncStatus::NeedsAttention,
-                &state.pool,
-            )
-            .await?;
-        }
         tracing::info!(
             layer_id = %self.layer.id,
             keep_files,
@@ -1006,6 +1001,46 @@ pub(crate) async fn record_layer_zero_declarations(
     storage::record_layer_zero_declarations(instance_id, declarations, pool)
         .await?;
     Ok(())
+}
+
+/// Releases the stored archives of file layers that no longer exist, before
+/// the content store collects unreferenced blobs. A failure is retried on
+/// the next pass.
+pub(crate) async fn release_orphaned_archives(state: &State) {
+    match storage::release_orphaned_archives(&state.pool).await {
+        Ok(0) => {}
+        Ok(count) => {
+            tracing::info!(count, "orphaned modpack layer archives released.");
+        }
+        Err(error) => tracing::warn!(
+            error_kind = crate::error_code(&error),
+            error = %format!("{error:#}"),
+            "modpack layer archive release failed."
+        ),
+    }
+}
+
+/// Paths the instance's layers above position 0 declare. Installing or
+/// updating the instance's own pack outside the layer engine (a shared
+/// instance) leaves them to those layers; layer 0 is that pack itself.
+pub(crate) async fn upper_layer_paths(
+    instance_id: &str,
+    pool: &SqlitePool,
+) -> crate::Result<std::collections::HashSet<String>> {
+    let (layers, declared) = tokio::try_join!(
+        list_layers(instance_id, pool),
+        list_declared_files(instance_id, pool),
+    )?;
+    let upper_layers = layers
+        .into_iter()
+        .filter(|layer| layer.position > 0)
+        .map(|layer| layer.id)
+        .collect::<std::collections::HashSet<_>>();
+    Ok(declared
+        .into_iter()
+        .filter(|(layer_id, _)| upper_layers.contains(layer_id))
+        .map(|(_, file)| file.relative_path)
+        .collect())
 }
 
 /// Whether installing a pack into the instance has to leave other layers'
@@ -1204,6 +1239,7 @@ pub(crate) async fn apply_layer_zero_update(
         instance_id,
         &update.diff.actions,
         Some(apply::SubjectArchive { reader, pack }),
+        None,
         version_id,
         reporter,
         details,

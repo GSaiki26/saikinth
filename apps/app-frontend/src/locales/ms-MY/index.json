@@ -602,6 +602,9 @@
   "app.settings.game-options.compatibility.none": {
     "message": "Beberapa pemasangan anda tidak boleh menggunakan tetapan ini"
   },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Tetapan ini diuruskan oleh tetapan pelancaran Saikinth."
+  },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Masukkan nilai"
   },
@@ -1549,6 +1552,12 @@
   },
   "app.synced-content.desync.keep": {
     "message": "Kekalkan"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} sudah selesai dimuat turun! Muat semula untuk kemas kini sekarang, atau kemas kini secara automatik apabila anda menutup Saikinth App."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} kini tersedia! Memandangkan anda sedang menggunakan rangkaian bermeter, kami tidak memuat turunnya secara automatik."
   },
   "app.update-popup.changelog": {
     "message": "Log perubahan"

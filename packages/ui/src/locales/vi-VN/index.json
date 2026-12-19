@@ -5720,6 +5720,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Kết quả tìm kiếm"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Khoảng {percentage}% Ứng dụng Saikinth đã có sẵn bằng ngôn ngữ này."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "Hỗ trợ {percentage}%"
   },

@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "이름표 숨기기"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minecraft가 시작되면 Saikinth App을 최소화합니다."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "앱 최소화"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "숨겨진 인스턴스"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Minecraft를 종료하면 Saikinth App을 앞으로 띄웁니다."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Minecraft를 닫을 때 앱 다시 띄우기"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "빠른 플레이"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "업데이트해야 Saikinth App을 통해 Modrinth Hosting을 사용할 수 있습니다"
+  },
   "app.hosting.update-required.download": {
     "message": "다운로드하여 업데이트"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth App 업데이트 필요"
   },
   "app.install.phase.downloading_content": {
     "message": "콘텐츠 다운로드 중"
@@ -1643,6 +1655,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "ZIP 내보내기"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth 스크린샷.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} 스크린샷.zip"
   },
@@ -1669,6 +1684,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "친구에게 서버 공유"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "인스턴스를 실행할 때 설정되는 환경 변수입니다."
@@ -1933,6 +1951,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "인스턴스 중 하나가 이 설정을 사용할 수 없습니다"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "이 설정은 Saikinth의 실행 설정에 의해 관리됩니다."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "값 입력"
@@ -2786,6 +2807,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "원격 분석 활성화"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "설치 ID는 이 Saikinth 앱 사본에 대해 무작위로 생성된 식별자입니다. 이름, 이메일 또는 계정과 연결되지 않습니다."
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "설치 ID"
   },
@@ -2830,6 +2854,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "기본값으로 변경"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Saikinth App이 인스턴스와 기타 파일을 저장하는 곳입니다."
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "데이터를 옮기는 동안은 Saikinth App을 사용할 수 없습니다. 시간이 걸릴 수 있습니다."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": "모든 파일이 옮겨집니다"
@@ -2890,6 +2920,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "경로 복사 실패"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "Saikinth App이 다음에 열릴 때 앱 디렉터리가 {path} 경로로 이동됩니다."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "앱 경로"
@@ -3139,6 +3172,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "이 설정은 어딘가에서 변경되었습니다"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Saikinth가 인스턴스 중에 모드가 추가한 설정을 발견하면 여기에 나타납니다."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "인스턴스 간에 동일한 게임 옵션을 사용합니다."
@@ -3602,6 +3638,12 @@
   "app.synced-packs.resource-packs.title": {
     "message": "동기화된 리소스 팩"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App v{version} 다운로드를 마쳤습니다. 다시 불러와 바로 업데이트하거나 Saikinth App을 종료하면 자동으로 진행됩니다."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} 버전을 지금 사용할 수 있습니다! 데이터 통신 연결을 사용 중이므로, 자동으로 다운로드하지 않았습니다."
+  },
   "app.update-popup.changelog": {
     "message": "변경 내역"
   },
@@ -3643,6 +3685,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "<shortcut>N</shortcut> 키를 눌러 인스턴스를 빠르게 생성합니다"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Saikinth에 오신 것을 환영합니다"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "example.modrinth.gg"

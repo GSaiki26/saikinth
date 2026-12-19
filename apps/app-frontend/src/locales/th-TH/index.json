@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "ซ่อนป้ายชื่อ"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "ย่อ Saikinth App เมื่อ Minecraft เริ่มทำงาน"
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "ย่อแอปให้เล็กสุด"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "โปรไฟล์เกมที่ถูกซ่อนไว้"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "นำแอป Saikinth มาไว้เบื้องหน้าเมื่อ Minecraft ปิดตัวลง"
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "โฟกัสแอปอีกครั้งเมื่อ Minecraft ปิด"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "เชื่อมต่อโดยตรง"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "คุณจำเป็นต้องอัปเดตเพื่อใช้งาน Modrinth Hosting ผ่านแอป Saikinth"
+  },
   "app.hosting.update-required.download": {
     "message": "ดาวน์ดหลดเพื่ออัปเดต"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "จำเป็นต้องอัปเดตแอป Saikinth"
   },
   "app.install.phase.downloading_content": {
     "message": "กำลังดาวน์โหลดข้อมูล"
@@ -779,6 +791,9 @@
   "app.settings.synced-options.edit.no-instances": {
     "message": "เพิ่มชุดเซิร์ฟเวอร์ก่อนแก้ไขข้อมูลที่ซิงก์แล้ว"
   },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "การตั้งค่าที่มาจากม็อดจะปรากฏในส่วนนี้หลังจากที่ Saikinth ค้นพบมันจากชุดเซิร์ฟเวอร์ใดชุดหนึ่งของคุณ"
+  },
   "app.settings.synced-options.game-settings.description": {
     "message": "ใช้ตัวเลือกเกมเดียวกันกับทุกชุดเซิร์ฟเวอร์"
   },
@@ -967,6 +982,12 @@
   },
   "app.synced-content.desync.description": {
     "message": "ชุดเซิร์ฟเวอร์นี้จะเก็บสำเนาของตัวเอง คุณต้องการให้เนื้อหานี้ถูกซิงค์ในชุดเซิร์ฟเวอร์อื่น หรือลบออกจากพวกมัน"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "ดาวน์โหลด Saikinth v{version} สำเร็จแล้ว เปิดโปรแกรมใหม่อีกครั้งเพื่ออัปเดตตอนนี้ หรือจะรออัปเดตอัตโนมัติ ซึ่งจะเกิดขึ้นเมื่อคุณกดปิดโปรแกรม Saikinth"
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth v{version} พร้อมให้บริการแล้ว! แต่เนื่องจากคุณเปิดโหมดจำกัดปริมาณการใช้ข้อมูลเครือข่าย เราจึงไม่ได้อัปเดตเนื้อหาโดยอัตโนมัติ"
   },
   "app.update-popup.changelog": {
     "message": "บันทึกการเปลี่ยนแปลง"

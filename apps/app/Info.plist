@@ -10,8 +10,8 @@
 				<string>Saikinth</string>
 				<key>CFBundleURLSchemes</key>
 				<array>
+					<string>saikinth</string>
 					<string>modrinth</string>
-					<string>modrinthscheme</string>
 				</array>
 			</dict>
 		</array>

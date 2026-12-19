@@ -11,6 +11,7 @@ import { type Ref, watch } from 'vue'
 
 import type SyncedContentModal from '@/components/ui/instance/SyncedContentModal.vue'
 import { instanceKeys } from '@/features/instances/queries'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { set_synced_option } from '@/helpers/instance'
 import { globalSyncedOptionsQueryOptions, syncedOptionsKeys } from '@/helpers/synced-options'
 import {
@@ -90,20 +91,24 @@ export function useSyncedPackActions(
 	}
 
 	function overflowOptions(item: ContentItem): ButtonMenuOption[] {
+		const localServer = isLocalServer(instance.value)
 		if (
 			!isSyncedPackTypeAvailable(item.project_type) ||
 			!canMutate(item) ||
-			(item.source_kind && item.source_kind !== 'local')
+			(item.source_kind && item.source_kind !== 'local') ||
+			(localServer && !item.synced_pack)
 		)
 			return []
 		const option = item.project_type === 'resourcepack' ? 'resource_packs' : 'data_packs'
-		const disabledReason = !globalOptions.data.value?.[option]
-			? formatMessage(
-					option === 'resource_packs' ? messages.resourceDisabled : messages.dataDisabled,
-				)
-			: !instance.value.synced_options[option]
-				? formatMessage(messages.override)
-				: undefined
+		const disabledReason = localServer
+			? undefined
+			: !globalOptions.data.value?.[option]
+				? formatMessage(
+						option === 'resource_packs' ? messages.resourceDisabled : messages.dataDisabled,
+					)
+				: !instance.value.synced_options[option]
+					? formatMessage(messages.override)
+					: undefined
 		return [
 			{
 				id: item.synced_pack ? 'desync-pack' : 'sync-pack',

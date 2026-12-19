@@ -2729,10 +2729,9 @@ async fn lock_install_target(
 async fn lock_instance(instance_id: &str, state: &State) -> crate::Result<()> {
     let _content_lock = state.instance_locks.lock_content(instance_id).await;
     if crate::state::instance_has_running_process(instance_id, state).await? {
-        bail!(ErrorKind::InputError(
-            "stop this instance before installing or updating its content"
-                .to_string(),
-        ));
+        bail!(ErrorKind::InstanceRunning {
+            action: "installing or updating its content",
+        });
     }
     crate::state::instances::commands::set_instance_install_stage(
         instance_id,

@@ -109,17 +109,72 @@ pub async fn edit(
             instance.install_stage,
         )?;
     }
+    let renamed = patch.name.is_some();
     crate::state::edit_instance(instance_id, patch, &state).await?;
 
     let instance = crate::state::get_instance(instance_id, &state.pool)
         .await?
         .ok_or(ErrorKind::InputError("unknown instance".to_string()))?;
 
+    if renamed
+        && let Err(error) =
+            rename_local_server_shared_entry(&instance, &state).await
+    {
+        tracing::warn!(
+            instance_id,
+            error_kind = crate::error_code(&error),
+            %error,
+            "renaming local server shared address entry failed."
+        );
+    }
+
     super::reconcile_instance_synced_options(instance_id).await?;
 
     emit_instance(&instance.instance.id, InstancePayloadType::Edited).await?;
 
     Ok(instance)
+}
+
+/// Keeps the server list a local server shares with its members listed under
+/// the server's current name. A server without a shared address is left
+/// alone.
+async fn rename_local_server_shared_entry(
+    metadata: &InstanceMetadata,
+    state: &State,
+) -> crate::Result<()> {
+    match metadata.instance.kind {
+        InstanceKind::Client => return Ok(()),
+        InstanceKind::LocalServer => {}
+    }
+    let server_dir = state
+        .directories
+        .instances_dir()
+        .join(&metadata.instance.path);
+    let Some(address) =
+        crate::api::local_server::read_shared_address(server_dir.clone())
+            .await?
+    else {
+        return Ok(());
+    };
+    tracing::info!("renaming local server shared address entry...");
+    let bytes = super::synced_servers::servers_to_bytes(&[
+        super::synced_servers::server_data(
+            metadata.instance.name.clone(),
+            address,
+            None,
+        ),
+    ])?;
+    crate::util::fetch::write_atomic(
+        &server_dir.join(super::LOCAL_SERVER_SHARED_SERVERS_FILE),
+        &bytes,
+        &state.io_semaphore,
+    )
+    .await?;
+    tracing::info!(
+        bytes = bytes.len(),
+        "local server shared address entry renamed."
+    );
+    Ok(())
 }
 
 pub async fn set_synced_option(

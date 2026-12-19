@@ -200,6 +200,14 @@ const messages = defineMessages({
 		id: 'instance.settings.tabs.players.player-lookup-failed',
 		defaultMessage: 'The player could not be looked up. Check your connection and try again.',
 	},
+	invalidOpLevel: {
+		id: 'instance.settings.tabs.players.invalid-op-level',
+		defaultMessage: 'Choose a permission level from 1 to 4.',
+	},
+	stopToRemove: {
+		id: 'instance.settings.tabs.players.stop-to-remove',
+		defaultMessage: 'Stop the server to remove this entry.',
+	},
 })
 
 const ADD_ERROR_MESSAGES: Record<string, MessageDescriptor> = {
@@ -207,6 +215,11 @@ const ADD_ERROR_MESSAGES: Record<string, MessageDescriptor> = {
 	[LOCAL_SERVER_ERROR_CODES.invalidIp]: messages.invalidIp,
 	[LOCAL_SERVER_ERROR_CODES.playerNotFound]: messages.playerNotFound,
 	[LOCAL_SERVER_ERROR_CODES.playerLookupFailed]: messages.playerLookupFailed,
+	[LOCAL_SERVER_ERROR_CODES.invalidOpLevel]: messages.invalidOpLevel,
+}
+
+const REMOVE_ERROR_MESSAGES: Record<string, MessageDescriptor> = {
+	[LOCAL_SERVER_ERROR_CODES.alreadyRunning]: messages.stopToRemove,
 }
 
 const ACCESS_LIST_KINDS: readonly AccessListKind[] = [
@@ -304,20 +317,20 @@ function rowsOf(lists: LocalServerAccessLists | undefined, kind: AccessListKind)
 	switch (kind) {
 		case 'whitelist':
 			return lists.whitelist.map((player) => ({
-				key: player.name,
-				label: player.name,
+				key: player.name || player.uuid,
+				label: player.name || player.uuid,
 				detail: null,
 			}))
 		case 'ops':
 			return lists.ops.map((op) => ({
-				key: op.name,
-				label: op.name,
+				key: op.name || op.uuid,
+				label: op.name || op.uuid,
 				detail: formatMessage(messages.operatorLevel, { level: op.level }),
 			}))
 		case 'banned_players':
 			return lists.banned_players.map((ban) => ({
-				key: ban.name,
-				label: ban.name,
+				key: ban.name || ban.uuid,
+				label: ban.name || ban.uuid,
 				detail: ban.reason || null,
 			}))
 		case 'banned_ips':
@@ -346,9 +359,9 @@ function setAddError(kind: AccessListKind, message: string | null) {
 	addErrors[kind] = message
 }
 
-function addErrorMessage(error: unknown) {
+function accessErrorMessage(error: unknown, errorMessages: Record<string, MessageDescriptor>) {
 	const code = getAppLibErrorCode(error)
-	const descriptor = code ? ADD_ERROR_MESSAGES[code] : undefined
+	const descriptor = code ? errorMessages[code] : undefined
 	return descriptor ? formatMessage(descriptor) : toError(error).message
 }
 
@@ -377,14 +390,15 @@ const addMutation = useMutation({
 		applyLists(id, lists)
 		drafts[entry.kind] = emptyDraft()
 	},
-	onError: (error, { entry }) => setAddError(entry.kind, addErrorMessage(error)),
+	onError: (error, { entry }) =>
+		setAddError(entry.kind, accessErrorMessage(error, ADD_ERROR_MESSAGES)),
 })
 
 const removeMutation = useMutation({
 	mutationFn: ({ id, entry }: { id: string; entry: AccessListRemove }) =>
 		removeLocalServerAccess(id, entry),
 	onSuccess: (lists, { id }) => applyLists(id, lists),
-	onError: (error) => handleError(toError(error)),
+	onError: (error) => handleError(new Error(accessErrorMessage(error, REMOVE_ERROR_MESSAGES))),
 })
 
 const busy = computed(() => addMutation.isPending.value || removeMutation.isPending.value)

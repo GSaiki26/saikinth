@@ -114,7 +114,10 @@ export interface AccessListAdd {
 	reason?: string | null
 }
 
-/** Entry for `local_server_access_remove`. `key` is the player name, or the IP for `banned_ips`. */
+/**
+ * Entry for `local_server_access_remove`. `key` is the IP for `banned_ips`; for every other list a
+ * player name, a player UUID (with or without hyphens) or the entry's stored name.
+ */
 export interface AccessListRemove {
 	kind: AccessListKind
 	key: string

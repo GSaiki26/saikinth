@@ -15,6 +15,10 @@ use std::time::Duration;
 use tokio::process::Command;
 use tracing::{info, warn};
 
+/// How long the pre-launch hook may run before it is killed and the launch
+/// fails. Matches the local server pre-launch hook.
+const PRE_LAUNCH_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+
 #[derive(Debug, Clone)]
 pub enum QuickPlayType {
     None,
@@ -198,15 +202,28 @@ async fn run_credentials(
             .into_iter();
 
         if let Some(command) = cmd.next() {
-            let result = Command::new(command)
+            info!("running pre-launch hook...");
+            let mut child = Command::new(command)
                 .args(cmd)
                 .envs(launch_env_args.iter().cloned())
                 .current_dir(full_path)
+                .kill_on_drop(true)
                 .spawn()
-                .map_err(|e| IOError::with_path(e, full_path))?
-                .wait()
-                .await
-                .map_err(IOError::from)?;
+                .map_err(|e| IOError::with_path(e, full_path))?;
+            let Ok(result) =
+                tokio::time::timeout(PRE_LAUNCH_TIMEOUT, child.wait()).await
+            else {
+                warn!(
+                    error_kind = "launcher_error",
+                    timeout_secs = PRE_LAUNCH_TIMEOUT.as_secs(),
+                    "pre-launch hook timed out."
+                );
+                bail!(ErrorKind::LauncherError(format!(
+                    "pre-launch hook did not finish within {} minutes",
+                    PRE_LAUNCH_TIMEOUT.as_secs() / 60
+                )));
+            };
+            let result = result.map_err(IOError::from)?;
 
             if !result.success() {
                 bail!(ErrorKind::LauncherError(format!(
@@ -214,6 +231,7 @@ async fn run_credentials(
                     result.code().unwrap_or(-1)
                 )));
             }
+            info!("pre-launch hook finished.");
         }
     }
 

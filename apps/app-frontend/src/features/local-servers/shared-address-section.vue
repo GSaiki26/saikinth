@@ -12,7 +12,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
+import { reconcileSharedInstancePublishState } from '@/features/instances/shared-instance-publish-state'
 import { toError } from '@/helpers/errors'
+import type { GameInstance } from '@/helpers/types'
 import { setLocalServerSharedAddress } from '@/platform/app-lib/local-servers/commands'
 
 import { getAppLibErrorCode, LOCAL_SERVER_ERROR_CODES } from './local-server'
@@ -22,9 +24,7 @@ import { localServerKeys, localServerSharedAddressQueryOptions } from './queries
 const MAX_ADDRESS_LENGTH = 259
 
 const props = defineProps<{
-	instanceId: string
-	/** The server already has a shared instance, so a new address only reaches members on publish. */
-	published: boolean
+	instance: GameInstance
 	publishDisabled: boolean
 	publishPending: boolean
 }>()
@@ -73,12 +73,21 @@ const messages = defineMessages({
 		id: 'app.instance.share.server-address.publish-reminder.push-button',
 		defaultMessage: 'Push update',
 	},
+	clearHint: {
+		id: 'app.instance.share.server-address.clear-hint',
+		defaultMessage:
+			"Saving an empty address empties your friends' server list with the next update you push.",
+	},
 })
+
+const instanceId = computed(() => props.instance.id)
+/** The server already has a shared instance, so a new address only reaches members on publish. */
+const published = computed(() => props.instance.shared_instance?.role === 'owner')
 
 const addressQuery = useQuery(
 	computed(() => ({
-		...localServerSharedAddressQueryOptions(props.instanceId),
-		enabled: !!props.instanceId,
+		...localServerSharedAddressQueryOptions(instanceId.value),
+		enabled: !!instanceId.value,
 	})),
 )
 
@@ -90,6 +99,8 @@ const publishReminder = ref(false)
 
 const savedAddress = computed(() => addressQuery.data.value ?? '')
 const dirty = computed(() => draft.value.trim() !== savedAddress.value)
+/** The owner is about to clear an address that members already received. */
+const clearing = computed(() => published.value && !!savedAddress.value && !draft.value.trim())
 
 watch(
 	savedAddress,
@@ -105,20 +116,19 @@ watch(draft, () => {
 watch(addressQuery.error, (error) => {
 	if (error) handleError(toError(error))
 })
-watch(
-	() => props.instanceId,
-	() => {
-		publishReminder.value = false
-		addressError.value = null
-	},
-)
+watch(instanceId, () => {
+	publishReminder.value = false
+	addressError.value = null
+})
 
 const saveMutation = useMutation({
-	mutationFn: ({ instanceId, address }: { instanceId: string; address: string | null }) =>
-		setLocalServerSharedAddress(instanceId, address),
-	onSuccess: (_result, { instanceId, address }) => {
-		queryClient.setQueryData(localServerKeys.sharedAddress(instanceId), address)
-		if (props.published && instanceId === props.instanceId) publishReminder.value = true
+	mutationFn: ({ id, address }: { id: string; address: string | null }) =>
+		setLocalServerSharedAddress(id, address),
+	onSuccess: (_result, { id, address }) => {
+		queryClient.setQueryData(localServerKeys.sharedAddress(id), address)
+		if (id !== instanceId.value || !published.value) return
+		publishReminder.value = true
+		void reconcileSharedInstancePublishState(props.instance)
 	},
 	onError: (error) => {
 		if (getAppLibErrorCode(error) === LOCAL_SERVER_ERROR_CODES.invalidServerAddress) {
@@ -131,7 +141,7 @@ const saveMutation = useMutation({
 
 function save() {
 	if (!dirty.value || saveMutation.isPending.value) return
-	saveMutation.mutate({ instanceId: props.instanceId, address: draft.value.trim() || null })
+	saveMutation.mutate({ id: instanceId.value, address: draft.value.trim() || null })
 }
 
 /** Shows that an address is needed before inviting and moves the focus to the field. */
@@ -173,6 +183,7 @@ defineExpose({ requireAddress, clearPublishReminder })
 			</Button>
 		</form>
 		<p v-if="addressError" class="m-0 text-red">{{ addressError }}</p>
+		<p v-else-if="clearing" class="m-0 text-secondary">{{ formatMessage(messages.clearHint) }}</p>
 		<Admonition
 			v-if="publishReminder"
 			type="info"

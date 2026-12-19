@@ -7358,6 +7358,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "搜尋結果"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Saikinth App 在這個語言的翻譯完成度約為 {percentage}%。"
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "翻譯完成度 {percentage}%"
   },

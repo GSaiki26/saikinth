@@ -157,7 +157,7 @@ pub(super) async fn shared_instance_publish_diffs(
             .collect::<crate::Result<_>>()?,
         configuration: after_configuration,
     };
-    shared_content_diffs(
+    let mut diffs = shared_content_diffs(
         &before,
         &after,
         &snapshot.disabled_project_ids,
@@ -166,7 +166,87 @@ pub(super) async fn shared_instance_publish_diffs(
         CommonExternalFilePolicy::AssumeUnchanged,
         state,
     )
-    .await
+    .await?;
+    if local_server_list_changed(metadata, version, snapshot, state).await {
+        diffs.push(SharedInstanceUpdateDiff {
+            type_: SharedInstanceUpdateDiffType::ConfigFilesUpdated,
+            project_id: None,
+            project_name: None,
+            file_name: None,
+            current_version_name: None,
+            new_version_name: None,
+            config_file_count: Some(1),
+            config_file_names: vec![
+                LOCAL_SERVER_SHARED_SERVERS_FILE.to_string(),
+            ],
+            disabled: false,
+        });
+    }
+    Ok(diffs)
+}
+
+/// Whether a local server's shared server list differs from the copy in the
+/// latest published version, as after the address is changed or cleared or
+/// the server is renamed. A list missing from that version counts as changed
+/// when it holds an address, since publishing selects it by default. A
+/// cleared (empty) list missing from that version is not a change: members
+/// never got one, and publishing it would empty their own server list.
+async fn local_server_list_changed(
+    metadata: &crate::state::InstanceMetadata,
+    version: &InstanceVersionResponse,
+    snapshot: &CurrentPublishSnapshot,
+    state: &State,
+) -> bool {
+    match metadata.instance.kind {
+        InstanceKind::Client => return false,
+        InstanceKind::LocalServer => {}
+    }
+    if !snapshot.shared_files.iter().any(|file| {
+        file.path == LOCAL_SERVER_SHARED_SERVERS_FILE && !file.blocked
+    }) {
+        return false;
+    }
+    let server_dir = state
+        .directories
+        .instances_dir()
+        .join(&metadata.instance.path);
+    let Some(published) = version.external_files.iter().find(|file| {
+        file.file_type == CONFIG_FILE_TYPE
+            && file.file_name == LOCAL_SERVER_SHARED_SERVERS_FILE
+    }) else {
+        return local_server_shares_address(server_dir).await;
+    };
+    let Some(published_sha1) = published.sha1.as_deref() else {
+        return true;
+    };
+    let path = server_dir.join(LOCAL_SERVER_SHARED_SERVERS_FILE);
+    match crate::util::fetch::sha1_file_async(&path).await {
+        Ok((_, sha1)) => !sha1.eq_ignore_ascii_case(published_sha1),
+        Err(error) => {
+            tracing::warn!(
+                error_kind = crate::error_code(&error),
+                %error,
+                "hashing local server list failed."
+            );
+            true
+        }
+    }
+}
+
+/// Whether the server's shared list holds an address. An unreadable list
+/// counts as one, so the preview still offers it.
+async fn local_server_shares_address(server_dir: std::path::PathBuf) -> bool {
+    match crate::api::local_server::read_shared_address(server_dir).await {
+        Ok(address) => address.is_some(),
+        Err(error) => {
+            tracing::warn!(
+                error_kind = crate::error_code(&error),
+                %error,
+                "reading local server list failed."
+            );
+            true
+        }
+    }
 }
 
 fn local_configuration(

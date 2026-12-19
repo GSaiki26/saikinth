@@ -8,6 +8,8 @@ export const MODPACK_LAYER_ERROR_CODES = {
 	planExpired: 'modpack_plan_expired',
 	notAllowed: 'modpack_layer_not_allowed',
 	localModpackInUseRunning: 'local_modpack_in_use_running',
+	localModpackUsersChanged: 'local_modpack_users_changed',
+	localModpackDeleteIncomplete: 'local_modpack_delete_incomplete',
 } as const
 
 const REMOTELY_MANAGED_LINKS = new Set([

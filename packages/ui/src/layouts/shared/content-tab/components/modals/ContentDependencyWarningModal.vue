@@ -4,7 +4,7 @@
 		:header="formatMessage(messages.header)"
 		fade="danger"
 		max-width="560px"
-		:on-hide="() => backupCreator?.cancelBackup()"
+		:on-hide="handleHide"
 	>
 		<div class="flex flex-col gap-6">
 			<Admonition
@@ -168,6 +168,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
 	(e: 'delete', disableDependentsAfterDeleting: boolean): void
+	/** The modal closed without confirming. */
+	(e: 'cancel'): void
 }>()
 
 const { formatMessage } = useVIntl()
@@ -277,9 +279,18 @@ function hide() {
 	modal.value?.hide()
 }
 
+let confirming = false
+
+function handleHide() {
+	backupCreator.value?.cancelBackup()
+	if (!confirming) emit('cancel')
+}
+
 function confirm() {
 	if (props.actionDisabled || buttonsDisabled.value) return
+	confirming = true
 	modal.value?.hide()
+	confirming = false
 	emit('delete', disableDependentsAfterDeleting.value)
 }
 

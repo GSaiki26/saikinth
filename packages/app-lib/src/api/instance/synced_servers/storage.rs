@@ -206,7 +206,8 @@ async fn load_local_with<'e>(
 ) -> crate::Result<Vec<LocalServer>> {
     let rows = sqlx::query!(
         "
-		SELECT id, source, excluded_synced_server_id, nbt, position
+		SELECT id, source, excluded_synced_server_id, nbt, position,
+			modpack_layer_id
 		FROM instance_servers
 		WHERE instance_id = ?
 		ORDER BY position
@@ -228,6 +229,7 @@ async fn load_local_with<'e>(
                 excluded_synced_server_id: row.excluded_synced_server_id,
                 data: nbt_from_bytes(row.nbt)?,
                 position: row.position,
+                modpack_layer_id: row.modpack_layer_id,
             })
         })
         .collect()
@@ -260,9 +262,9 @@ pub(super) async fn write_local_rows(
             "
 			INSERT INTO instance_servers
 				(instance_id, id, source, excluded_synced_server_id,
-				 nbt, position)
+				 nbt, position, modpack_layer_id)
 			VALUES (?, ?, ?,
-				(SELECT id FROM synced_servers WHERE id = ?), ?, ?)
+				(SELECT id FROM synced_servers WHERE id = ?), ?, ?, ?)
 			",
             instance_id,
             server.id,
@@ -270,6 +272,7 @@ pub(super) async fn write_local_rows(
             server.excluded_synced_server_id,
             nbt,
             server.position,
+            server.modpack_layer_id,
         )
         .execute(&mut **tx)
         .await?;

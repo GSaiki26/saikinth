@@ -109,22 +109,33 @@ export function listLocalModpackRevisions(
 /**
  * Deletes one revision of a kept modpack, removing its layers (and the files only they provide)
  * from every instance using it. Deleting the only remaining revision deletes the whole pack.
- * Resolves once every removal has finished. Rejects with `local_modpack_in_use_running` when an
- * affected instance is running, or with the error of a failed removal.
+ * `confirmedInstanceIds` are the instances the user confirmed the removal for. Resolves once every
+ * removal has finished. Rejects with `local_modpack_users_changed` (nothing changed) when the
+ * instances using it differ from `confirmedInstanceIds`, `local_modpack_in_use_running` when an
+ * affected instance is running, `local_modpack_delete_incomplete` when a removal failed after
+ * others succeeded, or with the error of a failed removal.
  */
 export function deleteLocalModpackRevision(
 	localModpackId: string,
 	revision: number,
+	confirmedInstanceIds: string[],
 ): Promise<void> {
-	return invoke('plugin:instance|local_modpack_delete_revision', { localModpackId, revision })
+	return invoke('plugin:instance|local_modpack_delete_revision', {
+		localModpackId,
+		revision,
+		confirmedInstanceIds,
+	})
 }
 
 /**
  * Deletes a kept modpack with every revision, removing its layers from every instance using it.
  * Resolves once every removal has finished. Rejects like `deleteLocalModpackRevision`.
  */
-export function deleteLocalModpack(localModpackId: string): Promise<void> {
-	return invoke('plugin:instance|local_modpack_delete', { localModpackId })
+export function deleteLocalModpack(
+	localModpackId: string,
+	confirmedInstanceIds: string[],
+): Promise<void> {
+	return invoke('plugin:instance|local_modpack_delete', { localModpackId, confirmedInstanceIds })
 }
 
 /**

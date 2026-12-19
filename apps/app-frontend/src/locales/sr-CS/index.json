@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Sakrij ime"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Smanji Saikinth App kada se Minecraft pokrene."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Smanji aplikaciju"
   },
@@ -1045,6 +1048,12 @@
   },
   "app.skins.title": {
     "message": "Selektor skina"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Preuzimanje Saikinth aplikacije v{version} je završeno. Ponovo učitaj da bi ažurirao sada ili automatski kada zatvoriš Saikinth aplikaciju."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth aplikacija v{version} je sada dostupna! Pošto si na mreži sa ograničenjem interneta, nismo je automatski preuzeli."
   },
   "app.update-popup.changelog": {
     "message": "Spisak promena"

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tSELECT COALESCE(json_group_array(json_object(\n\t\t\t'id', id,\n\t\t\t'position', position,\n\t\t\t'source_type', source_type,\n\t\t\t'modrinth_project_id', modrinth_project_id,\n\t\t\t'modrinth_version_id', modrinth_version_id,\n\t\t\t'local_modpack_id', local_modpack_id,\n\t\t\t'local_revision', local_revision,\n\t\t\t'name', name,\n\t\t\t'version_number', version_number,\n\t\t\t'filename', filename,\n\t\t\t'follow_updates', follow_updates,\n\t\t\t'sync_status', sync_status,\n\t\t\t'latest_available', latest_available,\n\t\t\t'declarations_complete', declarations_complete,\n\t\t\t'declarations_attempts', declarations_attempts,\n\t\t\t'declarations_failed_at', declarations_failed_at,\n\t\t\t'checked_at', checked_at,\n\t\t\t'applied_at', applied_at\n\t\t)), '[]') AS \"layers!: String\"\n\t\tFROM instance_modpack_layers\n\t\tWHERE instance_id = ?\n\t\t",
+  "describe": {
+    "columns": [
+      {
+        "name": "layers!: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8e142cf36951a173b419b450ee1a1ae1fda013190e6440586b2d03f1fd13a8d2"
+}

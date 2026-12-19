@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tDELETE FROM store_retained_refs\n\t\tWHERE owner_kind = ?\n\t\t\tAND owner_id NOT IN (SELECT id FROM instance_modpack_layers)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "b4ca992632eebf4359b4ca99a6ddfc691b35f404fa4ce06b477992b9b4e0f3ca"
+}

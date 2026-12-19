@@ -131,6 +131,8 @@ pub(crate) enum ArchiveRef {
         local_modpack_id: String,
         revision: i64,
     },
+    /// The stored archive of another layer imported from a pack file.
+    File { layer_id: String },
 }
 
 /// Where an installed file's bytes come from.
@@ -164,8 +166,9 @@ pub(crate) enum FileAction {
     Remove {
         existing: Existing,
     },
-    /// Adds the servers of the subject pack's `servers.dat` at `path` to the
-    /// instance's modpack servers.
+    /// Replaces the subject layer's modpack servers with those of the
+    /// subject pack's `servers.dat` at `path`, or drops them when the pack
+    /// being applied has no such file (an update without it, a removal).
     MergeServers {
         path: String,
     },
@@ -780,16 +783,23 @@ pub(crate) async fn diff(
         instance,
         state,
         after_versions: None,
+        archived_file_layers: crate::state::content_store::retained_owners(
+            &state.pool,
+            super::storage::LAYER_ARCHIVE_OWNER_KIND,
+        )
+        .await?
+        .into_iter()
+        .collect(),
         diff: Diff::default(),
     };
+    let servers_path = |files: &[DeclaredFile]| {
+        MODPACK_SERVER_PATHS
+            .into_iter()
+            .find(|path| files.iter().any(|file| file.relative_path == *path))
+    };
     if merges_servers
-        && let Some(path) = MODPACK_SERVER_PATHS.into_iter().find(|path| {
-            subject
-                .after
-                .unwrap_or_default()
-                .iter()
-                .any(|file| file.relative_path == *path)
-        })
+        && let Some(path) = servers_path(subject.after.unwrap_or_default())
+            .or_else(|| servers_path(subject.before))
     {
         planner.diff.actions.push(FileAction::MergeServers {
             path: path.to_string(),
@@ -841,6 +851,8 @@ struct Planner<'s> {
     /// Versions of every file the layers declare after the change, read
     /// when the first project collision needs their dependencies.
     after_versions: Option<HashMap<String, Version>>,
+    /// File layers whose pack archive is stored.
+    archived_file_layers: HashSet<String>,
     diff: Diff,
 }
 
@@ -1274,6 +1286,15 @@ impl Planner<'_> {
                         archive: ArchiveRef::Local {
                             local_modpack_id: local_modpack_id.to_string(),
                             revision,
+                        },
+                    }
+                } else if candidate.layer.source_type
+                    == Some(LayerSourceType::File)
+                    && self.archived_file_layers.contains(candidate.layer.id)
+                {
+                    InstallSource::PackFile {
+                        archive: ArchiveRef::File {
+                            layer_id: candidate.layer.id.to_string(),
                         },
                     }
                 } else {

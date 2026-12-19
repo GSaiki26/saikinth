@@ -16,7 +16,7 @@ use crate::state::LocalServerState;
 use crate::util::fetch;
 use crate::util::io::IOError;
 use anyhow::bail;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Longest address accepted, the longest DNS name plus a port.
 const MAX_ADDRESS_CHARS: usize = 259;
@@ -55,7 +55,7 @@ pub(crate) async fn read_shared_address(
 
 /// Sets the address members join with, listed under the server's name, or
 /// stops sharing one with `None`. Members get the change with the next
-/// published version.
+/// published version, which replaces their server list.
 #[tracing::instrument(skip(address))]
 pub async fn set_shared_address(
     instance_id: &str,
@@ -70,22 +70,7 @@ pub async fn set_shared_address(
         .join(LOCAL_SERVER_SHARED_SERVERS_FILE);
 
     let Some(address) = address else {
-        tracing::info!("removing local server shared address...");
-        return match tokio::fs::remove_file(&path).await {
-            Ok(()) => {
-                tracing::info!("local server shared address removed.");
-                refresh_presence_if_running(instance_id, &state);
-                Ok(())
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                Ok(())
-            }
-            Err(error) => {
-                let error = IOError::with_path(error, &path).into();
-                log_failure(&error);
-                Err(error)
-            }
-        };
+        return clear_shared_address(instance_id, &path, &state).await;
     };
 
     tracing::info!("setting local server shared address...");
@@ -100,6 +85,31 @@ pub async fn set_shared_address(
         .inspect_err(log_failure)?;
     tracing::info!(bytes = bytes.len(), "local server shared address set.");
     refresh_presence_if_running(instance_id, &state);
+    Ok(())
+}
+
+/// Replaces the shared list with an empty one rather than deleting it, so
+/// the next publish empties the copy members already have. Nothing in the
+/// publish protocol removes a file from members.
+async fn clear_shared_address(
+    instance_id: &str,
+    path: &Path,
+    state: &State,
+) -> crate::Result<()> {
+    let exists = tokio::fs::try_exists(path)
+        .await
+        .map_err(|error| IOError::with_path(error, path).into())
+        .inspect_err(log_failure)?;
+    if !exists {
+        return Ok(());
+    }
+    tracing::info!("clearing local server shared address...");
+    let bytes = servers_to_bytes(&[])?;
+    fetch::write_atomic(path, &bytes, &state.io_semaphore)
+        .await
+        .inspect_err(log_failure)?;
+    tracing::info!(bytes = bytes.len(), "local server shared address cleared.");
+    refresh_presence_if_running(instance_id, state);
     Ok(())
 }
 

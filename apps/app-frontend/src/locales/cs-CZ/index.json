@@ -161,6 +161,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Skrýt jmenovku"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimalizovat Saikinth aplikaci při spuštění Minecraftu."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimalizovat aplikaci"
   },
@@ -214,6 +217,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Skryté príležitosti"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Zobrazit Saikinth App na popředí po opuštění Minecraftu."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Přenést aplikaci na popředí po opuštění Minecraftu"
@@ -503,8 +509,14 @@
   "app.home.jump-back-in.title": {
     "message": "Nedávno hrané"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Musíte aktualizovat Modrinth Hosting přes Saikinth App"
+  },
   "app.hosting.update-required.download": {
     "message": "Stáhnout novou aktualizaci"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth App potřebuje být aktualizovaná"
   },
   "app.install.phase.downloading_content": {
     "message": "Stahování obsahu"
@@ -1640,6 +1652,9 @@
   "app.screenshots.selection.export-zip": {
     "message": "Exportovat ZIP"
   },
+  "app.screenshots.selection.global-export-filename-v2": {
+    "message": "Saikinth screenshots.zip"
+  },
   "app.screenshots.selection.instance-export-filename": {
     "message": "{instance} screenshots.zip"
   },
@@ -1666,6 +1681,9 @@
   },
   "app.server-sharing-update.title": {
     "message": "Sdílet servery s přáteli"
+  },
+  "app.settings.app-version-v2": {
+    "message": "Saikinth App {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Nastavení proměnného prostředí při spuštění instance."
@@ -1930,6 +1948,9 @@
   },
   "app.settings.game-options.compatibility.none": {
     "message": "Některé z vašich instancí nemohou použít toto nastavení"
+  },
+  "app.settings.game-options.compatibility.reason.launcher-controlled-v2": {
+    "message": "Toto nastavení se řídí nastavením spouštění v Saikinthu."
   },
   "app.settings.game-options.custom-value.placeholder": {
     "message": "Vložte hodnotu"
@@ -2783,6 +2804,9 @@
   "app.settings.privacy.telemetry.enable.title": {
     "message": "Povolit telemetrii"
   },
+  "app.settings.privacy.telemetry.installation-id.description-v2": {
+    "message": "ID instalace je náhodně vygenerovaný identifikátor této instalace aplikace Saikinth. Není spojeno s vaším jménem, e-mailovou adresou ani účtem."
+  },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "ID instalace"
   },
@@ -2827,6 +2851,12 @@
   },
   "app.settings.resource-management.app-directory.change-to-default": {
     "message": "Změnit na výchozí"
+  },
+  "app.settings.resource-management.app-directory.description-v2": {
+    "message": "Kde Saikinth App ukládá instalace a další soubory."
+  },
+  "app.settings.resource-management.app-directory.modal.admonition-body-v2": {
+    "message": "Kde Saikinth App ukládá instalace a další soubory."
   },
   "app.settings.resource-management.app-directory.modal.admonition-header": {
     "message": ""
@@ -2887,6 +2917,9 @@
   },
   "app.settings.resource-management.app-directory.path-copy-failed-title": {
     "message": "Nepodařilo se zkopírovat cestu"
+  },
+  "app.settings.resource-management.app-directory.pending-v2": {
+    "message": "Adresář této aplikacy se přesnue do {path} při dalším spuštění Saikinth Aplikace."
   },
   "app.settings.resource-management.app-directory.title": {
     "message": "Složka aplikace"
@@ -3004,6 +3037,9 @@
   },
   "app.settings.synced-options.game-settings.conflict-title": {
     "message": "Tato nastavení se změnila jinde"
+  },
+  "app.settings.synced-options.game-settings.custom-empty-v2": {
+    "message": "Nastavení přidaná mody se objeví zde poté, co je Saikinth v jedné z vašich instancí najde."
   },
   "app.settings.synced-options.game-settings.description": {
     "message": "Používejte stejné možnosti hry ve vašich instancích."
@@ -3191,6 +3227,12 @@
   "app.skins.title": {
     "message": "Výběr skinu"
   },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Stahování Saikinth App v{version} bylo dokončeno. Aktualizujte ji znovunačtením nebo se automaticky aktualizuje po zavření."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App v{version} je nyní k dispozici! Protože jste v měřené síti, nebyla stažena automaticky."
+  },
   "app.update-popup.changelog": {
     "message": "Seznam změn"
   },
@@ -3232,6 +3274,9 @@
   },
   "app.welcome-screen.quick-create-hint": {
     "message": "Stiskněte <shortcut>N</shortcut> pro rychlé vytvoření instance"
+  },
+  "app.welcome-screen.title-v2": {
+    "message": "Vítejte v Saikinthu"
   },
   "app.world.server-modal.placeholder-address": {
     "message": "priklad.modrinth.gg"

@@ -26,13 +26,12 @@ function isSharedManagedContent(instance: RemovalInstance, item: ContentItem) {
 }
 
 /**
- * Whether the Content tab would offer a plain delete for the item. Synced packs are excluded: the
- * Content tab asks whether to delete them here or everywhere, which only it can do.
+ * Whether the Content tab would offer a delete for the item. Synced packs count: removal asks
+ * whether to delete them here or everywhere, like the Content tab.
  */
 function canRemoveItem(instance: RemovalInstance, item: ContentItem) {
 	return (
 		!!item.file_path &&
-		!item.synced_pack &&
 		!isManagedInstanceContent(instance, item) &&
 		!isSharedManagedContent(instance, item)
 	)

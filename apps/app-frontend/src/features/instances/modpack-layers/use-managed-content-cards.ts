@@ -131,5 +131,18 @@ export function useModpackLayerCards(options: ModpackLayerCardsOptions) {
 		),
 	)
 
-	return { additionalLayers, layerCards }
+	/**
+	 * Finds a layer by id, loading the layer list first if it has not loaded yet.
+	 * A failed load resolves `null`; the layer list query reports the error.
+	 */
+	async function findLayer(layerId: string): Promise<PackLayer | null> {
+		const loaded = additionalLayers.value.find((layer) => layer.id === layerId)
+		if (loaded) return loaded
+		const layers = await queryClient
+			.ensureQueryData(modpackLayersQueryOptions(instance.value.id))
+			.catch(() => [])
+		return layers.find((layer) => layer.id === layerId) ?? null
+	}
+
+	return { additionalLayers, layerCards, findLayer }
 }

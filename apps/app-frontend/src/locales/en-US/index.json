@@ -305,8 +305,8 @@
   "app.content-install.no-compatible-versions": {
     "message": "No available versions match {compatibilityLabel}. Select a version to install anyway. Dependencies will not be installed automatically."
   },
-  "app.content-removal.not-removable.text": {
-    "message": "It is managed by a modpack, a shared instance, or pack syncing. Manage it from the instance’s Content tab."
+  "app.content-removal.not-removable.text-v2": {
+    "message": "It is managed by a modpack or a shared instance. Manage it from the instance’s Content tab."
   },
   "app.content-removal.not-removable.title": {
     "message": "Can’t remove this project here"
@@ -901,6 +901,9 @@
   },
   "app.instance.share.remove-user-modal.warning-body": {
     "message": "If you revoke {username}'s access to this shared instance, you'll need to invite them again before they can receive updates."
+  },
+  "app.instance.share.server-address.clear-hint": {
+    "message": "Saving an empty address empties your friends' server list with the next update you push."
   },
   "app.instance.share.server-address.description": {
     "message": "Friends you invite get this server in their server list. The address must be reachable from their network; setting up port forwarding or a tunnel is up to you."
@@ -1858,6 +1861,12 @@
   },
   "app.modpack-layers.local-modpacks.delete.deleting": {
     "message": "Removing the modpack from its instances. This can take a while."
+  },
+  "app.modpack-layers.local-modpacks.delete.error.incomplete": {
+    "message": "The modpack was removed from only some of its instances"
+  },
+  "app.modpack-layers.local-modpacks.delete.error.users-changed": {
+    "message": "The list of instances using this changed. Check it and confirm again."
   },
   "app.modpack-layers.local-modpacks.delete.no-users": {
     "message": "No instance uses it, so no instance changes."
@@ -4568,6 +4577,9 @@
   "instance.edit-world.title": {
     "message": "Edit world"
   },
+  "instance.error.running": {
+    "message": "Stop the instance, then try again."
+  },
   "instance.files.adding-files": {
     "message": "Adding files ({completed}/{total})"
   },
@@ -4889,6 +4901,9 @@
   "instance.settings.tabs.players.invalid-ip": {
     "message": "Enter a valid IP address."
   },
+  "instance.settings.tabs.players.invalid-op-level": {
+    "message": "Choose a permission level from 1 to 4."
+  },
   "instance.settings.tabs.players.invalid-player-name": {
     "message": "Enter a valid player name: 1 to 16 letters, numbers or underscores."
   },
@@ -4930,6 +4945,9 @@
   },
   "instance.settings.tabs.players.restart-required.header": {
     "message": "Restart required"
+  },
+  "instance.settings.tabs.players.stop-to-remove": {
+    "message": "Stop the server to remove this entry."
   },
   "instance.settings.tabs.players.white-list": {
     "message": "Whitelist"

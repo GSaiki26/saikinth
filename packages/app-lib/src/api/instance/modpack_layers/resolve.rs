@@ -97,17 +97,62 @@ pub(super) fn loader_accepts(
     }
 }
 
+/// One comparable part of a loader version id.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum VersionPart<'a> {
+    /// A pre-release tag (`beta`, `rc`, …). Sorts below numbers and below
+    /// the end of the id, so `0.16.0-beta` is older than `0.16.0`.
+    Tag(&'a str),
+    Number(u64),
+}
+
+fn version_parts(value: &str) -> impl Iterator<Item = VersionPart<'_>> {
+    let core = value.split_once('+').map_or(value, |(core, _)| core);
+    let mut rest = core;
+    std::iter::from_fn(move || {
+        rest = rest.trim_start_matches(|c: char| !c.is_ascii_alphanumeric());
+        let first = rest.chars().next()?;
+        let digits = first.is_ascii_digit();
+        let end = rest
+            .find(|c: char| {
+                !c.is_ascii_alphanumeric() || c.is_ascii_digit() != digits
+            })
+            .unwrap_or(rest.len());
+        let (part, tail) = rest.split_at(end);
+        rest = tail;
+        Some(if digits {
+            VersionPart::Number(part.parse().unwrap_or(u64::MAX))
+        } else {
+            VersionPart::Tag(part)
+        })
+    })
+}
+
 /// Orders loader version ids by their numeric parts, so `0.16.10` is newer
-/// than `0.16.9`.
+/// than `0.16.9`. Alphabetic parts are pre-release tags: `0.16.0-beta.2` is
+/// older than `0.16.0`. Build metadata after `+` is ignored.
 pub(super) fn compare_loader_versions(a: &str, b: &str) -> std::cmp::Ordering {
-    let parts = |value: &str| {
-        value
-            .split(|c: char| !c.is_ascii_digit())
-            .filter(|part| !part.is_empty())
-            .map(|part| part.parse::<u64>().unwrap_or(u64::MAX))
-            .collect::<Vec<_>>()
-    };
-    parts(a).cmp(&parts(b)).then_with(|| a.cmp(b))
+    use std::cmp::Ordering;
+
+    let mut left = version_parts(a);
+    let mut right = version_parts(b);
+    loop {
+        let ordering = match (left.next(), right.next()) {
+            (None, None) => return a.cmp(b),
+            (Some(VersionPart::Tag(_)), None) => Ordering::Less,
+            (Some(VersionPart::Number(_)), None) => Ordering::Greater,
+            (None, Some(VersionPart::Tag(_))) => Ordering::Greater,
+            (None, Some(VersionPart::Number(_))) => Ordering::Less,
+            (Some(VersionPart::Tag(x)), Some(VersionPart::Tag(y))) => x
+                .bytes()
+                .map(|b| b.to_ascii_lowercase())
+                .cmp(y.bytes().map(|b| b.to_ascii_lowercase())),
+            (Some(x), Some(y)) => x.cmp(&y),
+        };
+        if ordering != Ordering::Equal {
+            return ordering;
+        }
+    }
 }
 
 #[cfg(test)]

@@ -4727,6 +4727,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Výsledky vyhledávání"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Přibližně {percentage}% aplikace Saikinthu je k dispozici v tomto jazyce."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% podporováno"
   },

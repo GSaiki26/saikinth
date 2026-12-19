@@ -556,6 +556,7 @@ pub(crate) async fn ensure_managed_server(
             excluded_synced_server_id,
             data: data.clone(),
             position: position as i64,
+            modpack_layer_id: None,
         });
     }
     write_local(&metadata.instance.id, &locals, state).await?;
@@ -815,6 +816,7 @@ pub async fn desync_server(
             .then(|| server.id.clone()),
         data: server.data,
         position: local_position,
+        modpack_layer_id: None,
     });
     if mode == DesyncServerMode::RemoveFromOtherInstances {
         canonical.retain(|candidate| candidate.id != server_id);

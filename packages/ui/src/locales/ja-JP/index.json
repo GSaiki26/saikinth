@@ -7367,6 +7367,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "検索結果"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Saikinth Appの約{percentage}%がこの言語で利用可能です。"
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}%翻訳済み"
   },

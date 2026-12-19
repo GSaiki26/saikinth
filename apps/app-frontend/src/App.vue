@@ -1748,6 +1748,9 @@ function showDelayedUpdatePopup() {
 	markAppUpdatePopupShown(update.version, stage)
 }
 
+/** Bound on the updater `check` request, in milliseconds. */
+const UPDATE_CHECK_TIMEOUT_MS = 30_000
+
 async function checkUpdates() {
 	if (!(await areUpdatesEnabled())) {
 		console.log('Skipping update check as updates are disabled in this build or environment')
@@ -1756,7 +1759,7 @@ async function checkUpdates() {
 	}
 
 	async function performCheck() {
-		const update = await invoke('plugin:updater|check')
+		const update = await invoke('plugin:updater|check', { timeout: UPDATE_CHECK_TIMEOUT_MS })
 		if (!update) {
 			console.log('No update available')
 			return
@@ -1788,10 +1791,16 @@ async function checkUpdates() {
 			scheduleDelayedUpdatePopup()
 		}
 
-		getUpdateSize(update.rid).then((size) => (updateSize.value = size))
+		getUpdateSize(update.rid)
+			.then((size) => (updateSize.value = size))
+			.catch((error) => console.error('Failed to get update size', error))
 	}
 
-	await performCheck()
+	try {
+		await performCheck()
+	} catch (error) {
+		console.error('Update check failed', error)
+	}
 	setTimeout(
 		() => {
 			checkUpdates()

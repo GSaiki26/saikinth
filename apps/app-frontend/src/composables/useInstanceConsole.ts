@@ -36,11 +36,14 @@ function getOrCreate(instanceId: string): InstanceConsoleEntry {
 	return entry
 }
 
+/**
+ * Rebuilds the live console from the backend log buffer, so lines emitted while no
+ * console was mounted are not lost.
+ */
 async function hydrate(instanceId: string): Promise<void> {
 	const entry = getOrCreate(instanceId)
-	if (entry.liveConsole.output.value.length > 0) return
-
 	const buffer = await get_live_log_buffer(instanceId)
+	entry.liveConsole.clear()
 	if (buffer) {
 		entry.liveConsole.addLegacyLog(buffer)
 	}
@@ -79,9 +82,9 @@ async function clearLive(instanceId: string): Promise<void> {
 	await clear_log_buffer(instanceId).catch(() => {})
 }
 
-async function destroy(instanceId: string): Promise<void> {
+/** Drops the frontend console state; the backend buffer stays so the live log can be rebuilt. */
+function destroy(instanceId: string): void {
 	instances.delete(instanceId)
-	await clear_log_buffer(instanceId).catch(() => {})
 }
 
 export function useInstanceConsole(instanceId: string) {

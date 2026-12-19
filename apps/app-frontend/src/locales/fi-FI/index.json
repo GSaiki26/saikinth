@@ -158,6 +158,9 @@
   "app.appearance-settings.hide-nametag.title": {
     "message": "Piilota nimimerkki"
   },
+  "app.appearance-settings.minimize-launcher.description-v2": {
+    "message": "Minimisoi Saikinth -ohjelma, kun Minecraft käynnistyy."
+  },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimisoi ohjelma"
   },
@@ -211,6 +214,9 @@
   },
   "app.behavior-settings.hidden-instances.title": {
     "message": "Piilotetut instanssit"
+  },
+  "app.behavior-settings.refocus-on-game-close.description-v2": {
+    "message": "Tuo Saikinth -ohjelma etualalle, kun Minecraft sulkeutuu."
   },
   "app.behavior-settings.refocus-on-game-close.title": {
     "message": "Uudelleenkeskitä ohjelma, kun Minecraft sulkeutuu"
@@ -485,8 +491,14 @@
   "app.home.jump-back-in.title": {
     "message": "Hyppää sisään"
   },
+  "app.hosting.update-required.description-v2": {
+    "message": "Saikinth -ohjelma tulee päivittää käyttääksesi Modrinth Hosting -palvelua"
+  },
   "app.hosting.update-required.download": {
     "message": "Päivitä"
+  },
+  "app.hosting.update-required.title-v2": {
+    "message": "Saikinth -ohjelman päivitys vaaditaan"
   },
   "app.install.phase.downloading_content": {
     "message": "Ladataan sisältöä"
@@ -1096,6 +1108,12 @@
   },
   "app.skins.toggle-ears-features-on": {
     "message": "Ota käyttöön"
+  },
+  "app.update-popup.body.download-complete-v2": {
+    "message": "Saikinth App versio {version} on ladattu. Voit käynnistää sovelluksen uudelleen päivittääksesi heti tai antaa päivityksen asentua automaattisesti, kun suljet Saikinth Appin."
+  },
+  "app.update-popup.body.metered-v2": {
+    "message": "Saikinth App versio {version} on nyt saatavilla! Koska käytät käytön mukaan laskutettavaa verkkoa, emme ladannut sitä automaattisesti."
   },
   "app.update-popup.changelog": {
     "message": "Muutosloki"

@@ -2,6 +2,7 @@ use crate::ErrorKind;
 use crate::state::{
     CacheValue, CachedEmbeddedContentMetadata, CachedEntry, ContentFile,
     EmbeddedContentMetadata, Instance, ModLoader, ProjectType, State,
+    VersionEnvironment,
 };
 use anyhow::Context;
 use bytes::Bytes;
@@ -19,6 +20,9 @@ const MAX_ICON_BYTES: u64 = 8 * 1024 * 1024;
 const PREFERRED_ICON_SIZE: u32 = 96;
 const MAX_NAME_CHARS: usize = 256;
 const MAX_VERSION_CHARS: usize = 128;
+/// Part of the cache key, raised whenever inspection reads more metadata so
+/// entries cached before are inspected again.
+const METADATA_CACHE_REVISION: u32 = 2;
 
 pub(crate) struct ArchiveInspection {
     pub metadata: Option<EmbeddedContentMetadata>,
@@ -234,6 +238,10 @@ fn parse_fabric_metadata<R: Read + Seek>(
             .get("version")
             .and_then(json_scalar_string)
             .and_then(|value| clean_string(&value, MAX_VERSION_CHARS)),
+        environment: root
+            .get("environment")
+            .and_then(JsonValue::as_str)
+            .and_then(|side| declared_environment(side, "server")),
         ..Default::default()
     };
     let icon = root.get("icon").and_then(json_icon_path);
@@ -257,6 +265,11 @@ fn parse_quilt_metadata<R: Read + Seek>(
             .get("version")
             .and_then(json_scalar_string)
             .and_then(|value| clean_string(&value, MAX_VERSION_CHARS)),
+        environment: root
+            .get("minecraft")
+            .and_then(|minecraft| minecraft.get("environment"))
+            .and_then(JsonValue::as_str)
+            .and_then(|side| declared_environment(side, "dedicated_server")),
         ..Default::default()
     };
     let icon = display
@@ -264,6 +277,23 @@ fn parse_quilt_metadata<R: Read + Seek>(
         .or_else(|| loader.get("icon"))
         .and_then(json_icon_path);
     Some((metadata, icon))
+}
+
+/// The environment a Fabric or Quilt mod declares. Both name the client side
+/// `client`; `server_side` is the loader's name for the dedicated server. A
+/// mod that loads on both sides (`*`) says nothing about whether clients need
+/// it, so it stays undeclared.
+fn declared_environment(
+    side: &str,
+    server_side: &str,
+) -> Option<VersionEnvironment> {
+    if side == "client" {
+        Some(VersionEnvironment::ClientOnly)
+    } else if side == server_side {
+        Some(VersionEnvironment::DedicatedServerOnly)
+    } else {
+        None
+    }
 }
 
 fn parse_toml_metadata<R: Read + Seek>(
@@ -631,5 +661,5 @@ pub(crate) async fn resolve_embedded_content_metadata(
 }
 
 fn metadata_cache_key(hash: &str, loader: ModLoader) -> String {
-    format!("{hash}-{}", loader.as_str())
+    format!("{hash}-{}-{METADATA_CACHE_REVISION}", loader.as_str())
 }

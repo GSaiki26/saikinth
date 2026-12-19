@@ -319,11 +319,27 @@ pub enum ErrorKind {
     #[error("stop {instances} before deleting, they use this local modpack")]
     LocalModpackInUseRunning { instances: String },
 
+    #[error(
+        "the instances using this local modpack changed; review them and delete again"
+    )]
+    LocalModpackUsersChanged,
+
+    #[error(
+        "removed from {removed}, but removing it from {failed} failed, so the local modpack was kept"
+    )]
+    LocalModpackDeleteIncomplete { removed: String, failed: String },
+
+    #[error("stop this instance before {action}")]
+    InstanceRunning { action: &'static str },
+
     #[error("player names are 1 to 16 letters, digits or underscores")]
     InvalidPlayerName,
 
     #[error("invalid IP address")]
     InvalidIp,
+
+    #[error("operator level must be between {min} and {max}")]
+    InvalidOpLevel { min: u8, max: u8 },
 
     #[error(
         "enter a server address such as play.example.com or 203.0.113.5:25565"
@@ -443,8 +459,14 @@ impl ErrorKind {
             Self::LocalModpackInUseRunning { .. } => {
                 "local_modpack_in_use_running"
             }
+            Self::LocalModpackUsersChanged => "local_modpack_users_changed",
+            Self::LocalModpackDeleteIncomplete { .. } => {
+                "local_modpack_delete_incomplete"
+            }
+            Self::InstanceRunning { .. } => "instance_running",
             Self::InvalidPlayerName => "invalid_player_name",
             Self::InvalidIp => "invalid_ip",
+            Self::InvalidOpLevel { .. } => "invalid_op_level",
             Self::InvalidServerAddress => "invalid_server_address",
             Self::PlayerNotFound { .. } => "player_not_found",
             Self::PlayerLookupFailed => "player_lookup_failed",

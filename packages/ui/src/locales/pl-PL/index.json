@@ -7355,6 +7355,9 @@
   "settings.language.categories.search-result": {
     "defaultMessage": "Wyniki wyszukiwania"
   },
+  "settings.language.coverage.app-tooltip-v2": {
+    "defaultMessage": "Około {percentage}% Saikinth App jest dostępne w tym języku."
+  },
   "settings.language.coverage.label": {
     "defaultMessage": "{percentage}% wspierane"
   },

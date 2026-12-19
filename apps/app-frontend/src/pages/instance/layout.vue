@@ -997,7 +997,7 @@ provideInstancePage({
 provideInstanceBackup(() => instance.value!)
 
 function destroyInstanceConsole(targetInstanceId: string) {
-	void useInstanceConsole(targetInstanceId).destroy()
+	useInstanceConsole(targetInstanceId).destroy()
 	queryClient.removeQueries({ queryKey: instanceKeys.console(targetInstanceId), exact: true })
 }
 

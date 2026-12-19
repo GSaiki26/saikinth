@@ -12,16 +12,22 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { useQueryClient } from '@tanstack/vue-query'
+import { useDebounceFn } from '@vueuse/core'
 import { computed, type Ref, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
+import { reconcileSharedInstancePublishState } from '@/features/instances/shared-instance-publish-state'
+import { isLocalServer } from '@/features/local-servers/local-server'
 import { edit, edit_icon, getInstanceIconUrl, remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
 
 import { injectInstanceSettings } from './instance-settings-context'
+
+/** Wait after the last name change before checking for unpublished changes, which hits the API. */
+const PUBLISH_STATE_DEBOUNCE_MS = 1000
 
 const { handleError } = injectNotificationManager()
 const { formatMessage } = useVIntl()
@@ -162,11 +168,22 @@ const editInstanceObject = computed(() => ({
 	name: title.value.trim().substring(0, 80) ?? 'Instance',
 }))
 
+/** A local server's name is the entry in its shared `servers.dat`, so renaming can need a publish. */
+const reconcilePublishStateSoon = useDebounceFn(
+	reconcileSharedInstancePublishState,
+	PUBLISH_STATE_DEBOUNCE_MS,
+)
+
 watch(
 	title,
 	async () => {
 		if (removing.value) return
-		await edit(instance.value.id, editInstanceObject.value).catch(handleError)
+		const target = instance.value
+		await edit(target.id, editInstanceObject.value)
+			.then(() => {
+				if (isLocalServer(target)) void reconcilePublishStateSoon(target)
+			})
+			.catch(handleError)
 	},
 	{ deep: true },
 )

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n\t\tINSERT INTO instance_modpack_layers (\n\t\t\tid,\n\t\t\tinstance_id,\n\t\t\tposition,\n\t\t\tsource_type,\n\t\t\tmodrinth_project_id,\n\t\t\tmodrinth_version_id,\n\t\t\tlocal_modpack_id,\n\t\t\tlocal_revision,\n\t\t\tname,\n\t\t\tversion_number,\n\t\t\tfilename,\n\t\t\tfollow_updates,\n\t\t\tsync_status,\n\t\t\tlatest_available,\n\t\t\tdeclarations_complete,\n\t\t\tdeclarations_attempts,\n\t\t\tdeclarations_failed_at,\n\t\t\tchecked_at,\n\t\t\tapplied_at\n\t\t)\n\t\tSELECT\n\t\t\tjson_extract(value, '$.id'),\n\t\t\t?,\n\t\t\tjson_extract(value, '$.position'),\n\t\t\tjson_extract(value, '$.source_type'),\n\t\t\tjson_extract(value, '$.modrinth_project_id'),\n\t\t\tjson_extract(value, '$.modrinth_version_id'),\n\t\t\t(\n\t\t\t\tSELECT id\n\t\t\t\tFROM local_modpacks\n\t\t\t\tWHERE id = json_extract(value, '$.local_modpack_id')\n\t\t\t),\n\t\t\tjson_extract(value, '$.local_revision'),\n\t\t\tjson_extract(value, '$.name'),\n\t\t\tjson_extract(value, '$.version_number'),\n\t\t\tjson_extract(value, '$.filename'),\n\t\t\tjson_extract(value, '$.follow_updates'),\n\t\t\tjson_extract(value, '$.sync_status'),\n\t\t\tjson_extract(value, '$.latest_available'),\n\t\t\tjson_extract(value, '$.declarations_complete'),\n\t\t\tjson_extract(value, '$.declarations_attempts'),\n\t\t\tjson_extract(value, '$.declarations_failed_at'),\n\t\t\tjson_extract(value, '$.checked_at'),\n\t\t\tjson_extract(value, '$.applied_at')\n\t\tFROM json_each(?)\n\t\t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "e92332a96e1d558b2f15da436f410fb3977c44c5ee7c282dee6687f031d65696"
+}
